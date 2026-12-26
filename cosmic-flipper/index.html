@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#090d1f">
+  <meta name="description" content="Cosmic Flipper – Galactic Mission: Offline retro-futuristic HTML5 arcade pinball.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cosmic Flipper">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon-180.png">
+  <title>Cosmic Flipper – Galactic Mission</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Compact Top HUD (Portrait / Small Screens) -->
+    <header class="hud-top" aria-label="Game Status">
+      <div class="hud-stat">
+        <span class="hud-label" data-i18n="score">SCORE</span>
+        <span id="hudScore" class="hud-value mono">0</span>
+      </div>
+      <div class="hud-stat">
+        <span class="hud-label" data-i18n="highScore">HIGH</span>
+        <span id="hudHighScore" class="hud-value mono">0</span>
+      </div>
+      <div class="hud-stat hud-compact-balls">
+        <span class="hud-label" data-i18n="balls">BALLS</span>
+        <span id="hudBalls" class="hud-value mono">3</span>
+      </div>
+      <div class="hud-stat">
+        <span class="hud-label" data-i18n="multiplier">MULT</span>
+        <span id="hudMult" class="hud-value accent-orange mono">1x</span>
+      </div>
+      <div class="hud-actions">
+        <button id="btnMuteTop" class="icon-btn" type="button" aria-label="Toggle Mute" title="Mute (M)">🔊</button>
+        <button id="btnFullscreenTop" class="icon-btn" type="button" aria-label="Toggle Fullscreen" title="Fullscreen (F)">⛶</button>
+        <button id="btnPauseTop" class="icon-btn" type="button" aria-label="Pause Game" title="Pause (P)">⏸</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Adaptive Stage -->
+    <main class="stage-grid">
+      <!-- Left Side Panel (Landscape / Tablet / Desktop) -->
+      <aside class="side-panel side-left" aria-label="Mission Telemetry">
+        <div class="panel-card">
+          <div class="panel-title" data-i18n="digitalScoreboard">GALACTIC TELEMETRY</div>
+          <div class="led-display">
+            <div class="led-row">
+              <span class="hud-label" data-i18n="score">SCORE</span>
+              <span id="sideScore" class="led-num mono">0</span>
+            </div>
+            <div class="led-row">
+              <span class="hud-label" data-i18n="highScore">HIGH SCORE</span>
+              <span id="sideHighScore" class="led-num dim mono">0</span>
+            </div>
+            <div class="led-grid-2">
+              <div>
+                <span class="hud-label" data-i18n="balls">BALLS</span>
+                <span id="sideBalls" class="led-sub mono">3</span>
+              </div>
+              <div>
+                <span class="hud-label" data-i18n="multiplier">MULT</span>
+                <span id="sideMult" class="led-sub accent-orange mono">1x</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-title" data-i18n="rank">RANK</div>
+          <div id="sideRank" class="rank-badge">Star Rookie</div>
+          <div class="progress-wrap">
+            <div id="sideRankBar" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-title" data-i18n="activeMission">ACTIVE MISSION</div>
+          <div id="sideMissionName" class="mission-name">Standby</div>
+          <div id="sideMissionDesc" class="mission-desc">Hit Mission Targets to engage!</div>
+          <div class="progress-wrap">
+            <div id="sideMissionBar" class="progress-fill cyan"></div>
+          </div>
+          <div id="sideMissionProgress" class="mission-progress mono">0 / 0</div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-title" data-i18n="launchPower">LAUNCH POWER</div>
+          <div class="power-meter">
+            <div id="sidePowerBar" class="power-fill"></div>
+          </div>
+          <div id="sideStatusTicker" class="ticker-text">READY FOR LAUNCH</div>
+        </div>
+      </aside>
+
+      <!-- Center Playfield -->
+      <section class="playfield-wrap" id="playfieldWrap" aria-label="Pinball Playfield">
+        <div class="mission-strip" id="mobileMissionStrip">
+          <span id="mobileRank" class="strip-rank">Star Rookie</span>
+          <span id="mobileMission" class="strip-mission">Standby</span>
+          <span id="mobileMissionProg" class="strip-prog mono">0/0</span>
+        </div>
+        <div class="canvas-frame" id="canvasFrame">
+          <canvas id="gameCanvas" width="540" height="960" aria-label="Cosmic Flipper Pinball Canvas"></canvas>
+          <div id="playfieldTouchZones" class="touch-zones hidden" aria-hidden="true">
+            <div id="zoneLeft" class="touch-zone"></div>
+            <div id="zoneRight" class="touch-zone"></div>
+          </div>
+          <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+        </div>
+        <div class="power-strip-mobile">
+          <div id="mobilePowerBar" class="power-fill"></div>
+        </div>
+      </section>
+
+      <!-- Right Side Panel (Landscape / Tablet / Desktop) -->
+      <aside class="side-panel side-right" aria-label="Controls and System">
+        <div class="panel-card">
+          <div class="panel-title" data-i18n="quickActions">COMMAND DECK</div>
+          <div class="side-btn-grid">
+            <button id="btnPauseSide" class="ctrl-btn" type="button" data-i18n="pause">Pause</button>
+            <button id="btnMuteSide" class="ctrl-btn" type="button" data-i18n="mute">Mute</button>
+            <button id="btnFullscreenSide" class="ctrl-btn" type="button" data-i18n="fullscreen">Fullscreen</button>
+            <button id="btnMenuSide" class="ctrl-btn" type="button" data-i18n="mainMenu">Menu</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-title" data-i18n="controls">CONTROLS</div>
+          <ul class="key-list">
+            <li><kbd>Z</kbd> / <kbd>←</kbd> <span data-i18n="leftFlipper">Left Flipper</span></li>
+            <li><kbd>/</kbd> / <kbd>→</kbd> <span data-i18n="rightFlipper">Right Flipper</span></li>
+            <li><kbd>Space</kbd> <span data-i18n="launchHold">Hold &amp; Release Launch</span></li>
+            <li><kbd>X</kbd> / <kbd>C</kbd> <span data-i18n="nudge">Nudge Left / Right</span></li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> <span data-i18n="pause">Pause</span></li>
+            <li><kbd>M</kbd> / <kbd>F</kbd> <span data-i18n="muteFull">Mute / Fullscreen</span></li>
+          </ul>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-title" data-i18n="systemStatus">SYSTEM</div>
+          <div id="pwaStatusBadge" class="status-pill">Standalone Mode</div>
+          <button id="btnInstallSide" class="ctrl-btn accent hidden" type="button" data-i18n="installApp">Install App</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Touch Controls (Mobile / Tablet / Touch-capable) -->
+    <footer class="touch-controls" id="touchControls" aria-label="Touch Controls">
+      <button id="btnFlipLeft" class="flip-btn left" type="button" aria-label="Left Flipper">
+        <span class="flip-arrow">◀</span>
+        <span class="flip-label" data-i18n="flipLeft">LEFT</span>
+      </button>
+      <div class="center-touch-cluster">
+        <div class="nudge-row">
+          <button id="btnNudgeLeft" class="mini-touch-btn" type="button" aria-label="Nudge Left">⇠ NUDGE</button>
+          <button id="btnNudgeRight" class="mini-touch-btn" type="button" aria-label="Nudge Right">NUDGE ⇢</button>
+        </div>
+        <button id="btnLaunch" class="launch-btn" type="button" aria-label="Hold to Launch">
+          <span data-i18n="launch">LAUNCH</span>
+        </button>
+      </div>
+      <button id="btnFlipRight" class="flip-btn right" type="button" aria-label="Right Flipper">
+        <span class="flip-label" data-i18n="flipRight">RIGHT</span>
+        <span class="flip-arrow">▶</span>
+      </button>
+    </footer>
+
+    <!-- PWA Update Banner -->
+    <div id="updateBanner" class="update-banner hidden" role="alert">
+      <span data-i18n="updateReady">A new version is ready!</span>
+      <button id="btnApplyUpdate" class="btn-primary small" type="button" data-i18n="updateNow">Update</button>
+      <button id="btnDismissUpdate" class="btn-ghost small" type="button">✕</button>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="menuOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+      <div class="menu-stars" aria-hidden="true"></div>
+      <div class="menu-card">
+        <div class="brand-badge">ARCADE EDITION</div>
+        <h1 id="menuTitle" class="brand-title">COSMIC FLIPPER</h1>
+        <p class="brand-sub">GALACTIC MISSION</p>
+        <div id="menuOfflineStatus" class="status-pill centered">Ready</div>
+        <nav class="menu-buttons" aria-label="Main Menu">
+          <button id="btnNewGame" class="btn-primary" type="button" data-i18n="newGame">New Game</button>
+          <button id="btnContinue" class="btn-secondary hidden" type="button" data-i18n="continueGame">Continue</button>
+          <div class="menu-grid-2">
+            <button id="btnHowToPlay" class="btn-ghost" type="button" data-i18n="howToPlay">How to Play</button>
+            <button id="btnHighScores" class="btn-ghost" type="button" data-i18n="highScores">High Scores</button>
+            <button id="btnAchievements" class="btn-ghost" type="button" data-i18n="achievements">Achievements</button>
+            <button id="btnSettings" class="btn-ghost" type="button" data-i18n="settings">Settings</button>
+          </div>
+          <div class="menu-grid-2">
+            <button id="btnInstallMenu" class="btn-accent hidden" type="button" data-i18n="installApp">Install App</button>
+            <button id="btnCredits" class="btn-ghost" type="button" data-i18n="credits">Credits</button>
+          </div>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Generic Modal Overlay (Pause, Settings, High Scores, Achievements, How to Play, Credits, Game Over, Confirm) -->
+    <div id="modalOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card" id="modalCard">
+        <div class="modal-header">
+          <h2 id="modalTitle" class="modal-title">Modal</h2>
+          <button id="btnModalClose" class="icon-btn" type="button" aria-label="Close">✕</button>
+        </div>
+        <div id="modalBody" class="modal-body"></div>
+        <div id="modalFooter" class="modal-footer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/audio.js"></script>
+  <script src="./js/missions.js"></script>
+  <script src="./js/physics.js"></script>
+  <script src="./js/table.js"></script>
+  <script src="./js/game.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/pwa.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
