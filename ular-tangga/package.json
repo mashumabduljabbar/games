@@ -1,7 +1,7 @@
 {
   "name": "ular-tangga-nusantara",
-  "version": "1.5.0",
-  "description": "Game Ular Tangga Nusantara v1.5.0 - Performance & Quality Update (GitHub Pages Static PWA)",
+  "version": "2.0.0-rc.1",
+  "description": "Game Ular Tangga Nusantara v2.0.0-rc.1 - Release Candidate (GitHub Pages Static PWA)",
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080",

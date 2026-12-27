@@ -1,10 +1,10 @@
 export const APP_CONFIG = Object.freeze({
   NAME: 'Ular Tangga Nusantara',
   SHORT_NAME: 'Ular Tangga',
-  VERSION: '1.5.0',
-  BUILD_ID: '20261227-150',
+  VERSION: '2.0.0-rc.1',
+  BUILD_ID: '20261227-200rc1',
   PROTOCOL_VERSION: 1,
-  RELEASE_NAME: 'Performance & Quality Update',
+  RELEASE_NAME: 'Release Candidate 1',
   RELEASE_DATE: '2026-12-27',
   YEAR: 2026,
   DB_NAME: 'ular-tangga-nusantara-db',

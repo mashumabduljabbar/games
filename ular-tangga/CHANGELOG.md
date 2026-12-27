@@ -1,5 +1,13 @@
 # Changelog — Ular Tangga Nusantara
 
+## [2.0.0-rc.1] — 2026 — Release Candidate 1 (Feature Freeze)
+
+### Release Gate
+- **Feature Freeze** untuk profil statis **GitHub Pages Offline-First** (tanpa fitur baru).
+- Menambahkan `UAT.md` sebagai panduan pengujian perangkat fisik sebelum promosi ke `v2.0.0 Stable Release`.
+- Sinkronisasi metadata `VERSION`, `version.json`, `package.json`, `js/config.js`, `index.html`, dan `service-worker.js` (`ular-tangga-nusantara-v2.0.0-rc.1-20261227-200rc1`).
+- Seluruh fitur cloud Jalur B tetap berstatus `DEFERRED` pada `ONLINE-ROADMAP.md`.
+
 ## [1.5.0] — 2026 — Performance & Quality Update
 
 ### Improved

@@ -1,15 +1,14 @@
 {
   "appId": "ular-tangga-nusantara",
-  "version": "1.5.0",
-  "buildId": "20261227-150",
-  "releaseName": "Performance & Quality Update",
+  "version": "2.0.0-rc.1",
+  "buildId": "20261227-200rc1",
+  "releaseName": "Release Candidate 1 (Feature Freeze)",
   "releaseDate": "2026-12-27",
   "minimumSupportedVersion": "1.0.0",
   "mandatory": false,
   "changelog": [
-    "Optimasi BoardRenderer dengan caching koordinat kotak untuk papan 144 & 6 pemain",
-    "Batas keamanan ukuran impor cadangan JSON (maks. 2 MB) & integritas penyimpanan",
-    "Pengujian ketahanan (endurance) 25 permainan penuh 6 pemain pada papan 144 kotak",
-    "Dokumentasi pengukuran performa aktual pada PERFORMANCE.md"
+    "Feature Freeze menuju Ular Tangga Nusantara v2.0.0 Stable Release (Profil GitHub Pages Offline-First)",
+    "Seluruh 26 pengujian otomatis lulus (regresi v1.0.0–v1.5.0, 100.000 simulasi keadilan dadu, endurance 25x 6P 144 kotak)",
+    "Panduan User Acceptance Testing (UAT.md) untuk perangkat fisik Android/iOS, mode pesawat, dan LAN"
   ]
 }
