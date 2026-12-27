@@ -93,6 +93,9 @@ export function renderSettingsScreen(root, ctx) {
           <strong>Penyimpanan:</strong> IndexedDB (<code>${APP_CONFIG.DB_NAME}</code>) & LocalStorage (<code>${APP_CONFIG.STORAGE_PREFIX}*</code>)<br/>
           <strong>Lisensi Aset:</strong> Seluruh aset visual SVG, ikon PNG, dan audio sintetis Web Audio API adalah karya orisinal proyek ini (MIT).
         </p>
+        <div style="margin-top:12px;">
+          <button class="btn btn--secondary" id="btn-check-update">🔄 Periksa Pembaruan Aplikasi</button>
+        </div>
       </div>
     </section>
   `;
@@ -114,6 +117,16 @@ export function renderSettingsScreen(root, ctx) {
   root.querySelector('#set-reduced').addEventListener('change', (e) => update({ reducedMotion: e.target.checked }));
   root.querySelector('#set-speed').addEventListener('change', (e) => update({ animationSpeed: e.target.value }));
   root.querySelector('#btn-replay-tutorial').addEventListener('click', () => ctx.router.navigate('tutorial'));
+  root.querySelector('#btn-check-update').addEventListener('click', async () => {
+    notificationManager.show('Memeriksa pembaruan...', 'info', 1800);
+    const hasUpdate = await pwaManager.checkForUpdate();
+    if (hasUpdate) {
+      notificationManager.show('Pembaruan ditemukan! Memuat versi terbaru...', 'success', 2000);
+      setTimeout(() => pwaManager.applyUpdate(), 800);
+    } else {
+      notificationManager.show('Aplikasi sudah menggunakan versi terbaru.', 'success', 2200);
+    }
+  });
 
   root.querySelector('#btn-export').addEventListener('click', async () => {
     const data = await exportAllData();

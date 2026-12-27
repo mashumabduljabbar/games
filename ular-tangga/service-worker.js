@@ -1,7 +1,7 @@
 const APP_NAME = 'ular-tangga-nusantara';
 const APP_VERSION = '1.1.0';
 const CACHE_PREFIX = `${APP_NAME}-`;
-const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}`;
+const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}-r2`;
 
 const PRECACHE_URLS = [
   './',

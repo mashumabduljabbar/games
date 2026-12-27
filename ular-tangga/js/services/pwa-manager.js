@@ -6,6 +6,7 @@ class PwaManager {
     this.updateAvailable = false;
     this.registration = null;
     this.listeners = new Set();
+    this.reloading = false;
   }
 
   init() {
@@ -27,14 +28,26 @@ class PwaManager {
     });
 
     if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (this.reloading) return;
+        this.reloading = true;
+        window.location.reload();
+      });
+
       navigator.serviceWorker
-        .register('./service-worker.js', { scope: './' })
+        .register('./service-worker.js', { scope: './', updateViaCache: 'none' })
         .then((reg) => {
           this.registration = reg;
+
+          // If a new SW is already waiting from a previous visit
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            this.updateAvailable = true;
+          }
           if (reg.active) {
             this.offlineReady = true;
-            this.emit();
           }
+          this.emit();
+
           reg.addEventListener('updatefound', () => {
             const installing = reg.installing;
             if (!installing) return;
@@ -49,11 +62,34 @@ class PwaManager {
               }
             });
           });
+
+          // Actively check for updates on launch and when returning to foreground
+          reg.update().catch(() => {});
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && this.registration) {
+              this.registration.update().catch(() => {});
+            }
+          });
         })
         .catch(() => {
           this.offlineReady = false;
           this.emit();
         });
+    }
+  }
+
+  async checkForUpdate() {
+    if (!this.registration) return false;
+    try {
+      await this.registration.update();
+      if (this.registration.waiting) {
+        this.updateAvailable = true;
+        this.emit();
+        return true;
+      }
+      return this.updateAvailable;
+    } catch {
+      return false;
     }
   }
 
@@ -76,8 +112,9 @@ class PwaManager {
   applyUpdate() {
     if (this.registration?.waiting) {
       this.registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    } else {
+      window.location.reload();
     }
-    window.location.reload();
   }
 
   onChange(fn) {
