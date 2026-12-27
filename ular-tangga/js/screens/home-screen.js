@@ -1,8 +1,12 @@
 import { APP_CONFIG } from '../config.js';
 import { loadActiveGame, loadActiveTournament } from '../storage/save-manager.js';
+import { getActiveProfile } from '../storage/profiles.js';
 import { pwaManager } from '../services/pwa-manager.js';
+import { updateManager } from '../services/update-manager.js';
 import { audioManager } from '../services/audio-manager.js';
 import { notificationManager } from '../services/notification-manager.js';
+import { ICONS } from '../utils/icons.js';
+import { escapeText } from '../utils/helpers.js';
 
 export async function renderHomeScreen(root, ctx) {
   const [savedGame, savedTournament] = await Promise.all([
@@ -18,10 +22,12 @@ export async function renderHomeScreen(root, ctx) {
     ? '<span class="badge badge--ok">📱 Aplikasi Terinstal</span>'
     : '';
 
-  const updateBanner = pwaManager.updateAvailable
+  const profile = getActiveProfile();
+  const hasUpdate = updateManager.isUpdateAvailable();
+  const updateBanner = hasUpdate
     ? `<div class="card card--glass" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-         <span>✨ Pembaruan aplikasi tersedia!</span>
-         <button class="btn btn--primary" id="btn-apply-update">Perbarui Sekarang</button>
+         <span>✨ Pembaruan aplikasi tersedia${updateManager.latestRemote ? ` (v${escapeText(updateManager.latestRemote.version)})` : ''}!</span>
+         <button class="btn btn--primary" id="btn-apply-update">${ICONS.download} Perbarui Sekarang</button>
        </div>`
     : '';
 
@@ -54,14 +60,26 @@ export async function renderHomeScreen(root, ctx) {
         <button class="menu-btn" data-action="multiplayer">
           <span class="menu-btn__icon">👥</span><span>Multiplayer</span>
         </button>
+        <button class="menu-btn" data-action="team">
+          <span class="menu-btn__icon">⚔️</span><span>Team Mode</span>
+        </button>
         <button class="menu-btn" data-action="tournament">
           <span class="menu-btn__icon">🏆</span><span>Turnamen${savedTournament && !savedTournament.completed ? ' (Aktif)' : ''}</span>
         </button>
-        <button class="menu-btn" data-action="characters">
-          <span class="menu-btn__icon">🐯</span><span>Koleksi Karakter</span>
+        <button class="menu-btn" data-action="daily">
+          <span class="menu-btn__icon">📅</span><span>Tantangan Harian</span>
         </button>
-        <button class="menu-btn" data-action="themes">
-          <span class="menu-btn__icon">🎨</span><span>Koleksi Tema</span>
+        <button class="menu-btn" data-action="editor">
+          <span class="menu-btn__icon">🛠️</span><span>Papan Kustom</span>
+        </button>
+        <button class="menu-btn" data-action="characters">
+          <span class="menu-btn__icon">🐯</span><span>Koleksi & Dadu</span>
+        </button>
+        <button class="menu-btn" data-action="profile">
+          <span class="menu-btn__icon">👤</span><span>Profil (Lv.${profile.level})</span>
+        </button>
+        <button class="menu-btn" data-action="leaderboard">
+          <span class="menu-btn__icon">🥇</span><span>Papan Peringkat</span>
         </button>
         <button class="menu-btn" data-action="statistics">
           <span class="menu-btn__icon">📊</span><span>Statistik & Rekor</span>
@@ -73,7 +91,7 @@ export async function renderHomeScreen(root, ctx) {
           <span class="menu-btn__icon">📖</span><span>Cara Bermain</span>
         </button>
         <button class="menu-btn" data-action="settings">
-          <span class="menu-btn__icon">⚙️</span><span>Pengaturan</span>
+          <span class="menu-btn__icon">⚙️</span><span>Pengaturan${hasUpdate ? ' 🔴' : ''}</span>
         </button>
         <button class="menu-btn" data-action="about">
           <span class="menu-btn__icon">ℹ️</span><span>Tentang Game</span>
@@ -82,8 +100,9 @@ export async function renderHomeScreen(root, ctx) {
           <button class="menu-btn" data-action="install">
             <span class="menu-btn__icon">📲</span><span>Instal Aplikasi</span>
           </button>` : ''}
-        <button class="menu-btn" data-action="exit" style="border-color:#FCA5A5;">
-          <span class="menu-btn__icon">⏻</span><span>Keluar Aplikasi</span>
+        <button class="menu-btn" data-action="exit" style="border-color:#FCA5A5;color:#B91C1C;" aria-label="Keluar Aplikasi">
+          <span class="menu-btn__icon" style="display:flex;align-items:center;justify-content:center;">${ICONS.power}</span>
+          <span>Keluar Aplikasi</span>
         </button>
       </div>
 
@@ -120,6 +139,17 @@ export async function renderHomeScreen(root, ctx) {
         ctx.router.navigate('game');
       } else if (act === 'multiplayer') {
         ctx.router.navigate('lobby');
+      } else if (act === 'team') {
+        ctx.setupPresetMode = 'team';
+        ctx.router.navigate('setup');
+      } else if (act === 'daily') {
+        ctx.router.navigate('daily');
+      } else if (act === 'editor') {
+        ctx.router.navigate('editor');
+      } else if (act === 'profile') {
+        ctx.router.navigate('profile');
+      } else if (act === 'leaderboard') {
+        ctx.router.navigate('leaderboard');
       } else if (act === 'tournament') {
         ctx.router.navigate('tournament');
       } else if (act === 'characters') {

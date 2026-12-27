@@ -1,0 +1,14 @@
+[
+  { "id": "klasik", "name": "Dadu Klasik", "rarity": "Umum", "bg": "#FFFFFF", "border": "#CBD5E1", "pip": "#DC2626", "unlockedByDefault": true, "coinCost": 0 },
+  { "id": "kayu", "name": "Dadu Kayu", "rarity": "Umum", "bg": "#FDE68A", "border": "#92400E", "pip": "#78350F", "unlockedByDefault": true, "coinCost": 0 },
+  { "id": "zamrud", "name": "Dadu Zamrud", "rarity": "Umum", "bg": "#D1FAE5", "border": "#059669", "pip": "#065F46", "unlockedByDefault": true, "coinCost": 0 },
+  { "id": "perak", "name": "Dadu Perak", "rarity": "Langka", "bg": "#E2E8F0", "border": "#64748B", "pip": "#0F172A", "unlockedByDefault": false, "coinCost": 60 },
+  { "id": "es", "name": "Dadu Es", "rarity": "Langka", "bg": "#E0F2FE", "border": "#0284C7", "pip": "#0369A1", "unlockedByDefault": false, "coinCost": 75 },
+  { "id": "api", "name": "Dadu Api", "rarity": "Langka", "bg": "#FFEDD5", "border": "#EA580C", "pip": "#B91C1C", "unlockedByDefault": false, "coinCost": 75 },
+  { "id": "batik", "name": "Dadu Batik", "rarity": "Epik", "bg": "#FEF3C7", "border": "#B45309", "pip": "#7C2D12", "unlockedByDefault": false, "coinCost": 120 },
+  { "id": "kristal", "name": "Dadu Kristal", "rarity": "Epik", "bg": "#F3E8FF", "border": "#9333EA", "pip": "#6B21A8", "unlockedByDefault": false, "coinCost": 120 },
+  { "id": "neon", "name": "Dadu Neon", "rarity": "Epik", "bg": "#0F172A", "border": "#22D3EE", "pip": "#F472B6", "unlockedByDefault": false, "coinCost": 150 },
+  { "id": "emas", "name": "Dadu Emas", "rarity": "Legendaris", "bg": "#FEF08A", "border": "#CA8A04", "pip": "#854D0E", "unlockedByDefault": false, "coinCost": 220 },
+  { "id": "galaksi", "name": "Dadu Galaksi", "rarity": "Legendaris", "bg": "#1E1B4B", "border": "#818CF8", "pip": "#FDE047", "unlockedByDefault": false, "coinCost": 240 },
+  { "id": "pelangi", "name": "Dadu Pelangi", "rarity": "Legendaris", "bg": "#FCE7F3", "border": "#EC4899", "pip": "#7C3AED", "unlockedByDefault": false, "coinCost": 260 }
+]

@@ -7,7 +7,9 @@ export function createPlayer({
   isBot = false,
   characterId = 'harimau',
   color = APP_CONFIG.PLAYER_COLORS[0],
-  peerId = null
+  peerId = null,
+  teamId = null,
+  teamName = null
 }) {
   return {
     id,
@@ -16,13 +18,17 @@ export function createPlayer({
     characterId,
     color,
     peerId,
+    teamId,
+    teamName,
     position: 0,
     finished: false,
     rank: null,
     frozenTurns: 0,
     hasShield: false,
+    hasAnchor: false,
     bonusSteps: 0,
     doubleDiceActive: false,
+    choiceDiceActive: false,
     powerUps: [],
     stats: {
       diceRolls: 0,

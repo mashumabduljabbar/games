@@ -17,6 +17,7 @@ import { notificationManager } from '../services/notification-manager.js';
 import { webrtcManager } from '../multiplayer/webrtc-manager.js';
 import { MP_MSG } from '../multiplayer/protocol.js';
 import { escapeText, generateId } from '../utils/helpers.js';
+import { ICONS } from '../utils/icons.js';
 import { fairRandomInt } from '../utils/random.js';
 
 export async function renderGameScreen(root, ctx) {
@@ -610,7 +611,7 @@ export async function renderGameScreen(root, ctx) {
           <button class="btn btn--secondary" id="pm-save">💾 Simpan Permainan</button>
           <button class="btn btn--secondary" id="pm-restart">🔄 Mulai Ulang Permainan</button>
           <button class="btn btn--secondary" id="pm-menu">🏠 Kembali ke Menu Utama</button>
-          <button class="btn btn--danger" id="pm-exit">⏻ Keluar Aplikasi</button>
+          <button class="btn btn--danger" id="pm-exit">${ICONS.power} Keluar Aplikasi</button>
         </div>
       </div>
     `;

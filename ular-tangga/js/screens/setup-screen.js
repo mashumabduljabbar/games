@@ -44,6 +44,7 @@ export async function renderSetupScreen(root, ctx) {
                 <option value="bot" ${state.mode === 'bot' ? 'selected' : ''}>Lawan Komputer</option>
                 <option value="local" ${state.mode === 'local' ? 'selected' : ''}>Multiplayer Satu Perangkat</option>
                 <option value="mixed" ${state.mode === 'mixed' ? 'selected' : ''}>Multiplayer Campuran</option>
+                <option value="team" ${state.mode === 'team' ? 'selected' : ''}>Team Mode (2v2 / 3v3)</option>
                 <option value="tournament" ${state.mode === 'tournament' ? 'selected' : ''}>Turnamen</option>
               </select>
             </div>
@@ -218,7 +219,9 @@ export async function renderSetupScreen(root, ctx) {
         name: sanitizePlayerName(p.name, p.isBot ? `Komputer ${idx + 1}` : `Pemain ${idx + 1}`),
         isBot: state.mode === 'local' ? false : p.isBot,
         characterId: p.characterId,
-        color: p.color
+        color: state.mode === 'team' ? (idx % 2 === 0 ? '#EF4444' : '#2563EB') : p.color,
+        teamId: state.mode === 'team' ? (idx % 2 === 0 ? 'tim_merah' : 'tim_biru') : null,
+        teamName: state.mode === 'team' ? (idx % 2 === 0 ? 'Tim Merah' : 'Tim Biru') : null
       }));
 
       let tournamentId = null;

@@ -98,11 +98,24 @@ export function generatePowerUpCells(totalCells, ladders, snakes, rng) {
   return cells.sort((a, b) => a - b);
 }
 
-export function generateBoard({ totalCells = 100, boardType = 'fixed', seed = null, powerUpMode = false } = {}) {
+export function generateBoard({ totalCells = 100, boardType = 'fixed', density = 'normal', seed = null, powerUpMode = false, customBoard = null } = {}) {
   const validSize = [36, 64, 100, 144].includes(totalCells) ? totalCells : 100;
   const size = Math.sqrt(validSize);
   const usedSeed = seed ?? randomSeed();
   const rng = createSeededRandom(usedSeed);
+
+  if (boardType === 'custom' && customBoard && validateBoardConfig(customBoard)) {
+    const powerUpCells = powerUpMode ? generatePowerUpCells(customBoard.totalCells, customBoard.ladders, customBoard.snakes, rng) : [];
+    return {
+      size: Math.sqrt(customBoard.totalCells),
+      totalCells: customBoard.totalCells,
+      boardType: 'custom',
+      seed: usedSeed,
+      ladders: customBoard.ladders.map(l => ({ ...l })),
+      snakes: customBoard.snakes.map(s => ({ ...s })),
+      powerUpCells
+    };
+  }
 
   if (boardType === 'fixed') {
     const base = FIXED_BOARDS[validSize];
@@ -118,7 +131,9 @@ export function generateBoard({ totalCells = 100, boardType = 'fixed', seed = nu
     };
   }
 
-  const pairCount = validSize === 36 ? 4 : validSize === 64 ? 6 : validSize === 100 ? 8 : 10;
+  const baseCount = validSize === 36 ? 4 : validSize === 64 ? 6 : validSize === 100 ? 8 : 10;
+  const densityScale = density === 'santai' ? 0.65 : density === 'menantang' ? 1.25 : density === 'ekstrem' ? 1.5 : 1.0;
+  const pairCount = Math.max(2, Math.round(baseCount * densityScale));
   const minSpan = size;
   const maxSpan = Math.floor(validSize * 0.45);
 

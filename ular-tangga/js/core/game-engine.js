@@ -90,6 +90,11 @@ export class GameEngine {
       diceValue = dbl.total;
       dicePair = dbl.dice;
       player.doubleDiceActive = false;
+    } else if (player.choiceDiceActive && forcedDice === null) {
+      const dbl = Dice.rollDouble(meta);
+      diceValue = Math.max(dbl.dice[0], dbl.dice[1]);
+      dicePair = dbl.dice;
+      player.choiceDiceActive = false;
     } else {
       diceValue = forcedDice !== null ? forcedDice : Dice.rollSingle(meta);
     }
@@ -185,7 +190,20 @@ export class GameEngine {
       this.addLog(`Selamat! ${player.name} meraih peringkat #${player.rank}!`);
 
       const unfinished = this.state.players.filter(p => !p.finished);
-      if (!this.state.config.determineAllRanks || unfinished.length <= 1) {
+      const isTeamMode = this.state.config.mode === 'team' && Boolean(player.teamId);
+      if (isTeamMode) {
+        const teamRule = this.state.config.teamVictoryRule || 'all';
+        const teamMembers = this.state.players.filter(p => p.teamId === player.teamId);
+        const teamWon = teamRule === 'first'
+          ? true
+          : teamMembers.every(m => m.finished);
+        if (teamWon) {
+          this.state.winningTeamId = player.teamId;
+          this.state.winningTeamName = player.teamName || player.teamId;
+          gameOver = true;
+          this.sm.transition(GAME_STATES.GAME_OVER);
+        }
+      } else if (!this.state.config.determineAllRanks || unfinished.length <= 1) {
         // Assign last remaining player automatically
         if (unfinished.length === 1) {
           unfinished[0].finished = true;

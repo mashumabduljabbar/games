@@ -4,12 +4,14 @@ import { createPlayer } from './player.js';
 import { shuffleArray } from '../utils/random.js';
 import { GAME_STATES } from './state-machine.js';
 
-export function createGameState({ config, playersConfig, seed = null, tournamentId = null }) {
+export function createGameState({ config, playersConfig, seed = null, tournamentId = null, customBoard = null }) {
   const board = generateBoard({
     totalCells: config.boardSize || 100,
     boardType: config.boardType || 'fixed',
+    density: config.boardDensity || 'normal',
     seed,
-    powerUpMode: Boolean(config.powerUpMode)
+    powerUpMode: Boolean(config.powerUpMode),
+    customBoard
   });
 
   let players = playersConfig.map((pc, idx) =>
@@ -19,7 +21,9 @@ export function createGameState({ config, playersConfig, seed = null, tournament
       isBot: Boolean(pc.isBot),
       characterId: pc.characterId || 'harimau',
       color: pc.color || '#EF4444',
-      peerId: pc.peerId || null
+      peerId: pc.peerId || null,
+      teamId: pc.teamId || null,
+      teamName: pc.teamName || null
     })
   );
 

@@ -16,6 +16,11 @@ import { renderAchievementsScreen } from './screens/achievements-screen.js';
 import { renderSettingsScreen } from './screens/settings-screen.js';
 import { renderTutorialScreen } from './screens/tutorial-screen.js';
 import { renderExitScreen } from './screens/exit-screen.js';
+import { renderProfileScreen } from './screens/profile-screen.js';
+import { renderDailyChallengeScreen } from './screens/daily-challenge-screen.js';
+import { renderBoardEditorScreen } from './screens/board-editor-screen.js';
+import { renderLeaderboardScreen } from './screens/leaderboard-screen.js';
+import { updateManager } from './services/update-manager.js';
 
 async function fetchJson(path) {
   const res = await fetch(path);
@@ -41,17 +46,22 @@ async function bootstrap() {
       fetchJson('./data/themes.json')
     ]);
 
-    splash.setProgress(75, 'Memuat papan & pencapaian...');
-    const [powerups, achievements] = await Promise.all([
+    splash.setProgress(75, 'Memuat papan, dadu, aksesori & pencapaian...');
+    const [powerups, achievements, diceSkins, accessories] = await Promise.all([
       fetchJson('./data/powerups.json'),
-      fetchJson('./data/achievements.json')
+      fetchJson('./data/achievements.json'),
+      fetchJson('./data/dice-skins.json'),
+      fetchJson('./data/accessories.json')
     ]);
 
     achievementManager.init({ achievements, characters, themes });
     splash.setProgress(100, 'Siap dimainkan!');
 
+    // Non-blocking background update check (throttled to 6h)
+    updateManager.checkForUpdates({ manual: false }).catch(() => {});
+
     const ctx = {
-      data: { characters, themes, powerups, achievements },
+      data: { characters, themes, powerups, achievements, diceSkins, accessories },
       activeState: null,
       activeTournament: null,
       setupPresetMode: 'bot',
@@ -71,7 +81,11 @@ async function bootstrap() {
       achievements: (el) => renderAchievementsScreen(el, ctx),
       settings: (el) => renderSettingsScreen(el, ctx),
       tutorial: (el) => renderTutorialScreen(el, ctx),
-      exit: (el) => renderExitScreen(el, ctx)
+      exit: (el) => renderExitScreen(el, ctx),
+      profile: (el) => renderProfileScreen(el, ctx),
+      daily: (el) => renderDailyChallengeScreen(el, ctx),
+      editor: (el) => renderBoardEditorScreen(el, ctx),
+      leaderboard: (el) => renderLeaderboardScreen(el, ctx)
     });
 
     ctx.router = router;

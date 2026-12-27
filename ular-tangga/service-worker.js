@@ -1,7 +1,8 @@
 const APP_NAME = 'ular-tangga-nusantara';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
+const BUILD_ID = '20261227-120';
 const CACHE_PREFIX = `${APP_NAME}-`;
-const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}-r2`;
+const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}-${BUILD_ID}`;
 
 const PRECACHE_URLS = [
   './',
@@ -23,12 +24,15 @@ const PRECACHE_URLS = [
   './data/boards.json',
   './data/powerups.json',
   './data/achievements.json',
+  './data/dice-skins.json',
+  './data/accessories.json',
   './js/app.js',
   './js/config.js',
   './js/router.js',
   './js/utils/random.js',
   './js/utils/helpers.js',
   './js/utils/validators.js',
+  './js/utils/icons.js',
   './js/core/state-machine.js',
   './js/core/dice.js',
   './js/core/power-meter.js',
@@ -38,6 +42,7 @@ const PRECACHE_URLS = [
   './js/core/powerups.js',
   './js/core/bot.js',
   './js/core/tournament.js',
+  './js/core/daily-challenge.js',
   './js/core/game-state.js',
   './js/core/game-engine.js',
   './js/storage/database.js',
@@ -45,10 +50,12 @@ const PRECACHE_URLS = [
   './js/storage/save-manager.js',
   './js/storage/statistics.js',
   './js/storage/backup.js',
+  './js/storage/profiles.js',
   './js/services/audio-manager.js',
   './js/services/achievement-manager.js',
   './js/services/notification-manager.js',
   './js/services/pwa-manager.js',
+  './js/services/update-manager.js',
   './js/rendering/board-renderer.js',
   './js/rendering/dice-renderer.js',
   './js/rendering/animation-manager.js',
@@ -66,7 +73,11 @@ const PRECACHE_URLS = [
   './js/screens/achievements-screen.js',
   './js/screens/settings-screen.js',
   './js/screens/tutorial-screen.js',
-  './js/screens/exit-screen.js'
+  './js/screens/exit-screen.js',
+  './js/screens/profile-screen.js',
+  './js/screens/daily-challenge-screen.js',
+  './js/screens/board-editor-screen.js',
+  './js/screens/leaderboard-screen.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -97,6 +108,12 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
+
+  // Network-only for version.json so App Update Manager always gets fresh metadata
+  if (reqUrl.pathname.endsWith('/version.json')) {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
 
   if (event.request.mode === 'navigate') {
     event.respondWith(

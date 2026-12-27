@@ -1,0 +1,18 @@
+[
+  { "id": "topi_petualang", "name": "Topi Petualang", "category": "Topi", "icon": "🤠", "unlockedByDefault": true, "coinCost": 0 },
+  { "id": "topi_wisuda", "name": "Topi Wisuda", "category": "Topi", "icon": "🎓", "unlockedByDefault": false, "coinCost": 50 },
+  { "id": "topi_pesta", "name": "Topi Pesta", "category": "Topi", "icon": "🥳", "unlockedByDefault": false, "coinCost": 50 },
+  { "id": "kacamata_hitam", "name": "Kacamata Hitam", "category": "Kacamata", "icon": "🕶️", "unlockedByDefault": true, "coinCost": 0 },
+  { "id": "kacamata_pintar", "name": "Kacamata Pintar", "category": "Kacamata", "icon": "👓", "unlockedByDefault": false, "coinCost": 45 },
+  { "id": "mahkota_emas", "name": "Mahkota Emas", "category": "Mahkota", "icon": "👑", "unlockedByDefault": false, "coinCost": 150 },
+  { "id": "mahkota_bunga", "name": "Mahkota Bunga", "category": "Mahkota", "icon": "💐", "unlockedByDefault": false, "coinCost": 70 },
+  { "id": "syal_merah", "name": "Syal Merah", "category": "Syal", "icon": "🧣", "unlockedByDefault": true, "coinCost": 0 },
+  { "id": "syal_batik", "name": "Syal Batik", "category": "Syal", "icon": "🎀", "unlockedByDefault": false, "coinCost": 80 },
+  { "id": "tas_ransel", "name": "Tas Ransel", "category": "Tas", "icon": "🎒", "unlockedByDefault": false, "coinCost": 60 },
+  { "id": "tas_harta", "name": "Kantong Harta", "category": "Tas", "icon": "💰", "unlockedByDefault": false, "coinCost": 90 },
+  { "id": "efek_bintang", "name": "Jejak Bintang", "category": "Efek Jejak", "icon": "⭐", "unlockedByDefault": false, "coinCost": 100 },
+  { "id": "efek_api", "name": "Jejak Api", "category": "Efek Jejak", "icon": "🔥", "unlockedByDefault": false, "coinCost": 110 },
+  { "id": "efek_pelangi", "name": "Jejak Pelangi", "category": "Efek Jejak", "icon": "🌈", "unlockedByDefault": false, "coinCost": 130 },
+  { "id": "menang_kembang_api", "name": "Kembang Api", "category": "Efek Kemenangan", "icon": "🎆", "unlockedByDefault": false, "coinCost": 140 },
+  { "id": "menang_piala", "name": "Kilau Piala", "category": "Efek Kemenangan", "icon": "🏆", "unlockedByDefault": false, "coinCost": 160 }
+]

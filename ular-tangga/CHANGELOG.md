@@ -1,5 +1,27 @@
 # Changelog — Ular Tangga Nusantara
 
+## [1.2.0] — 2026 — Content & Game Experience Update
+
+### Added
+- **App Update Manager** (`js/services/update-manager.js`) & `version.json` dengan perbandingan SemVer, network-only fetch, pemeriksaan otomatis (throttle 6 jam), tombol manual **Cek Pembaruan**, dan safe Service Worker update.
+- **Koleksi Diperluas**: 24 karakter (8 Umum, 8 Langka, 5 Epik, 3 Legendaris), 10 tema papan, 12 desain dadu (`data/dice-skins.json`), dan 16 aksesori (`data/accessories.json`).
+- **12 Power Up** (penambahan Rem Darurat, Penahan Mundur, Magnet Tangga, Pilihan Dadu, Pembersih Efek) dengan proteksi friendly-fire pada Team Mode.
+- **50 Pencapaian** unik across 6 kategori dengan reward koin & XP.
+- **Team Mode** (2 vs 2 & 3 vs 3) dengan aturan kemenangan tim.
+- **Custom Board Editor** (`js/screens/board-editor-screen.js`) dengan validasi ular/tangga, undo/redo, simpan, dan uji coba langsung.
+- **Random Board Density** (Santai, Normal, Menantang, Ekstrem).
+- **Profil Pemain Permanen**, Sistem XP & Level (`100 + (level-1)*25`), Koin lokal, Reward & Unlock System (`js/storage/profiles.js`).
+- **Tantangan Harian (Daily Challenge)** 100% offline (`js/core/daily-challenge.js`).
+- **Papan Peringkat Lokal** (`js/screens/leaderboard-screen.js`).
+- Panduan release `RELEASE.md`.
+
+### Improved
+- Halaman Hadiah & Koleksi (4 tab: Karakter, Tema, Dadu, Aksesori) dengan beli koin & pasang ke profil aktif.
+- Service Worker `ular-tangga-nusantara-v1.2.0-20261227-120` dengan network-only khusus `version.json`.
+
+### Fixed
+- **Ikon Keluar Aplikasi**: Mengganti karakter Unicode `⏻` yang tidak terbaca pada sebagian perangkat dengan ikon Power inline SVG lokal (`js/utils/icons.js`).
+
 ## [1.1.0] — 2026 — Interactive Gameplay Update
 
 ### Added

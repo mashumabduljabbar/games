@@ -5,6 +5,9 @@ import { clearGameHistory, resetStatistics } from '../storage/statistics.js';
 import { audioManager } from '../services/audio-manager.js';
 import { notificationManager } from '../services/notification-manager.js';
 import { pwaManager } from '../services/pwa-manager.js';
+import { updateManager } from '../services/update-manager.js';
+import { ICONS } from '../utils/icons.js';
+import { formatDateID } from '../utils/helpers.js';
 
 export function renderSettingsScreen(root, ctx) {
   let s = loadSettings();
@@ -87,14 +90,15 @@ export function renderSettingsScreen(root, ctx) {
         <h2 style="margin-bottom:8px;">Informasi Aplikasi</h2>
         <p style="line-height:1.7;font-size:0.92rem;">
           <strong>Nama:</strong> ${APP_CONFIG.NAME}<br/>
-          <strong>Versi:</strong> v${APP_CONFIG.VERSION}<br/>
+          <strong>Versi:</strong> v${APP_CONFIG.VERSION} (Build ${APP_CONFIG.BUILD_ID})<br/>
           <strong>Status PWA:</strong> ${pwaManager.isInstalled ? 'Terinstal (Standalone)' : 'Browser Web'}<br/>
           <strong>Kesiapan Offline:</strong> ${pwaManager.offlineReady ? 'Siap Digunakan Offline' : 'Menyiapkan Aset Offline'}<br/>
+          <strong>Terakhir Cek Pembaruan:</strong> ${updateManager.lastCheckedAt ? formatDateID(updateManager.lastCheckedAt) : 'Belum pernah'}<br/>
           <strong>Penyimpanan:</strong> IndexedDB (<code>${APP_CONFIG.DB_NAME}</code>) & LocalStorage (<code>${APP_CONFIG.STORAGE_PREFIX}*</code>)<br/>
           <strong>Lisensi Aset:</strong> Seluruh aset visual SVG, ikon PNG, dan audio sintetis Web Audio API adalah karya orisinal proyek ini (MIT).
         </p>
-        <div style="margin-top:12px;">
-          <button class="btn btn--secondary" id="btn-check-update">🔄 Periksa Pembaruan Aplikasi</button>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn--primary" id="btn-check-update">${ICONS.refresh} Cek Pembaruan</button>
         </div>
       </div>
     </section>
@@ -119,12 +123,14 @@ export function renderSettingsScreen(root, ctx) {
   root.querySelector('#btn-replay-tutorial').addEventListener('click', () => ctx.router.navigate('tutorial'));
   root.querySelector('#btn-check-update').addEventListener('click', async () => {
     notificationManager.show('Memeriksa pembaruan...', 'info', 1800);
-    const hasUpdate = await pwaManager.checkForUpdate();
-    if (hasUpdate) {
-      notificationManager.show('Pembaruan ditemukan! Memuat versi terbaru...', 'success', 2000);
-      setTimeout(() => pwaManager.applyUpdate(), 800);
+    const res = await updateManager.checkForUpdates({ manual: true });
+    if (res.status === 'available') {
+      notificationManager.show('PEMBARUAN TERSEDIA! Memasang pembaruan...', 'success', 2400);
+      await updateManager.applySafeUpdate();
+    } else if (res.status === 'up_to_date') {
+      notificationManager.show('APLIKASI SUDAH TERBARU (v' + APP_CONFIG.VERSION + ').', 'success', 2400);
     } else {
-      notificationManager.show('Aplikasi sudah menggunakan versi terbaru.', 'success', 2200);
+      notificationManager.show(res.error || 'Tidak dapat memeriksa pembaruan. Hubungkan ke internet.', 'warn', 2800);
     }
   });
 
