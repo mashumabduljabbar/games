@@ -1,16 +1,26 @@
-import { createMessage, parseMessage, MP_MSG } from './protocol.js';
+import {
+  createMessage, parseMessage, encodeSignalingPayload, decodeSignalingPayload, MP_MSG
+} from './protocol.js';
+import { generateId } from '../utils/helpers.js';
 
 /**
- * Offline-first WebRTC DataChannel Manager using manual SDP + ICE exchange.
- * Does NOT rely on external STUN/TURN servers so it works on local Wi-Fi / hotspot.
+ * Star-Topology Multi-Peer WebRTC DataChannel Manager (v1.3.0).
+ * - Host supports up to 5 remote player peers + 2 spectator peers (max 7 peers).
+ * - Offline-first: iceServers = [] (no external STUN/TURN required on LAN/hotspot).
+ * - Built-in heartbeat PING/PONG every 3s with RTT latency measurement.
+ * - Replay & duplicate action protection via processedActionIds.
  */
 export class WebRTCManager {
   constructor() {
-    this.role = null; // 'host' | 'client'
-    this.pc = null;
-    this.dc = null;
-    this.connected = false;
+    this.role = null; // 'host' | 'client' | 'spectator'
+    this.roomId = null;
+    this.sessionId = null;
+    this.epoch = 1;
+    this.localPlayerId = null;
+    this.reconnectToken = null;
+    this.peers = new Map(); // peerId -> { pc, dc, status, rttMs, lastPongAt, playerInfo, isSpectator }
     this.processedActionIds = new Set();
+    this.heartbeatTimer = null;
     this.onMessageCb = null;
     this.onStatusCb = null;
   }
@@ -24,29 +34,62 @@ export class WebRTCManager {
     this.onStatusCb = onStatus;
   }
 
-  emitStatus(status, detail = '') {
-    this.connected = status === 'connected';
-    if (this.onStatusCb) this.onStatusCb(status, detail);
+  emitStatus(status, detail = '', peerId = null) {
+    if (this.onStatusCb) this.onStatusCb(status, detail, peerId);
+  }
+
+  initHostRoom(roomName = 'Ruangan Nusantara') {
+    this.close();
+    this.role = 'host';
+    this.roomId = generateId('room');
+    this.sessionId = generateId('sess');
+    this.epoch = 1;
+    this.localPlayerId = 'p_1';
+    this.roomName = roomName;
+    this.startHeartbeat();
+    return { roomId: this.roomId, sessionId: this.sessionId, epoch: this.epoch };
   }
 
   close() {
-    try { this.dc?.close(); } catch { /* ignore */ }
-    try { this.pc?.close(); } catch { /* ignore */ }
-    this.dc = null;
-    this.pc = null;
-    this.connected = false;
-    this.role = null;
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+    for (const [, p] of this.peers.entries()) {
+      try { p.dc?.close(); } catch { /* ignore */ }
+      try { p.pc?.close(); } catch { /* ignore */ }
+    }
+    this.peers.clear();
     this.processedActionIds.clear();
+    this.role = null;
   }
 
-  createPeer() {
-    // Empty iceServers for local-network offline-first signaling
+  getConnectedPeerCount() {
+    let n = 0;
+    for (const p of this.peers.values()) {
+      if (p.dc && p.dc.readyState === 'open') n++;
+    }
+    return n;
+  }
+
+  getAverageLatencyMs() {
+    const vals = [];
+    for (const p of this.peers.values()) {
+      if (typeof p.rttMs === 'number') vals.push(p.rttMs);
+    }
+    if (!vals.length) return null;
+    return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+  }
+
+  createPeerConnection(peerId) {
     const pc = new RTCPeerConnection({ iceServers: [] });
     pc.onconnectionstatechange = () => {
       const st = pc.connectionState;
-      if (st === 'connected') this.emitStatus('connected', 'Terhubung dengan perangkat lawan.');
-      else if (st === 'disconnected') this.emitStatus('disconnected', 'Koneksi pemain terputus. Mencoba menghubungkan kembali...');
-      else if (st === 'failed' || st === 'closed') this.emitStatus('closed', 'Koneksi berakhir.');
+      const entry = this.peers.get(peerId);
+      if (entry) entry.status = st;
+      if (st === 'connected') this.emitStatus('connected', 'Terhubung dengan perangkat!', peerId);
+      else if (st === 'disconnected') this.emitStatus('disconnected', 'Koneksi pemain terputus. Menunggu reconnect...', peerId);
+      else if (st === 'failed' || st === 'closed') this.emitStatus('closed', 'Koneksi berakhir.', peerId);
     };
     return pc;
   }
@@ -64,72 +107,157 @@ export class WebRTCManager {
     });
   }
 
-  bindDataChannel(dc) {
-    this.dc = dc;
-    dc.onopen = () => this.emitStatus('connected', 'Saluran data aktif!');
-    dc.onclose = () => this.emitStatus('closed', 'Saluran data ditutup.');
-    dc.onerror = () => this.emitStatus('error', 'Terjadi kesalahan saluran data.');
+  bindDataChannel(peerId, dc) {
+    const entry = this.peers.get(peerId);
+    if (entry) entry.dc = dc;
+
+    dc.onopen = () => {
+      if (entry) {
+        entry.status = 'connected';
+        entry.lastPongAt = Date.now();
+      }
+      this.emitStatus('connected', 'Saluran data aktif!', peerId);
+    };
+    dc.onclose = () => {
+      if (entry) entry.status = 'closed';
+      this.emitStatus('closed', 'Saluran data ditutup.', peerId);
+    };
+    dc.onerror = () => this.emitStatus('error', 'Terjadi kesalahan saluran data.', peerId);
     dc.onmessage = (ev) => {
       const msg = parseMessage(ev.data);
       if (!msg) return;
-      if (this.processedActionIds.has(msg.actionId)) return;
-      this.processedActionIds.add(msg.actionId);
-      if (this.processedActionIds.size > 300) {
+      if (msg._protocolMismatch) {
+        this.emitStatus('error', 'Versi protokol tidak kompatibel. Silakan periksa pembaruan aplikasi.', peerId);
+        return;
+      }
+      const dedupKey = msg.messageId || msg.actionId;
+      if (this.processedActionIds.has(dedupKey)) return;
+      this.processedActionIds.add(dedupKey);
+      if (this.processedActionIds.size > 400) {
         const first = this.processedActionIds.values().next().value;
         this.processedActionIds.delete(first);
       }
+
       if (msg.type === MP_MSG.PING) {
-        this.send(MP_MSG.PONG, {});
+        this.sendToPeer(peerId, MP_MSG.PONG, { pingAt: msg.payload?.pingAt || Date.now() });
         return;
       }
-      if (this.onMessageCb) this.onMessageCb(msg);
+      if (msg.type === MP_MSG.PONG) {
+        if (entry && msg.payload?.pingAt) {
+          entry.rttMs = Math.max(1, Date.now() - msg.payload.pingAt);
+          entry.lastPongAt = Date.now();
+        }
+        return;
+      }
+
+      if (this.onMessageCb) this.onMessageCb(msg, peerId);
     };
   }
 
-  async createHostOffer() {
-    if (!WebRTCManager.isSupported()) {
-      throw new Error('Browser ini tidak mendukung WebRTC.');
-    }
+  startHeartbeat() {
+    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer = setInterval(() => {
+      const now = Date.now();
+      for (const [peerId, entry] of this.peers.entries()) {
+        if (entry.dc && entry.dc.readyState === 'open') {
+          this.sendToPeer(peerId, MP_MSG.PING, { pingAt: now });
+        }
+      }
+    }, 3000);
+  }
+
+  /**
+   * Host creates a dedicated offer for a new incoming peer slot.
+   */
+  async createHostOffer({ isSpectator = false } = {}) {
+    if (!WebRTCManager.isSupported()) throw new Error('Browser ini tidak mendukung WebRTC.');
+    if (this.role !== 'host') this.initHostRoom();
+    if (this.peers.size >= 7) throw new Error('Kapasitas koneksi ruangan sudah penuh.');
+
+    const peerId = generateId('peer');
+    const pc = this.createPeerConnection(peerId);
+    const dc = pc.createDataChannel('ular-tangga-sync', { ordered: true });
+    this.peers.set(peerId, { pc, dc, status: 'connecting', rttMs: null, lastPongAt: Date.now(), isSpectator });
+    this.bindDataChannel(peerId, dc);
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await this.waitIceGathering(pc);
+
+    const offerCode = encodeSignalingPayload({
+      type: 'offer',
+      roomId: this.roomId,
+      sessionId: this.sessionId,
+      peerId,
+      isSpectator,
+      sdp: pc.localDescription
+    });
+
+    return { peerId, offerCode };
+  }
+
+  async acceptHostAnswer(peerId, encodedAnswer) {
+    const entry = this.peers.get(peerId);
+    if (!entry || this.role !== 'host') throw new Error('Slot koneksi peer tidak ditemukan.');
+    const decoded = decodeSignalingPayload(encodedAnswer);
+    if (!decoded.ok) throw new Error(decoded.error);
+    await entry.pc.setRemoteDescription(new RTCSessionDescription(decoded.data.sdp));
+  }
+
+  async joinWithOffer(encodedOffer, { asSpectator = false } = {}) {
+    if (!WebRTCManager.isSupported()) throw new Error('Browser ini tidak mendukung WebRTC.');
+    const decoded = decodeSignalingPayload(encodedOffer);
+    if (!decoded.ok) throw new Error(decoded.error);
+
     this.close();
-    this.role = 'host';
-    this.pc = this.createPeer();
-    const dc = this.pc.createDataChannel('ular-tangga-sync', { ordered: true });
-    this.bindDataChannel(dc);
+    this.role = (asSpectator || decoded.data.isSpectator) ? 'spectator' : 'client';
+    this.roomId = decoded.data.roomId || generateId('room');
+    this.sessionId = decoded.data.sessionId || generateId('sess');
+    this.reconnectToken = generateId('tok');
 
-    const offer = await this.pc.createOffer();
-    await this.pc.setLocalDescription(offer);
-    await this.waitIceGathering(this.pc);
-    return btoa(unescape(encodeURIComponent(JSON.stringify(this.pc.localDescription))));
+    const hostPeerId = 'host';
+    const pc = this.createPeerConnection(hostPeerId);
+    this.peers.set(hostPeerId, { pc, dc: null, status: 'connecting', rttMs: null, lastPongAt: Date.now(), isSpectator: false });
+    pc.ondatachannel = (ev) => this.bindDataChannel(hostPeerId, ev.channel);
+
+    await pc.setRemoteDescription(new RTCSessionDescription(decoded.data.sdp));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await this.waitIceGathering(pc);
+    this.startHeartbeat();
+
+    return encodeSignalingPayload({
+      type: 'answer',
+      roomId: this.roomId,
+      sessionId: this.sessionId,
+      sdp: pc.localDescription
+    });
   }
 
-  async acceptHostAnswer(encodedAnswer) {
-    if (!this.pc || this.role !== 'host') throw new Error('Host belum membuat kode undangan.');
-    const desc = JSON.parse(decodeURIComponent(escape(atob(encodedAnswer.trim()))));
-    await this.pc.setRemoteDescription(new RTCSessionDescription(desc));
-  }
-
-  async joinWithOffer(encodedOffer) {
-    if (!WebRTCManager.isSupported()) {
-      throw new Error('Browser ini tidak mendukung WebRTC.');
-    }
-    this.close();
-    this.role = 'client';
-    this.pc = this.createPeer();
-    this.pc.ondatachannel = (ev) => this.bindDataChannel(ev.channel);
-
-    const desc = JSON.parse(decodeURIComponent(escape(atob(encodedOffer.trim()))));
-    await this.pc.setRemoteDescription(new RTCSessionDescription(desc));
-    const answer = await this.pc.createAnswer();
-    await this.pc.setLocalDescription(answer);
-    await this.waitIceGathering(this.pc);
-    return btoa(unescape(encodeURIComponent(JSON.stringify(this.pc.localDescription))));
-  }
-
-  send(type, payload = {}) {
-    if (!this.dc || this.dc.readyState !== 'open') return false;
-    const msg = createMessage(type, payload);
-    this.dc.send(JSON.stringify(msg));
+  sendToPeer(peerId, type, payload = {}) {
+    const entry = this.peers.get(peerId);
+    if (!entry || !entry.dc || entry.dc.readyState !== 'open') return false;
+    const msg = createMessage(type, payload, {
+      roomId: this.roomId,
+      sessionId: this.sessionId,
+      epoch: this.epoch,
+      senderId: this.localPlayerId
+    });
+    entry.dc.send(JSON.stringify(msg));
     return true;
+  }
+
+  broadcast(type, payload = {}) {
+    let sent = 0;
+    for (const peerId of this.peers.keys()) {
+      if (this.sendToPeer(peerId, type, payload)) sent++;
+    }
+    return sent > 0;
+  }
+
+  // Backward-compatible send() helper
+  send(type, payload = {}) {
+    return this.broadcast(type, payload);
   }
 }
 

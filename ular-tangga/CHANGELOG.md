@@ -1,5 +1,25 @@
 # Changelog — Ular Tangga Nusantara
 
+## [1.3.0] — 2026 — Multiplayer Connectivity Update
+
+### Added
+- **Star-Topology Multi-Peer WebRTC Manager** (`js/multiplayer/webrtc-manager.js`) hingga 6 pemain aktif + 2 penonton, dengan heartbeat PING/PONG (3 detik) dan pengukuran latensi RTT.
+- **Versioned Multiplayer Protocol v1** (`js/multiplayer/protocol.js`) dengan validasi schema, batas payload 64 KB, dan encoding/decoding signaling ber-TTL 15 menit.
+- **Player Lobby & Ready System** (`js/screens/lobby-screen.js`): Host Room, Join Room, Gabung Penonton, tambah bot, status Siap, undang multi-peer (salin-tempel & ekspor/impor file Offer).
+- **Quick Chat Bahasa Indonesia** (`js/multiplayer/quick-chat.js`): 20 pesan preset + rate limiter (1/dtk, 5/10 dtk) + mute.
+- **Multiplayer Autosave & Resume Sesi** (`js/multiplayer/session-storage.js`).
+- **Diagnostik Koneksi & Panduan Troubleshooting** (`js/multiplayer/network-diagnostics.js`) dengan laporan tersanitasi (tanpa token/SDP).
+- **10 Pencapaian Multiplayer Baru** (total 60 pencapaian unik).
+- Dokumentasi `MULTIPLAYER.md`.
+
+### Improved
+- `pwa-manager.js`: `checkForUpdate()` kini menunggu Service Worker `installing` selesai sebelum menyimpulkan status pembaruan.
+- Service Worker cache `ular-tangga-nusantara-v1.3.0-20261227-130`.
+
+### Known Issues
+- Pengujian perangkat fisik (Android/iOS via hotspot nyata) belum dilakukan di lingkungan container.
+- Automatic host migration tanpa signaling server belum didukung untuk mencegah split-brain (menggunakan checkpoint recovery).
+
 ## [1.2.0] — 2026 — Content & Game Experience Update
 
 ### Added

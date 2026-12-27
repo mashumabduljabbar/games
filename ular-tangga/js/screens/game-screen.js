@@ -16,6 +16,8 @@ import { audioManager } from '../services/audio-manager.js';
 import { notificationManager } from '../services/notification-manager.js';
 import { webrtcManager } from '../multiplayer/webrtc-manager.js';
 import { MP_MSG } from '../multiplayer/protocol.js';
+import { QUICK_CHAT_PRESETS, getQuickChatById, QuickChatRateLimiter } from '../multiplayer/quick-chat.js';
+import { saveMultiplayerCheckpoint } from '../multiplayer/session-storage.js';
 import { escapeText, generateId } from '../utils/helpers.js';
 import { ICONS } from '../utils/icons.js';
 import { fairRandomInt } from '../utils/random.js';
@@ -32,6 +34,8 @@ export async function renderGameScreen(root, ctx) {
   const charMap = new Map(ctx.data.characters.map(c => [c.id, c]));
   const isWebRTC = engine.state.config.mode === 'webrtc';
   const isClient = isWebRTC && webrtcManager.role === 'client';
+  const isSpectator = isWebRTC && webrtcManager.role === 'spectator';
+  const chatLimiter = new QuickChatRateLimiter();
 
   let animating = false;
   let paused = false;
@@ -173,9 +177,13 @@ export async function renderGameScreen(root, ctx) {
   });
 
   function canHumanInteract() {
+    if (isSpectator) return false;
     const current = engine.getCurrentPlayer();
     if (animating || paused || popupActive || destroyed || !current || current.isBot || current.finished) return false;
-    if (isWebRTC) return isClient ? current.id === 'p_2' : current.id === 'p_1';
+    if (isWebRTC) {
+      const myId = webrtcManager.localPlayerId || (isClient ? 'p_2' : 'p_1');
+      return current.id === myId;
+    }
     return true;
   }
 
@@ -730,11 +738,19 @@ export async function renderGameScreen(root, ctx) {
   if (isWebRTC) {
     webrtcManager.setHandlers({
       onMessage: async (msg) => {
-        if (msg.type === MP_MSG.ROLL_REQUEST && !isClient) {
+        if (msg.type === MP_MSG.ROLL_REQUEST && !isClient && !isSpectator) {
           performRoll(msg.payload?.playerId, msg.payload?.rollMeta || null);
-        } else if (msg.type === MP_MSG.POWERUP_REQUEST && !isClient) {
+        } else if (msg.type === MP_MSG.POWERUP_REQUEST && !isClient && !isSpectator) {
           handleUsePowerUp(msg.payload?.powerUpId);
-        } else if (msg.type === MP_MSG.STATE_SYNC && isClient) {
+        } else if (msg.type === MP_MSG.QUICK_CHAT) {
+          const preset = getQuickChatById(msg.payload?.presetId);
+          if (preset && !chatLimiter.muted) {
+            notificationManager.show(`💬 ${msg.payload?.senderName || 'Pemain'}: ${preset.text}`, 'info', 2600, { priority: 4 });
+          }
+          if (!isClient && !isSpectator) {
+            webrtcManager.broadcast(MP_MSG.QUICK_CHAT, msg.payload);
+          }
+        } else if (msg.type === MP_MSG.STATE_SYNC && (isClient || isSpectator)) {
           engine.state = msg.payload.state;
           ctx.activeState = engine.state;
           if (msg.payload.outcome) {

@@ -1,6 +1,6 @@
 const APP_NAME = 'ular-tangga-nusantara';
-const APP_VERSION = '1.2.0';
-const BUILD_ID = '20261227-120';
+const APP_VERSION = '1.3.0';
+const BUILD_ID = '20261227-130';
 const CACHE_PREFIX = `${APP_NAME}-`;
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}-${BUILD_ID}`;
 
@@ -61,6 +61,9 @@ const PRECACHE_URLS = [
   './js/rendering/animation-manager.js',
   './js/multiplayer/protocol.js',
   './js/multiplayer/webrtc-manager.js',
+  './js/multiplayer/quick-chat.js',
+  './js/multiplayer/session-storage.js',
+  './js/multiplayer/network-diagnostics.js',
   './js/screens/splash-screen.js',
   './js/screens/home-screen.js',
   './js/screens/setup-screen.js',

@@ -87,6 +87,24 @@ class PwaManager {
         this.emit();
         return true;
       }
+      // Wait for an installing worker to finish precaching before concluding
+      const installing = this.registration.installing;
+      if (installing) {
+        await new Promise((resolve) => {
+          const timeout = setTimeout(resolve, 12000);
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' || installing.state === 'redundant') {
+              clearTimeout(timeout);
+              resolve();
+            }
+          });
+        });
+        if (this.registration.waiting) {
+          this.updateAvailable = true;
+          this.emit();
+          return true;
+        }
+      }
       return this.updateAvailable;
     } catch {
       return false;
