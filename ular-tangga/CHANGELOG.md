@@ -1,5 +1,16 @@
 # Changelog — Ular Tangga Nusantara
 
+## [1.4.0] — 2026 — Online Architecture & LAN Polish (Jalur A — GitHub Pages)
+
+### Added
+- **Session Adapter Architecture** (`js/multiplayer/session-adapters.js`): `LocalSessionAdapter`, `LanSessionAdapter`, dan kontrak `OnlineSessionAdapter` (tanpa SDK eksternal pada startup offline).
+- **In-Game Quick Chat UI & Connection Monitor Badge** langsung di layar permainan multiplayer (`js/screens/game-screen.js`).
+- **ONLINE-ROADMAP.md**: Dokumentasi lengkap rencana Jalur B (Online Multiplayer) dengan status `DEFERRED` menunggu persetujuan layanan backend.
+
+### Improved
+- Pusat Multiplayer (`js/screens/lobby-screen.js`) menampilkan status transparan bahwa *Multiplayer online penuh memerlukan layanan tambahan dan belum tersedia*.
+- Service Worker cache `ular-tangga-nusantara-v1.4.0-20261227-140`.
+
 ## [1.3.0] — 2026 — Multiplayer Connectivity Update
 
 ### Added

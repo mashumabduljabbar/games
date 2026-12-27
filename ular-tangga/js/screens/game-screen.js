@@ -109,6 +109,19 @@ export async function renderGameScreen(root, ctx) {
             <strong style="display:block;margin-bottom:8px;">Riwayat Aktivitas</strong>
             <div class="history-list" id="history-list"></div>
           </div>
+
+          ${isWebRTC ? `
+            <div class="card" style="padding:14px;" id="mp-chat-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
+                <strong>💬 Quick Chat</strong>
+                <span class="badge" id="mp-conn-badge" style="background:#E0F2FE;color:#0369A1;">Peer: ${webrtcManager.getConnectedPeerCount()}</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${QUICK_CHAT_PRESETS.slice(0, 8).map(q => `<button class="btn btn--secondary btn-qc" data-qc="${q.id}" style="min-height:36px;padding:6px 10px;font-size:0.8rem;">${escapeText(q.text)}</button>`).join('')}
+                <button class="btn btn--secondary" id="btn-qc-mute" style="min-height:36px;padding:6px 10px;font-size:0.8rem;">🔕 Bisukan</button>
+              </div>
+            </div>
+          ` : ''}
         </aside>
       </div>
     </section>
@@ -736,6 +749,27 @@ export async function renderGameScreen(root, ctx) {
   });
 
   if (isWebRTC) {
+    root.querySelectorAll('.btn-qc').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const chk = chatLimiter.canSend();
+        if (!chk.ok) {
+          notificationManager.show(chk.reason, 'warn', 1800);
+          return;
+        }
+        const myId = webrtcManager.localPlayerId || 'p_1';
+        const me = engine.state.players.find(p => p.id === myId);
+        const senderName = me?.name || (isSpectator ? 'Penonton' : 'Pemain');
+        const preset = getQuickChatById(btn.dataset.qc);
+        webrtcManager.send(MP_MSG.QUICK_CHAT, { presetId: btn.dataset.qc, senderName });
+        if (preset) notificationManager.show(`💬 ${senderName}: ${preset.text}`, 'info', 2200, { priority: 4 });
+      });
+    });
+
+    root.querySelector('#btn-qc-mute')?.addEventListener('click', (e) => {
+      chatLimiter.muted = !chatLimiter.muted;
+      e.target.textContent = chatLimiter.muted ? '🔔 Aktifkan' : '🔕 Bisukan';
+    });
+
     webrtcManager.setHandlers({
       onMessage: async (msg) => {
         if (msg.type === MP_MSG.ROLL_REQUEST && !isClient && !isSpectator) {

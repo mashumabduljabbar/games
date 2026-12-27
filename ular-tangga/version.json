@@ -1,17 +1,15 @@
 {
   "appId": "ular-tangga-nusantara",
-  "version": "1.3.0",
-  "buildId": "20261227-130",
-  "releaseName": "Multiplayer Connectivity Update",
+  "version": "1.4.0",
+  "buildId": "20261227-140",
+  "releaseName": "Online Multiplayer Architecture & LAN Polish (Jalur A)",
   "releaseDate": "2026-12-27",
   "minimumSupportedVersion": "1.0.0",
   "mandatory": false,
   "changelog": [
-    "Multiplayer lokal antarperangkat hingga 6 pemain (WebRTC Star Topology)",
-    "Host Room, Join Room, Player Lobby & status Siap",
-    "Manual Signaling (Salin-Tempel, Export/Import File) & QR Scanner kamera",
-    "Mode Penonton (Spectator), Quick Chat Bahasa Indonesia, & Connection Monitor",
-    "Multiplayer Autosave, Resume Sesi, Reconnect Token & Diagnostik Koneksi",
-    "10 Pencapaian Multiplayer baru (total 60 pencapaian)"
+    "Arsitektur Session Adapter terpisah (LocalSessionAdapter, LanSessionAdapter, kontrak OnlineSessionAdapter)",
+    "Panel Quick Chat & indikator Connection Monitor (latensi RTT) langsung di layar permainan multiplayer",
+    "Pembaruan pusat Multiplayer dengan kejelasan status Online Multiplayer (Jalur A GitHub Pages)",
+    "Dokumentasi rencana backend Online Multiplayer pada ONLINE-ROADMAP.md"
   ]
 }

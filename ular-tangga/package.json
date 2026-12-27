@@ -1,7 +1,7 @@
 {
   "name": "ular-tangga-nusantara",
-  "version": "1.3.0",
-  "description": "Game Ular Tangga Nusantara v1.3.0 - Multiplayer Connectivity Update (HTML5 & PWA Offline First)",
+  "version": "1.4.0",
+  "description": "Game Ular Tangga Nusantara v1.4.0 - Online Architecture & LAN Polish (GitHub Pages Static PWA)",
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080",

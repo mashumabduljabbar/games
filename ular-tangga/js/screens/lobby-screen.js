@@ -76,8 +76,10 @@ export function renderLobbyScreen(root, ctx) {
         </div>
 
         <div class="card card--glass" style="text-align:center;">
-          <strong>🌍 Multiplayer Online — Segera Hadir pada v1.4.0</strong>
-          <p style="font-size:0.84rem;opacity:0.9;margin-top:4px;">Bermain jarak jauh lintas jaringan sedang disiapkan pada roadmap v1.4.0.</p>
+          <strong>🌍 Rencana Multiplayer Online (Jalur B)</strong>
+          <p style="font-size:0.86rem;opacity:0.92;margin-top:6px;">
+            Multiplayer online penuh memerlukan layanan tambahan dan belum tersedia. Gunakan mode <strong>Satu Perangkat</strong> atau <strong>Antarperangkat (Wi-Fi / Hotspot)</strong> di atas.
+          </p>
         </div>
       </section>
     `;
