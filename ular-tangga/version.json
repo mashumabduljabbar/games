@@ -1,14 +1,17 @@
 {
   "appId": "ular-tangga-nusantara",
-  "version": "2.0.0-rc.1",
-  "buildId": "20261227-200rc1",
-  "releaseName": "Release Candidate 1 (Feature Freeze)",
+  "version": "2.0.0",
+  "buildId": "20261227-200",
+  "releaseName": "Stable Release",
   "releaseDate": "2026-12-27",
   "minimumSupportedVersion": "1.0.0",
   "mandatory": false,
   "changelog": [
-    "Feature Freeze menuju Ular Tangga Nusantara v2.0.0 Stable Release (Profil GitHub Pages Offline-First)",
-    "Seluruh 26 pengujian otomatis lulus (regresi v1.0.0–v1.5.0, 100.000 simulasi keadilan dadu, endurance 25x 6P 144 kotak)",
-    "Panduan User Acceptance Testing (UAT.md) untuk perangkat fisik Android/iOS, mode pesawat, dan LAN"
+    "Rilis Stabil Ular Tangga Nusantara v2.0.0 (Profil GitHub Pages Offline-First)",
+    "Lengkap: 4 ukuran papan (36/64/100/144), 24 karakter, 10 tema, 12 Power Up, 12 desain dadu, 16 aksesori, 60 pencapaian",
+    "Interactive Dice (Press, Hold & Release + Power Meter + Quick Roll) dengan RNG adil teruji 100.000 simulasi",
+    "Mode lengkap: Lawan Komputer, Multiplayer 1 Perangkat (2–6), Campuran, Team Mode (2v2/3v3), Turnamen, Papan Kustom, Tantangan Harian, Profil, Papan Peringkat Lokal",
+    "Multiplayer Lokal Antarperangkat (WebRTC DataChannel, Lobby, Quick Chat, Penonton, Diagnostik)",
+    "App Update Manager (cek version.json & safe PWA update), Keluar Aplikasi aman (ikon SVG Power), dan optimasi performa"
   ]
 }

@@ -1,5 +1,17 @@
 # Changelog — Ular Tangga Nusantara
 
+## [2.0.0] — 2026-12-27 — Stable Release
+
+### Summary
+Rilis stabil **Ular Tangga Nusantara v2.0.0** untuk profil **GitHub Pages Offline-First**:
+- 4 ukuran papan (36, 64, 100, 144 kotak), papan tetap, acak ber-seed (4 tingkat kepadatan), dan Editor Papan Kustom.
+- 24 karakter, 10 tema papan, 12 Power Up, 12 desain dadu, 16 aksesori, dan 60 pencapaian unik.
+- Interactive Dice (*Press, Hold & Release* + *Dynamic Power Meter* + *Quick Roll*) dengan algoritma dadu adil Web Crypto teruji 100.000 simulasi.
+- Mode lengkap: Lawan Komputer, Multiplayer 1 Perangkat (2–6), Campuran, Team Mode (2v2/3v3), Turnamen (3/5/7/10 ronde), Tantangan Harian offline, Profil Pemain (XP/Level/Koin), dan Papan Peringkat Lokal.
+- Multiplayer Lokal Antarperangkat via WebRTC DataChannel (Star Topology hingga 6 pemain + 2 penonton, Quick Chat 20 preset, Diagnostik Koneksi, Checkpoint Resume).
+- App Update Manager (`version.json` + safe Service Worker update), Keluar Aplikasi aman dengan ikon Power SVG lokal, dan optimasi performa (`628 KB` total aset lokal).
+- Menambahkan `RELEASE-CHECKLIST.md`. Fitur cloud online Jalur B tetap berstatus `DEFERRED` di `ONLINE-ROADMAP.md`.
+
 ## [2.0.0-rc.1] — 2026 — Release Candidate 1 (Feature Freeze)
 
 ### Release Gate
