@@ -1,5 +1,5 @@
 const APP_NAME = 'ular-tangga-nusantara';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const CACHE_PREFIX = `${APP_NAME}-`;
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}`;
 
@@ -31,6 +31,7 @@ const PRECACHE_URLS = [
   './js/utils/validators.js',
   './js/core/state-machine.js',
   './js/core/dice.js',
+  './js/core/power-meter.js',
   './js/core/board-generator.js',
   './js/core/game-rules.js',
   './js/core/player.js',
@@ -63,7 +64,9 @@ const PRECACHE_URLS = [
   './js/screens/collections-screen.js',
   './js/screens/statistics-screen.js',
   './js/screens/achievements-screen.js',
-  './js/screens/settings-screen.js'
+  './js/screens/settings-screen.js',
+  './js/screens/tutorial-screen.js',
+  './js/screens/exit-screen.js'
 ];
 
 self.addEventListener('install', (event) => {

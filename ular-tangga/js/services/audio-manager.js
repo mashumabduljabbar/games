@@ -63,14 +63,39 @@ class AudioManager {
     } catch { /* ignore audio errors */ }
   }
 
+  vibrate(pattern = 20) {
+    if (!this.settings.hapticEnabled) return;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(pattern);
+      }
+    } catch { /* ignore unsupported */ }
+  }
+
   playSfx(name) {
     if (!this.settings.sfxEnabled) return;
     switch (name) {
       case 'click':
         this.playTone(540, 0.06, 'triangle', 0.6);
         break;
+      case 'charge_start':
+        this.playTone(320, 0.08, 'sine', 0.55);
+        this.vibrate(15);
+        break;
+      case 'dice_release':
+        this.playTone(460, 0.08, 'triangle', 0.7);
+        this.vibrate(25);
+        break;
       case 'dice':
         [280, 360, 440, 520, 610].forEach((f, i) => this.playTone(f, 0.05, 'square', 0.35, i * 0.055));
+        break;
+      case 'dice_stop':
+        this.playTone(680, 0.09, 'triangle', 0.65);
+        this.vibrate(20);
+        break;
+      case 'extra_turn':
+        [523, 659, 784].forEach((f, i) => this.playTone(f, 0.1, 'triangle', 0.8, i * 0.07));
+        this.vibrate([25, 40, 25]);
         break;
       case 'step':
         this.playTone(420, 0.06, 'sine', 0.5);

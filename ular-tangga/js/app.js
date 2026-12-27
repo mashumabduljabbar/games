@@ -14,6 +14,8 @@ import { renderCollectionsScreen } from './screens/collections-screen.js';
 import { renderStatisticsScreen } from './screens/statistics-screen.js';
 import { renderAchievementsScreen } from './screens/achievements-screen.js';
 import { renderSettingsScreen } from './screens/settings-screen.js';
+import { renderTutorialScreen } from './screens/tutorial-screen.js';
+import { renderExitScreen } from './screens/exit-screen.js';
 
 async function fetchJson(path) {
   const res = await fetch(path);
@@ -67,7 +69,9 @@ async function bootstrap() {
       collections: (el) => renderCollectionsScreen(el, ctx),
       statistics: (el) => renderStatisticsScreen(el, ctx),
       achievements: (el) => renderAchievementsScreen(el, ctx),
-      settings: (el) => renderSettingsScreen(el, ctx)
+      settings: (el) => renderSettingsScreen(el, ctx),
+      tutorial: (el) => renderTutorialScreen(el, ctx),
+      exit: (el) => renderExitScreen(el, ctx)
     });
 
     ctx.router = router;

@@ -5,6 +5,11 @@ const DEFAULT_SETTINGS = {
   sfxEnabled: true,
   musicVolume: 0.35,
   sfxVolume: 0.7,
+  hapticEnabled: true,
+  rollMethod: 'interactive', // 'interactive' | 'quick'
+  turnPopupMode: 'normal', // 'normal' | 'cepat' | 'nonaktif'
+  eventPopupEnabled: true,
+  tutorialSeen: false,
   animationSpeed: 'normal',
   reducedMotion: false,
   visualQuality: 'tinggi',

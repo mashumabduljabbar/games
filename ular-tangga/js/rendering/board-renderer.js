@@ -250,7 +250,37 @@ export class BoardRenderer {
     if (this.highlightLayer) this.highlightLayer.innerHTML = '';
   }
 
-  updateTokens(state, overridePositions = null) {
+  getSnakeCurvePoint(snake, t, idx = 0) {
+    const size = this.currentBoard.size;
+    const head = cellToPercent(snake.from, size);
+    const tail = cellToPercent(snake.to, size);
+    const dx = tail.x - head.x;
+    const dy = tail.y - head.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const perpX = (-dy / len) * (idx % 2 === 0 ? 5.5 : -5.5);
+    const perpY = (dx / len) * (idx % 2 === 0 ? 5.5 : -5.5);
+    const c1x = head.x + dx * 0.33 + perpX;
+    const c1y = head.y + dy * 0.33 + perpY;
+    const c2x = head.x + dx * 0.66 - perpX;
+    const c2y = head.y + dy * 0.66 - perpY;
+    const u = 1 - t;
+    return {
+      x: u * u * u * head.x + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * tail.x,
+      y: u * u * u * head.y + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * tail.y
+    };
+  }
+
+  getLadderPathPoint(ladder, t) {
+    const size = this.currentBoard.size;
+    const start = cellToPercent(ladder.from, size);
+    const end = cellToPercent(ladder.to, size);
+    return {
+      x: start.x + (end.x - start.x) * t,
+      y: start.y + (end.y - start.y) * t
+    };
+  }
+
+  updateTokens(state, overridePositions = null, customCoords = null) {
     if (!this.tokensLayer || !this.currentBoard) return;
     this.tokensLayer.innerHTML = '';
     this.clearHighlights();
@@ -261,7 +291,12 @@ export class BoardRenderer {
 
     // Group players by position to offset overlapping tokens
     const groups = new Map();
+    const customPlayers = [];
     for (const pl of state.players) {
+      if (customCoords && customCoords.has(pl.id)) {
+        customPlayers.push({ pl, coord: customCoords.get(pl.id) });
+        continue;
+      }
       const pos = overridePositions && overridePositions.has(pl.id) ? overridePositions.get(pl.id) : pl.position;
       if (pos <= 0) continue;
       if (!groups.has(pos)) groups.set(pos, []);
@@ -317,6 +352,20 @@ export class BoardRenderer {
 
         this.tokensLayer.appendChild(g);
       });
+    }
+
+    // Render custom-coordinate animated tokens (snake slide / ladder climb)
+    for (const { pl, coord } of customPlayers) {
+      const r = size >= 12 ? 2.5 : size >= 10 ? 3.1 : 3.8;
+      const charObj = this.charactersMap.get(pl.characterId);
+      const emoji = charObj?.emoji || '🐯';
+      const g = svgEl('g', {
+        class: 'player-token player-token--active',
+        transform: `translate(${coord.x.toFixed(2)}, ${coord.y.toFixed(2)})`
+      });
+      g.appendChild(svgEl('circle', { cx: '0', cy: '0', r: r.toFixed(2), fill: pl.color, stroke: '#FDE047', 'stroke-width': '0.75' }));
+      g.appendChild(svgEl('text', { x: '0', y: (r * 0.38).toFixed(2), 'font-size': (r * 1.15).toFixed(2), 'text-anchor': 'middle' }, emoji));
+      this.tokensLayer.appendChild(g);
     }
   }
 }

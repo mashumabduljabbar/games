@@ -36,6 +36,25 @@ export function renderSettingsScreen(root, ctx) {
           <input type="range" id="set-sfx-vol" min="0" max="1" step="0.05" value="${s.sfxVolume}" />
         </label>
         <label class="toggle-row">
+          <span>Getaran (Haptic Feedback)</span>
+          <input type="checkbox" id="set-haptic" ${s.hapticEnabled ? 'checked' : ''} />
+        </label>
+        <div class="toggle-row">
+          <span>Metode Lempar Dadu</span>
+          <select id="set-roll-method" style="min-height:40px;padding:6px 10px;border-radius:10px;">
+            <option value="interactive" ${s.rollMethod === 'interactive' ? 'selected' : ''}>Interaktif (Tahan & Lepaskan)</option>
+            <option value="quick" ${s.rollMethod === 'quick' ? 'selected' : ''}>Cepat (Tekan Sekali)</option>
+          </select>
+        </div>
+        <div class="toggle-row">
+          <span>Pop-up Giliran Pemain</span>
+          <select id="set-turn-popup" style="min-height:40px;padding:6px 10px;border-radius:10px;">
+            <option value="normal" ${s.turnPopupMode === 'normal' ? 'selected' : ''}>Normal</option>
+            <option value="cepat" ${s.turnPopupMode === 'cepat' ? 'selected' : ''}>Cepat</option>
+            <option value="nonaktif" ${s.turnPopupMode === 'nonaktif' ? 'selected' : ''}>Nonaktif</option>
+          </select>
+        </div>
+        <label class="toggle-row">
           <span>Kurangi Animasi</span>
           <input type="checkbox" id="set-reduced" ${s.reducedMotion ? 'checked' : ''} />
         </label>
@@ -44,6 +63,9 @@ export function renderSettingsScreen(root, ctx) {
           <select id="set-speed" style="min-height:40px;padding:6px 10px;border-radius:10px;">
             ${Object.entries(APP_CONFIG.ANIMATION_SPEEDS).map(([k, v]) => `<option value="${k}" ${s.animationSpeed === k ? 'selected' : ''}>${v.label}</option>`).join('')}
           </select>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn btn--secondary" id="btn-replay-tutorial">📖 Buka Tutorial Interaktif</button>
         </div>
       </div>
 
@@ -86,8 +108,12 @@ export function renderSettingsScreen(root, ctx) {
   root.querySelector('#set-music-vol').addEventListener('input', (e) => update({ musicVolume: Number(e.target.value) }));
   root.querySelector('#set-sfx').addEventListener('change', (e) => update({ sfxEnabled: e.target.checked }));
   root.querySelector('#set-sfx-vol').addEventListener('input', (e) => update({ sfxVolume: Number(e.target.value) }));
+  root.querySelector('#set-haptic').addEventListener('change', (e) => update({ hapticEnabled: e.target.checked }));
+  root.querySelector('#set-roll-method').addEventListener('change', (e) => update({ rollMethod: e.target.value }));
+  root.querySelector('#set-turn-popup').addEventListener('change', (e) => update({ turnPopupMode: e.target.value }));
   root.querySelector('#set-reduced').addEventListener('change', (e) => update({ reducedMotion: e.target.checked }));
   root.querySelector('#set-speed').addEventListener('change', (e) => update({ animationSpeed: e.target.value }));
+  root.querySelector('#btn-replay-tutorial').addEventListener('click', () => ctx.router.navigate('tutorial'));
 
   root.querySelector('#btn-export').addEventListener('click', async () => {
     const data = await exportAllData();

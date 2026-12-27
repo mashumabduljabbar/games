@@ -1,6 +1,15 @@
-# Ular Tangga Nusantara v1.0.0
+# Ular Tangga Nusantara v1.1.0 — Interactive Gameplay Update
 
 Game papan **Ular Tangga Nusantara** modern berbasis **HTML5 & Progressive Web App (PWA) Offline First**, dirancang khusus dalam **100% Bahasa Indonesia** untuk anak-anak, remaja, dewasa, dan keluarga. Tanpa iklan, tanpa login, tanpa ketergantungan CDN eksternal.
+
+## Fitur Baru di v1.1.0
+- **Interactive Dice (Press, Hold & Release)** dengan **Dynamic Power Meter** (0–100%, siklus acak 650–900 ms, auto-release 5 detik) + opsi aksesibilitas **Lempar Cepat (Quick Roll)**.
+- **Algoritma Dadu Adil & Tak Tertebak**: Web Crypto API + rejection sampling + interaction offset (teruji 100.000 simulasi Chi-Square).
+- **Player Turn Popup & Active Player Indicator** + **Priority Notification Queue**.
+- **Animasi Ditingkatkan**: Animasi dadu berbasis kekuatan lemparan, karakter meluncur mengikuti kurva badan ular, dan memanjat jalur tangga.
+- **Tutorial Interaktif 10 Tahap** (offline, tidak memengaruhi statistik maupun saved game).
+- **Statistik Lemparan Interaktif** (bar chart distribusi 1–6, rata-rata power, durasi tahan).
+- **Fitur Keluar Aplikasi Aman**: Menu Jeda, konfirmasi keluar kontekstual, Simpan & Keluar, Exit Screen fallback, dan Safe Resume.
 
 ## Fitur Utama
 - **Mode Permainan Lengkap**:

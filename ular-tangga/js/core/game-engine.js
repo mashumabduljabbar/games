@@ -54,9 +54,10 @@ export class GameEngine {
 
   /**
    * Executes a single turn's dice roll and computes the full step-by-step outcome.
+   * Accepts optional rollMeta ({ rollId, holdDurationMs, power, timestamp, method }) for v1.1.0.
    * Animations only visualize this precomputed outcome.
    */
-  executeRoll(playerId = null, forcedDice = null) {
+  executeRoll(playerId = null, forcedDice = null, rollMeta = null) {
     if (!this.canRoll(playerId)) {
       return { ok: false, reason: 'Tidak dapat melempar dadu saat ini.' };
     }
@@ -74,16 +75,32 @@ export class GameEngine {
 
     this.sm.transition(GAME_STATES.DICE_ROLLING);
 
+    const meta = rollMeta || {
+      rollId: generateId('roll'),
+      holdDurationMs: 0,
+      power: 50,
+      timestamp: Date.now(),
+      method: 'quick'
+    };
+
     let diceValue;
     let dicePair = null;
     if (player.doubleDiceActive && forcedDice === null) {
-      const dbl = Dice.rollDouble();
+      const dbl = Dice.rollDouble(meta);
       diceValue = dbl.total;
       dicePair = dbl.dice;
       player.doubleDiceActive = false;
     } else {
-      diceValue = forcedDice !== null ? forcedDice : Dice.rollSingle();
+      diceValue = forcedDice !== null ? forcedDice : Dice.rollSingle(meta);
     }
+
+    this.state.lastRollMeta = {
+      rollId: meta.rollId,
+      power: Math.max(0, Math.min(100, Number(meta.power) || 50)),
+      holdDurationMs: Math.max(0, Math.min(5000, Number(meta.holdDurationMs) || 0)),
+      method: meta.method || 'quick',
+      diceValue
+    };
 
     const bonus = player.bonusSteps || 0;
     player.bonusSteps = 0;
@@ -210,6 +227,7 @@ export class GameEngine {
       playerName: player.name,
       diceValue,
       dicePair,
+      rollMeta: this.state.lastRollMeta,
       bonus,
       startPos,
       path: move.path,

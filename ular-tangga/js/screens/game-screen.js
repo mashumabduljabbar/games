@@ -1,18 +1,23 @@
 import { APP_CONFIG } from '../config.js';
 import { GameEngine } from '../core/game-engine.js';
 import { GAME_STATES } from '../core/state-machine.js';
+import { Dice } from '../core/dice.js';
+import { PowerMeterController } from '../core/power-meter.js';
 import { decideBotPowerUp } from '../core/bot.js';
 import { getPowerUpDef } from '../core/powerups.js';
+import { createGameState } from '../core/game-state.js';
 import { BoardRenderer } from '../rendering/board-renderer.js';
 import { renderDiceFace } from '../rendering/dice-renderer.js';
 import { sleep } from '../rendering/animation-manager.js';
-import { saveActiveGame } from '../storage/save-manager.js';
+import { saveActiveGame, saveActiveTournament } from '../storage/save-manager.js';
 import { loadSettings } from '../storage/settings.js';
+import { recordDiceInteraction } from '../storage/statistics.js';
 import { audioManager } from '../services/audio-manager.js';
 import { notificationManager } from '../services/notification-manager.js';
 import { webrtcManager } from '../multiplayer/webrtc-manager.js';
 import { MP_MSG } from '../multiplayer/protocol.js';
-import { escapeText } from '../utils/helpers.js';
+import { escapeText, generateId } from '../utils/helpers.js';
+import { fairRandomInt } from '../utils/random.js';
 
 export async function renderGameScreen(root, ctx) {
   if (!ctx.activeState) {
@@ -21,7 +26,7 @@ export async function renderGameScreen(root, ctx) {
   }
 
   const engine = new GameEngine(ctx.activeState);
-  const settings = loadSettings();
+  let settings = loadSettings();
   const speedCfg = APP_CONFIG.ANIMATION_SPEEDS[engine.state.config.animationSpeed || settings.animationSpeed] || APP_CONFIG.ANIMATION_SPEEDS.normal;
   const charMap = new Map(ctx.data.characters.map(c => [c.id, c]));
   const isWebRTC = engine.state.config.mode === 'webrtc';
@@ -30,8 +35,12 @@ export async function renderGameScreen(root, ctx) {
   let animating = false;
   let paused = false;
   let destroyed = false;
+  let popupActive = false;
   let botTimer = null;
   let lastTick = Date.now();
+  let activePointerId = null;
+  let keyCharging = false;
+  let lastPowerValue = engine.state.lastRollMeta?.power ?? null;
 
   audioManager.playMusic('game');
 
@@ -43,10 +52,9 @@ export async function renderGameScreen(root, ctx) {
           <span class="badge" id="game-mode-badge"></span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn btn--ghost" id="btn-pause" aria-label="Jeda permainan">⏸️</button>
+          <button class="btn btn--ghost" id="btn-pause" aria-label="Menu Jeda">⏸️</button>
           <button class="btn btn--ghost" id="btn-sound" aria-label="Suara">🔊</button>
           <button class="btn btn--ghost" id="btn-fs" aria-label="Layar penuh">⛶</button>
-          <button class="btn btn--ghost" id="btn-exit" aria-label="Keluar ke menu">🏠</button>
         </div>
       </header>
 
@@ -67,10 +75,25 @@ export async function renderGameScreen(root, ctx) {
           <div class="card" style="padding:14px;">
             <div class="controls-box">
               <div id="dice-box" aria-live="polite"></div>
-              <button class="btn btn--primary btn--lg" id="btn-roll" style="flex:1;min-width:160px;">
-                🎲 Lempar Dadu
+              <button class="btn btn--primary btn--lg roll-btn-interactive" id="btn-roll" style="flex:1;min-width:170px;">
+                🎲 TAHAN UNTUK MELEMPAR
               </button>
             </div>
+
+            <div class="power-meter-wrap" id="power-meter-wrap">
+              <div class="power-meter-header">
+                <span>Kekuatan Lemparan</span>
+                <span id="power-meter-label">0%</span>
+              </div>
+              <div class="power-meter-track" role="progressbar" aria-label="Kekuatan Lemparan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="power-meter-mask" id="power-meter-mask" style="width:100%;"></div>
+                <div class="power-meter-marker" id="power-meter-marker" style="display:none;left:0%;"></div>
+              </div>
+              <div id="roll-hint" style="font-size:0.78rem;color:#64748B;margin-top:6px;">
+                Tekan dan tahan tombol, lalu lepaskan untuk melempar dadu.
+              </div>
+            </div>
+
             <div id="powerup-section" style="margin-top:12px;display:none;">
               <div style="font-size:0.85rem;font-weight:800;margin-bottom:6px;">Power Up Aktif:</div>
               <div class="powerup-bar" id="powerup-bar"></div>
@@ -96,6 +119,11 @@ export async function renderGameScreen(root, ctx) {
   const powerupBar = root.querySelector('#powerup-bar');
   const historyList = root.querySelector('#history-list');
   const modeBadge = root.querySelector('#game-mode-badge');
+  const pmMask = root.querySelector('#power-meter-mask');
+  const pmLabel = root.querySelector('#power-meter-label');
+  const pmTrack = root.querySelector('.power-meter-track');
+  const pmMarker = root.querySelector('#power-meter-marker');
+  const rollHint = root.querySelector('#roll-hint');
 
   const modeLabels = {
     bot: 'Lawan Komputer',
@@ -110,7 +138,48 @@ export async function renderGameScreen(root, ctx) {
   boardRenderer.renderBoard(engine.state);
   renderDiceFace(diceBox, engine.state.lastDice || 1);
 
+  function updatePowerMeterVisual(power, showMarker = false) {
+    const p = Math.max(0, Math.min(100, Math.round(power)));
+    const band = Dice.getPowerBand(p);
+    pmMask.style.width = `${100 - p}%`;
+    pmLabel.textContent = p > 0 ? `${p}% (${band.label})` : (lastPowerValue ? `Terakhir: ${lastPowerValue}%` : '0%');
+    pmTrack.setAttribute('aria-valuenow', String(p));
+    if (showMarker && p > 0) {
+      pmMarker.style.display = 'block';
+      pmMarker.style.left = `${p}%`;
+    }
+  }
+
+  const powerMeter = new PowerMeterController({
+    onUpdate: (power) => {
+      updatePowerMeterVisual(power);
+    },
+    onRelease: (meta) => {
+      activePointerId = null;
+      keyCharging = false;
+      lastPowerValue = meta.power;
+      updatePowerMeterVisual(meta.power, true);
+      audioManager.playSfx('dice_release');
+      performRoll(null, meta);
+    },
+    onCancel: () => {
+      activePointerId = null;
+      keyCharging = false;
+      updatePowerMeterVisual(0);
+      renderDiceFace(diceBox, engine.state.lastDice || 1);
+      syncUI();
+    }
+  });
+
+  function canHumanInteract() {
+    const current = engine.getCurrentPlayer();
+    if (animating || paused || popupActive || destroyed || !current || current.isBot || current.finished) return false;
+    if (isWebRTC) return isClient ? current.id === 'p_2' : current.id === 'p_1';
+    return true;
+  }
+
   function syncUI() {
+    settings = loadSettings();
     const st = engine.state;
     const current = engine.getCurrentPlayer();
     turnCounter.textContent = `Giliran #${st.turnCount}`;
@@ -123,26 +192,49 @@ export async function renderGameScreen(root, ctx) {
     playersStrip.innerHTML = st.players.map((pl, idx) => {
       const isAct = idx === st.currentPlayerIndex && !pl.finished;
       const char = charMap.get(pl.characterId);
-      const statusText = pl.finished
-        ? `Juara #${pl.rank}`
+      const badgeLabel = pl.finished
+        ? `SELESAI (#${pl.rank})`
+        : isAct ? '🎲 SEDANG BERMAIN' : 'MENUNGGU';
+      const posText = pl.finished
+        ? `Peringkat #${pl.rank}`
         : `Kotak ${pl.position}${pl.hasShield ? ' 🛡️' : ''}${pl.frozenTurns > 0 ? ' ❄️' : ''}`;
       return `
         <div class="player-chip ${isAct ? 'player-chip--active' : ''} ${pl.finished ? 'player-chip--finished' : ''}">
           <span class="player-chip__avatar" style="background:${pl.color};">${char?.emoji || '🐯'}</span>
           <div style="min-width:0;">
             <div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeText(pl.name)}</div>
-            <div style="font-size:0.78rem;color:#475569;">${statusText}</div>
+            <div style="font-size:0.74rem;font-weight:800;color:${isAct ? '#B45309' : '#64748B'};">${badgeLabel}</div>
+            <div style="font-size:0.76rem;color:#475569;">${posText}</div>
           </div>
         </div>
       `;
     }).join('');
 
-    const canHumanRoll = !animating && !paused && current && !current.isBot && !current.finished &&
-      (!isWebRTC || (isClient ? current.id === 'p_2' : current.id === 'p_1'));
-    rollBtn.disabled = !canHumanRoll;
+    const canAct = canHumanInteract();
+    rollBtn.disabled = !canAct;
+
+    if (paused) {
+      rollBtn.textContent = '⏸️ PERMAINAN DIJEDA';
+    } else if (powerMeter.active) {
+      rollBtn.textContent = '🔥 LEPASKAN UNTUK MELEMPAR';
+    } else if (animating) {
+      rollBtn.textContent = '🎲 DADU SEDANG DILEMPAR...';
+    } else if (current?.isBot) {
+      rollBtn.textContent = '🤖 KOMPUTER SEDANG BERMAIN';
+    } else if (!canAct) {
+      rollBtn.textContent = '⏳ MENUNGGU GILIRAN';
+    } else if (st.extraTurnPending) {
+      rollBtn.textContent = settings.rollMethod === 'quick' ? '🍀 LEMPAR SEKALI LAGI!' : '🍀 TAHAN — LEMPAR LAGI!';
+    } else {
+      rollBtn.textContent = settings.rollMethod === 'quick' ? '🎲 LEMPAR DADU' : '🎲 TAHAN UNTUK MELEMPAR';
+    }
+
+    rollHint.textContent = settings.rollMethod === 'quick'
+      ? 'Mode Lempar Cepat aktif. Ketuk tombol atau tekan Space/Enter untuk melempar.'
+      : 'Tekan dan tahan tombol (atau Space/Enter), lalu lepaskan untuk melempar dadu.';
 
     // Power ups
-    if (st.config.powerUpMode && current && !current.isBot && current.powerUps.length > 0 && canHumanRoll) {
+    if (st.config.powerUpMode && current && !current.isBot && current.powerUps.length > 0 && canAct && !powerMeter.active) {
       powerupSection.style.display = 'block';
       powerupBar.innerHTML = current.powerUps.map((pid) => {
         const def = getPowerUpDef(pid);
@@ -161,8 +253,52 @@ export async function renderGameScreen(root, ctx) {
     ).join('');
   }
 
+  async function announceCurrentTurn(isExtra = false) {
+    if (destroyed || paused) return;
+    const current = engine.getCurrentPlayer();
+    if (!current || current.finished) return;
+    const char = charMap.get(current.characterId);
+    const mode = settings.turnPopupMode || 'normal';
+
+    popupActive = true;
+    syncUI();
+    audioManager.playSfx(isExtra ? 'extra_turn' : 'turn');
+
+    let title = isExtra ? 'LEMPARAN TAMBAHAN!' : 'GILIRAN BERMAIN';
+    let subtitle = `Sekarang giliran ${current.name}!`;
+    let durationMs = 1500;
+
+    if (isExtra) {
+      subtitle = 'Kamu mendapatkan angka 6. Lempar sekali lagi!';
+      durationMs = 1000;
+    } else if (current.isBot) {
+      subtitle = 'Komputer Bersiap!';
+      durationMs = 1000;
+    } else if (engine.state.config.mode === 'bot') {
+      subtitle = 'Sekarang Giliran Kamu!';
+    } else if (isWebRTC) {
+      const isMine = isClient ? current.id === 'p_2' : current.id === 'p_1';
+      subtitle = isMine ? 'SEKARANG GILIRAN KAMU!' : `GILIRAN ${current.name.toUpperCase()}`;
+      durationMs = isMine ? 1500 : 1000;
+    }
+
+    await notificationManager.showTurnPopup({
+      title,
+      playerName: current.name,
+      subtitle,
+      emoji: char?.emoji || '🎲',
+      color: current.color,
+      position: current.position,
+      durationMs,
+      mode
+    });
+
+    popupActive = false;
+    if (!destroyed) syncUI();
+  }
+
   async function handleUsePowerUp(powerUpId) {
-    if (animating || paused) return;
+    if (animating || paused || powerMeter.active) return;
     const current = engine.getCurrentPlayer();
     if (!current) return;
 
@@ -174,7 +310,7 @@ export async function renderGameScreen(root, ctx) {
     const res = engine.usePowerUp(current.id, powerUpId);
     if (res.ok) {
       audioManager.playSfx('powerup_use');
-      notificationManager.show(res.message, 'success');
+      notificationManager.show(res.message, 'success', 2400, { priority: 2 });
       boardRenderer.updateTokens(engine.state);
       await saveActiveGame(engine.state);
       if (isWebRTC) webrtcManager.send(MP_MSG.STATE_SYNC, { state: engine.state });
@@ -184,29 +320,42 @@ export async function renderGameScreen(root, ctx) {
     }
   }
 
-  async function performRoll(forcedPlayerId = null) {
+  async function performRoll(forcedPlayerId = null, rollMeta = null) {
     if (animating || paused || destroyed) return;
     const current = engine.getCurrentPlayer();
     if (!current || current.finished) return;
 
+    const meta = rollMeta || {
+      rollId: generateId('roll'),
+      holdDurationMs: 0,
+      power: fairRandomInt(25, 85),
+      timestamp: Date.now(),
+      method: 'quick'
+    };
+
     if (isClient) {
-      webrtcManager.send(MP_MSG.ROLL_REQUEST, { playerId: current.id });
+      webrtcManager.send(MP_MSG.ROLL_REQUEST, { playerId: current.id, rollMeta: meta });
       return;
     }
 
     animating = true;
     syncUI();
 
-    // Update elapsed time
     const now = Date.now();
     engine.state.elapsedMs += Math.max(0, now - lastTick);
     lastTick = now;
 
-    const outcome = engine.executeRoll(forcedPlayerId || current.id);
+    const outcome = engine.executeRoll(forcedPlayerId || current.id, null, meta);
     if (!outcome.ok) {
       animating = false;
       syncUI();
       return;
+    }
+
+    // Save immediately after official dice result is determined (safe resume checkpoint)
+    await saveActiveGame(engine.state);
+    if (!current.isBot && outcome.rollMeta) {
+      recordDiceInteraction(outcome.rollMeta).catch(() => {});
     }
 
     if (isWebRTC) {
@@ -221,31 +370,42 @@ export async function renderGameScreen(root, ctx) {
 
     if (outcome.gameOver) {
       audioManager.playSfx('win');
+      audioManager.vibrate([40, 60, 80]);
       ctx.activeState = engine.state;
       ctx.router.navigate('result');
       return;
     }
 
-    syncUI();
+    updatePowerMeterVisual(0);
+    await announceCurrentTurn(outcome.extraTurn);
     scheduleBotIfNeeded();
   }
 
   async function animateOutcome(outcome) {
     if (outcome.skippedFrozen) {
-      notificationManager.show(`${outcome.player.name} membeku dan melewatkan giliran!`, 'warn');
+      notificationManager.show(`${outcome.player.name} membeku dan melewatkan giliran!`, 'warn', 2200, { priority: 2 });
       boardRenderer.updateTokens(engine.state);
       return;
     }
 
-    // 1. Dice roll animation
+    const power = outcome.rollMeta?.power ?? 50;
+    const band = Dice.getPowerBand(power);
+    const diceDuration = Math.min(1500, Math.max(350, Math.round(speedCfg.diceMs * band.animScale)));
+
+    // 1. Power-based dice animation
     audioManager.playSfx('dice');
-    renderDiceFace(diceBox, outcome.diceValue, { rolling: true });
-    await sleep(speedCfg.diceMs);
+    renderDiceFace(diceBox, outcome.diceValue, { rolling: true, power });
+    await sleep(diceDuration);
     if (destroyed) return;
+    audioManager.playSfx('dice_stop');
     renderDiceFace(diceBox, outcome.diceValue, { rolling: false, highlightSix: outcome.diceValue === 6 });
 
     if (outcome.diceValue === 6) {
-      notificationManager.show(outcome.extraTurn ? 'Luar Biasa! Angka 6 — Lempar Sekali Lagi!' : 'Kamu mendapatkan angka 6!', 'success', 2000);
+      audioManager.vibrate([20, 35, 20]);
+      notificationManager.show(
+        outcome.extraTurn ? 'LUAR BIASA! KAMU MENDAPATKAN ANGKA 6! LEMPAR SEKALI LAGI!' : 'LUAR BIASA! KAMU MENDAPATKAN ANGKA 6!',
+        'success', 2200, { priority: 2 }
+      );
     }
 
     // 2. Step-by-step token movement
@@ -258,30 +418,49 @@ export async function renderGameScreen(root, ctx) {
       await sleep(speedCfg.stepMs);
     }
 
-    // 3. Ladder or Snake
+    // 3. Smooth Ladder climb or Snake curved slide
+    const reduced = settings.reducedMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (outcome.ladder) {
       audioManager.playSfx('ladder');
-      notificationManager.show(`Hore! ${outcome.playerName} naik tangga ${outcome.ladder.from} → ${outcome.ladder.to}!`, 'success');
-      await sleep(speedCfg.slideMs);
+      notificationManager.show(`HORE! NAIK TANGGA! ${outcome.playerName} naik ${outcome.ladder.from} → ${outcome.ladder.to}.`, 'success', 2600, { priority: 2 });
+      if (!reduced) {
+        const frames = 10;
+        for (let i = 1; i <= frames; i++) {
+          if (destroyed) return;
+          const pt = boardRenderer.getLadderPathPoint(outcome.ladder, i / frames);
+          boardRenderer.updateTokens(engine.state, null, new Map([[outcome.playerId, pt]]));
+          await sleep(Math.max(25, Math.round(speedCfg.slideMs / frames)));
+        }
+      }
     } else if (outcome.snake) {
       audioManager.playSfx('snake');
-      notificationManager.show(`Oh tidak! ${outcome.playerName} terkena ular ${outcome.snake.from} → ${outcome.snake.to}!`, 'danger');
-      await sleep(speedCfg.slideMs);
+      audioManager.vibrate([35, 30, 35]);
+      notificationManager.show(`OH TIDAK! TERKENA ULAR! ${outcome.playerName} turun ${outcome.snake.from} → ${outcome.snake.to}.`, 'danger', 2600, { priority: 2 });
+      if (!reduced) {
+        const sIdx = engine.state.board.snakes.findIndex(s => s.from === outcome.snake.from);
+        const frames = 12;
+        for (let i = 1; i <= frames; i++) {
+          if (destroyed) return;
+          const pt = boardRenderer.getSnakeCurvePoint(outcome.snake, i / frames, Math.max(0, sIdx));
+          boardRenderer.updateTokens(engine.state, null, new Map([[outcome.playerId, pt]]));
+          await sleep(Math.max(25, Math.round(speedCfg.slideMs / frames)));
+        }
+      }
     } else if (outcome.shieldBlocked) {
       audioManager.playSfx('powerup_use');
-      notificationManager.show('Perisai Berhasil Melindungimu!', 'success');
+      notificationManager.show('PERISAI BERHASIL MELINDUNGIMU!', 'success', 2400, { priority: 2 });
     }
 
     if (outcome.gainedPowerUp) {
       audioManager.playSfx('powerup_get');
-      notificationManager.show(`${outcome.playerName} mendapat ${outcome.gainedPowerUp.icon} ${outcome.gainedPowerUp.name}!`, 'info');
+      notificationManager.show(`POWER UP BARU! ${outcome.playerName} mendapat ${outcome.gainedPowerUp.icon} ${outcome.gainedPowerUp.name}!`, 'info', 2400, { priority: 2 });
     }
 
     boardRenderer.updateTokens(engine.state);
   }
 
   function scheduleBotIfNeeded() {
-    if (destroyed || paused || animating || isClient) return;
+    if (destroyed || paused || animating || popupActive || isClient) return;
     const current = engine.getCurrentPlayer();
     if (!current || !current.isBot || current.finished || engine.sm.current === GAME_STATES.GAME_OVER) return;
 
@@ -293,44 +472,240 @@ export async function renderGameScreen(root, ctx) {
         const res = engine.usePowerUp(current.id, decision.powerUpId, decision.targetId);
         if (res.ok) {
           audioManager.playSfx('powerup_use');
-          notificationManager.show(res.message, 'info', 2000);
+          notificationManager.show(res.message, 'info', 2000, { priority: 2 });
           boardRenderer.updateTokens(engine.state);
           syncUI();
-          await sleep(400);
+          await sleep(360);
         }
       }
-      performRoll(current.id);
+      if (destroyed || paused || animating) return;
+
+      // Bot Interactive Dice simulation (random hold duration, fair RNG)
+      const holdMs = fairRandomInt(240, 820);
+      const botPower = fairRandomInt(15, 95);
+      renderDiceFace(diceBox, engine.state.lastDice || 1, { charging: true });
+      updatePowerMeterVisual(botPower);
+      await sleep(Math.min(holdMs, speedCfg.botDelayMs));
+      if (destroyed || paused || animating) return;
+      lastPowerValue = botPower;
+      updatePowerMeterVisual(botPower, true);
+      performRoll(current.id, {
+        rollId: generateId('roll'),
+        holdDurationMs: holdMs,
+        power: botPower,
+        timestamp: Date.now(),
+        method: 'interactive'
+      });
     }, speedCfg.botDelayMs);
   }
 
-  // Event listeners
-  rollBtn.addEventListener('click', () => {
+  // Interactive Pointer Events for Press, Hold & Release
+  rollBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  rollBtn.addEventListener('pointerdown', (e) => {
+    if (!canHumanInteract()) return;
     audioManager.ensureContext();
-    performRoll();
-  });
-
-  const onKeyDown = (e) => {
-    if (e.code === 'Space' || e.code === 'Enter') {
-      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
-      if (!rollBtn.disabled) {
-        e.preventDefault();
-        audioManager.ensureContext();
-        performRoll();
-      }
+    if (settings.rollMethod === 'quick') {
+      performRoll(null, {
+        rollId: generateId('roll'),
+        holdDurationMs: 0,
+        power: fairRandomInt(25, 85),
+        timestamp: Date.now(),
+        method: 'quick'
+      });
+      return;
     }
-  };
-  window.addEventListener('keydown', onKeyDown);
-
-  root.querySelector('#btn-pause').addEventListener('click', () => {
-    paused = !paused;
-    root.querySelector('#btn-pause').textContent = paused ? '▶️' : '⏸️';
-    notificationManager.show(paused ? 'Permainan Dijeda.' : 'Permainan Dilanjutkan.', 'info', 1800);
-    if (!paused) {
-      lastTick = Date.now();
-      scheduleBotIfNeeded();
-    }
+    if (activePointerId !== null || powerMeter.active) return;
+    e.preventDefault();
+    activePointerId = e.pointerId;
+    try { rollBtn.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    audioManager.playSfx('charge_start');
+    renderDiceFace(diceBox, engine.state.lastDice || 1, { charging: true });
+    powerMeter.start();
     syncUI();
   });
+
+  rollBtn.addEventListener('pointerup', (e) => {
+    if (activePointerId !== e.pointerId || !powerMeter.active) return;
+    e.preventDefault();
+    try { rollBtn.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+    powerMeter.release(false);
+  });
+
+  rollBtn.addEventListener('pointercancel', (e) => {
+    if (activePointerId !== e.pointerId) return;
+    powerMeter.cancel();
+  });
+
+  rollBtn.addEventListener('lostpointercapture', () => {
+    if (powerMeter.active) powerMeter.cancel();
+  });
+
+  // Keyboard Space / Enter support (no auto-repeat)
+  const onKeyDown = (e) => {
+    if (e.code !== 'Space' && e.code !== 'Enter') return;
+    if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
+    if (e.repeat) { e.preventDefault(); return; }
+    if (!canHumanInteract()) return;
+    e.preventDefault();
+    audioManager.ensureContext();
+    if (settings.rollMethod === 'quick') {
+      performRoll(null, {
+        rollId: generateId('roll'),
+        holdDurationMs: 0,
+        power: fairRandomInt(25, 85),
+        timestamp: Date.now(),
+        method: 'quick'
+      });
+      return;
+    }
+    if (!powerMeter.active) {
+      keyCharging = true;
+      audioManager.playSfx('charge_start');
+      renderDiceFace(diceBox, engine.state.lastDice || 1, { charging: true });
+      powerMeter.start();
+      syncUI();
+    }
+  };
+
+  const onKeyUp = (e) => {
+    if ((e.code === 'Space' || e.code === 'Enter') && keyCharging && powerMeter.active) {
+      e.preventDefault();
+      powerMeter.release(false);
+    }
+  };
+
+  const onBlur = () => {
+    if (powerMeter.active) powerMeter.cancel();
+  };
+
+  const onVisChange = () => {
+    if (document.hidden) {
+      if (powerMeter.active) powerMeter.cancel();
+      saveActiveGame(engine.state);
+    }
+  };
+
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
+  document.addEventListener('visibilitychange', onVisChange);
+
+  // Pause Menu & Safe Exit
+  function openPauseModal() {
+    if (powerMeter.active) powerMeter.cancel();
+    paused = true;
+    clearTimeout(botTimer);
+    syncUI();
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.innerHTML = `
+      <div class="modal-box" style="text-align:center;">
+        <h2 style="margin-bottom:14px;">⏸️ Permainan Dijeda</h2>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button class="btn btn--primary" id="pm-resume">▶️ Lanjutkan Permainan</button>
+          <button class="btn btn--secondary" id="pm-save">💾 Simpan Permainan</button>
+          <button class="btn btn--secondary" id="pm-restart">🔄 Mulai Ulang Permainan</button>
+          <button class="btn btn--secondary" id="pm-menu">🏠 Kembali ke Menu Utama</button>
+          <button class="btn btn--danger" id="pm-exit">⏻ Keluar Aplikasi</button>
+        </div>
+      </div>
+    `;
+
+    const close = () => {
+      backdrop.remove();
+      paused = false;
+      lastTick = Date.now();
+      syncUI();
+      scheduleBotIfNeeded();
+    };
+
+    backdrop.querySelector('#pm-resume').addEventListener('click', close);
+    backdrop.querySelector('#pm-save').addEventListener('click', async () => {
+      await saveActiveGame(engine.state);
+      notificationManager.show('PERMAINAN BERHASIL DISIMPAN.', 'success', 2000);
+    });
+    backdrop.querySelector('#pm-restart').addEventListener('click', async () => {
+      backdrop.remove();
+      const fresh = createGameState({
+        config: engine.state.config,
+        playersConfig: engine.state.players.map(p => ({
+          id: p.id, name: p.name, isBot: p.isBot, characterId: p.characterId, color: p.color
+        })),
+        tournamentId: engine.state.tournamentId
+      });
+      ctx.activeState = fresh;
+      await saveActiveGame(fresh);
+      ctx.router.navigate('game');
+    });
+    backdrop.querySelector('#pm-menu').addEventListener('click', async () => {
+      await saveActiveGame(engine.state);
+      backdrop.remove();
+      notificationManager.show('PERMAINAN BERHASIL DISIMPAN.', 'success', 1800);
+      ctx.router.navigate('home');
+    });
+    backdrop.querySelector('#pm-exit').addEventListener('click', () => {
+      backdrop.remove();
+      openExitConfirmModal();
+    });
+
+    root.appendChild(backdrop);
+  }
+
+  function openExitConfirmModal() {
+    const isTrn = Boolean(ctx.activeTournament && !ctx.activeTournament.completed);
+    let msg = 'Permainan kamu belum selesai. Progres akan disimpan agar dapat dilanjutkan kembali nanti.';
+    if (isTrn) {
+      msg = 'Kamu masih memiliki turnamen yang belum selesai. Progres ronde dan klasemen akan disimpan.';
+    } else if (isWebRTC) {
+      msg = isClient
+        ? 'Kamu akan terputus dari ruangan permainan.'
+        : 'Kamu adalah host permainan. Keluar dari aplikasi dapat menghentikan permainan pemain lain.';
+    }
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.innerHTML = `
+      <div class="modal-box">
+        <h2 style="margin-bottom:10px;">KELUAR DARI PERMAINAN?</h2>
+        <p style="color:#475569;line-height:1.6;margin-bottom:18px;">${msg}</p>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+          <button class="btn btn--secondary" id="ex-cancel">${isTrn ? 'Lanjutkan Turnamen' : 'Lanjut Bermain'}</button>
+          <button class="btn btn--danger" id="ex-confirm">💾 Simpan & Keluar</button>
+        </div>
+      </div>
+    `;
+
+    backdrop.querySelector('#ex-cancel').addEventListener('click', () => {
+      backdrop.remove();
+      paused = false;
+      syncUI();
+      scheduleBotIfNeeded();
+    });
+
+    backdrop.querySelector('#ex-confirm').addEventListener('click', async () => {
+      try {
+        await saveActiveGame(engine.state);
+        if (ctx.activeTournament) await saveActiveTournament(ctx.activeTournament);
+        backdrop.remove();
+        if (isWebRTC) webrtcManager.close();
+        ctx.lastExitSaved = true;
+        try { window.close(); } catch { /* ignore */ }
+        ctx.router.navigate('exit');
+      } catch {
+        notificationManager.show('Gagal menyimpan progres. Silakan coba lagi.', 'danger');
+      }
+    });
+
+    root.appendChild(backdrop);
+  }
+
+  root.querySelector('#btn-pause').addEventListener('click', openPauseModal);
 
   const soundBtn = root.querySelector('#btn-sound');
   const syncSound = () => {
@@ -351,22 +726,11 @@ export async function renderGameScreen(root, ctx) {
     }
   });
 
-  root.querySelector('#btn-exit').addEventListener('click', async () => {
-    await saveActiveGame(engine.state);
-    notificationManager.show('Permainan Berhasil Disimpan.', 'success', 1800);
-    ctx.router.navigate('home');
-  });
-
-  const onVisChange = () => {
-    if (document.hidden) saveActiveGame(engine.state);
-  };
-  document.addEventListener('visibilitychange', onVisChange);
-
   if (isWebRTC) {
     webrtcManager.setHandlers({
       onMessage: async (msg) => {
         if (msg.type === MP_MSG.ROLL_REQUEST && !isClient) {
-          performRoll(msg.payload?.playerId);
+          performRoll(msg.payload?.playerId, msg.payload?.rollMeta || null);
         } else if (msg.type === MP_MSG.POWERUP_REQUEST && !isClient) {
           handleUsePowerUp(msg.payload?.powerUpId);
         } else if (msg.type === MP_MSG.STATE_SYNC && isClient) {
@@ -385,18 +749,21 @@ export async function renderGameScreen(root, ctx) {
         }
       },
       onStatus: (st, detail) => {
-        notificationManager.show(detail || `Status koneksi: ${st}`, st === 'connected' ? 'success' : 'warn');
+        notificationManager.show(detail || `Status koneksi: ${st}`, st === 'connected' ? 'success' : 'warn', 2600, { priority: 2 });
       }
     });
   }
 
   syncUI();
-  scheduleBotIfNeeded();
+  announceCurrentTurn(false).then(() => scheduleBotIfNeeded());
 
   return () => {
     destroyed = true;
+    powerMeter.cancel();
     clearTimeout(botTimer);
     window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('blur', onBlur);
     document.removeEventListener('visibilitychange', onVisChange);
     audioManager.stopMusic();
   };

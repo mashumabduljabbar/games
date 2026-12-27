@@ -82,6 +82,9 @@ export async function renderHomeScreen(root, ctx) {
           <button class="menu-btn" data-action="install">
             <span class="menu-btn__icon">📲</span><span>Instal Aplikasi</span>
           </button>` : ''}
+        <button class="menu-btn" data-action="exit" style="border-color:#FCA5A5;">
+          <span class="menu-btn__icon">⏻</span><span>Keluar Aplikasi</span>
+        </button>
       </div>
 
       <footer class="app-footer">
@@ -132,16 +135,30 @@ export async function renderHomeScreen(root, ctx) {
       } else if (act === 'settings') {
         ctx.router.navigate('settings');
       } else if (act === 'howto') {
-        showInfoModal(root, 'Cara Bermain', `
-          <ul style="padding-left:18px;line-height:1.7;">
-            <li>Setiap pemain memulai dari posisi 0 dan bergiliran melempar dadu 1–6.</li>
-            <li>Berhenti di pangkal <strong>Tangga</strong> akan menaikkan posisi secara otomatis.</li>
-            <li>Berhenti di kepala <strong>Ular</strong> akan menurunkan posisi secara otomatis (kecuali memiliki Perisai Ular).</li>
-            <li>Mendapatkan angka <strong>6</strong> memberi kesempatan lempar tambahan (jika aktif).</li>
-            <li>Aktifkan <strong>Mode Power Up</strong> untuk kotak bonus berisi 7 kemampuan spesial.</li>
-            <li>Pemain pertama yang mencapai kotak terakhir adalah juara!</li>
-          </ul>
-        `);
+        ctx.router.navigate('tutorial');
+      } else if (act === 'exit') {
+        const backdrop = document.createElement('div');
+        backdrop.className = 'modal-backdrop';
+        backdrop.setAttribute('role', 'dialog');
+        backdrop.setAttribute('aria-modal', 'true');
+        backdrop.innerHTML = `
+          <div class="modal-box">
+            <h2 style="margin-bottom:10px;">KELUAR APLIKASI?</h2>
+            <p style="color:#475569;margin-bottom:18px;">Apakah kamu yakin ingin keluar dari Ular Tangga Nusantara?</p>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+              <button class="btn btn--secondary" id="ex-no">Batal</button>
+              <button class="btn btn--danger" id="ex-yes">Ya, Keluar</button>
+            </div>
+          </div>
+        `;
+        backdrop.querySelector('#ex-no').addEventListener('click', () => backdrop.remove());
+        backdrop.querySelector('#ex-yes').addEventListener('click', () => {
+          backdrop.remove();
+          ctx.lastExitSaved = Boolean(savedGame);
+          try { window.close(); } catch { /* ignore */ }
+          ctx.router.navigate('exit');
+        });
+        root.appendChild(backdrop);
       } else if (act === 'about') {
         showInfoModal(root, `Tentang ${APP_CONFIG.NAME}`, `
           <p style="line-height:1.6;margin-bottom:10px;"><strong>${APP_CONFIG.NAME} v${APP_CONFIG.VERSION}</strong> adalah game papan HTML5 & PWA Offline First bernuansa Nusantara yang dirancang ringan, responsif, tanpa iklan, dan tanpa login.</p>

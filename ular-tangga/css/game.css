@@ -146,6 +146,148 @@
   animation: diceSpin 0.24s linear infinite;
 }
 
+.dice-cube--charging {
+  animation: diceShake 0.14s ease-in-out infinite;
+  border-color: #F59E0B;
+}
+
+.dice-cube--high-power {
+  animation: diceSpin 0.14s linear infinite;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.7), 0 6px 0 #B91C1C;
+}
+
+@keyframes diceShake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(-2px, 1px) rotate(-3deg); }
+  75% { transform: translate(2px, -1px) rotate(3deg); }
+}
+
+/* Power Meter (v1.1.0) */
+.power-meter-wrap {
+  width: 100%;
+  margin-top: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.power-meter-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  font-weight: 800;
+  margin-bottom: 5px;
+  color: #334155;
+}
+
+.power-meter-track {
+  position: relative;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #16A34A 0%, #EAB308 35%, #F97316 68%, #EF4444 100%);
+  overflow: hidden;
+  border: 2px solid #CBD5E1;
+}
+
+.power-meter-mask {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(241, 245, 249, 0.88);
+  transition: width 0.03s linear;
+}
+
+.power-meter-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: #0F172A;
+  transform: translateX(-50%);
+}
+
+.roll-btn-interactive {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Player Turn Popup (v1.1.0) */
+.turn-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 9200;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  padding: 16px;
+}
+
+.turn-popup--visible {
+  opacity: 1;
+}
+
+.turn-popup-card {
+  background: #FFFFFF;
+  color: #1E293B;
+  border-radius: 24px;
+  border: 4px solid #F59E0B;
+  padding: 20px 26px;
+  text-align: center;
+  width: min(88vw, 340px);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.35);
+}
+
+.turn-popup__badge {
+  display: inline-block;
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 900;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.turn-popup__avatar {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.3rem;
+  color: #FFFFFF;
+}
+
+.turn-popup__name {
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+.turn-popup__sub {
+  font-size: 0.92rem;
+  color: #475569;
+  margin-top: 4px;
+}
+
+.turn-popup__pos {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0284C7;
+  margin-top: 6px;
+}
+
+.turn-popup__hint {
+  font-size: 0.75rem;
+  color: #94A3B8;
+  margin-top: 10px;
+}
+
 .dice-cube--six {
   border-color: #F59E0B;
   box-shadow: 0 0 0 4px rgba(255, 183, 3, 0.45), 0 6px 0 #D97706;

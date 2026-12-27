@@ -33,8 +33,45 @@ export function createEmptyStats() {
       100: { fastestMs: null, fewestRolls: null },
       144: { fastestMs: null, fewestRolls: null }
     },
+    diceInteraction: {
+      totalRolls: 0,
+      interactiveRolls: 0,
+      quickRolls: 0,
+      powerSum: 0,
+      maxPower: 0,
+      holdDurationSumMs: 0,
+      distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
+      recentRolls: [],
+      recordedRollIds: []
+    },
     recordedGameIds: []
   };
+}
+
+export async function recordDiceInteraction({ rollId, diceValue, power = 50, holdDurationMs = 0, method = 'interactive' }) {
+  if (!rollId || diceValue < 1 || diceValue > 6) return;
+  const stats = await loadStatistics();
+  const di = stats.diceInteraction || createEmptyStats().diceInteraction;
+  if (di.recordedRollIds.includes(rollId)) return;
+
+  di.recordedRollIds.push(rollId);
+  if (di.recordedRollIds.length > 300) di.recordedRollIds.shift();
+
+  di.totalRolls += 1;
+  if (method === 'interactive') di.interactiveRolls += 1;
+  else di.quickRolls += 1;
+
+  const p = Math.max(0, Math.min(100, Number(power) || 0));
+  const h = Math.max(0, Math.min(5000, Number(holdDurationMs) || 0));
+  di.powerSum += p;
+  di.maxPower = Math.max(di.maxPower, p);
+  di.holdDurationSumMs += h;
+  di.distribution[diceValue] = (di.distribution[diceValue] || 0) + 1;
+  di.recentRolls.unshift({ diceValue, power: p, holdDurationMs: h, method, time: Date.now() });
+  if (di.recentRolls.length > 20) di.recentRolls.length = 20;
+
+  stats.diceInteraction = di;
+  await db.put('statistics', stats);
 }
 
 export async function loadStatistics() {
