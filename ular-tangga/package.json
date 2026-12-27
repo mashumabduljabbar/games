@@ -1,0 +1,12 @@
+{
+  "name": "ular-tangga-nusantara",
+  "version": "1.0.0",
+  "description": "Game Ular Tangga Nusantara v1.0.0 - HTML5 & PWA Offline First",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": ["ular-tangga", "board-game", "html5", "pwa", "offline-first", "nusantara"],
+  "license": "MIT"
+}

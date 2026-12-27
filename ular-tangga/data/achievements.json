@@ -1,0 +1,22 @@
+[
+  { "id": "langkah_pertama", "name": "Langkah Pertama", "icon": "👣", "description": "Menyelesaikan permainan pertama", "metric": "gamesCompleted", "target": 1, "reward": "Karakter Anjing" },
+  { "id": "juara_pertama", "name": "Juara Pertama", "icon": "🥇", "description": "Mendapatkan kemenangan pertama", "metric": "wins", "target": 1, "reward": "Karakter Gajah" },
+  { "id": "raja_tangga", "name": "Raja Tangga", "icon": "🪜", "description": "Naik tangga 25 kali", "metric": "laddersClimbed", "target": 25, "reward": "Karakter Monyet" },
+  { "id": "sahabat_ular", "name": "Sahabat Ular", "icon": "🐍", "description": "Terkena ular 25 kali", "metric": "snakesHit", "target": 25 },
+  { "id": "pelempar_dadu", "name": "Si Pelempar Dadu", "icon": "🎲", "description": "Melempar dadu 100 kali", "metric": "diceRolls", "target": 100 },
+  { "id": "angka_keberuntungan", "name": "Angka Keberuntungan", "icon": "🍀", "description": "Mendapat angka 6 sebanyak 25 kali", "metric": "sixesRolled", "target": 25, "reward": "Tema Dunia Permen" },
+  { "id": "juara_beruntun", "name": "Juara Beruntun", "icon": "🔥", "description": "Menang 3 kali berturut-turut", "metric": "bestWinStreak", "target": 3 },
+  { "id": "sang_juara", "name": "Sang Juara", "icon": "🏆", "description": "Menang 10 kali", "metric": "wins", "target": 10, "reward": "Karakter Penguin" },
+  { "id": "legenda", "name": "Legenda Ular Tangga", "icon": "👑", "description": "Menang 50 kali", "metric": "wins", "target": 50 },
+  { "id": "penjelajah_dunia", "name": "Penjelajah Dunia", "icon": "🌍", "description": "Bermain pada seluruh tema", "metric": "themesPlayedCount", "target": 6 },
+  { "id": "kolektor_karakter", "name": "Kolektor Karakter", "icon": "🎭", "description": "Membuka seluruh karakter", "metric": "charactersUnlockedCount", "target": 12 },
+  { "id": "ahli_strategi", "name": "Ahli Strategi", "icon": "🧠", "description": "Menggunakan 25 Power Up", "metric": "powerupsUsed", "target": 25 },
+  { "id": "juara_turnamen", "name": "Juara Turnamen", "icon": "🏅", "description": "Memenangkan turnamen pertama", "metric": "tournamentsWon", "target": 1 },
+  { "id": "raja_turnamen", "name": "Raja Turnamen", "icon": "🎖️", "description": "Memenangkan 10 turnamen", "metric": "tournamentsWon", "target": 10 },
+  { "id": "petualang_maraton", "name": "Petualang Maraton", "icon": "🏃", "description": "Menyelesaikan papan 144 kotak", "metric": "marathonCompleted", "target": 1, "reward": "Tema Dunia Dinosaurus" },
+  { "id": "pemain_cepat", "name": "Pemain Cepat", "icon": "⚡", "description": "Menang dalam waktu kurang dari 3 menit", "metric": "fastWins", "target": 1 },
+  { "id": "anti_ular", "name": "Anti Ular", "icon": "🛡️", "description": "Berhasil menggunakan perisai 10 kali", "metric": "shieldsBlocked", "target": 10 },
+  { "id": "bermain_bersama", "name": "Bermain Bersama", "icon": "🤝", "description": "Menyelesaikan multiplayer pertama", "metric": "multiplayerCompleted", "target": 1 },
+  { "id": "keluarga_hebat", "name": "Keluarga Hebat", "icon": "👨‍👩‍👧‍👦", "description": "Menyelesaikan permainan dengan 6 pemain manusia", "metric": "sixHumanCompleted", "target": 1 },
+  { "id": "pantang_menyerah", "name": "Pantang Menyerah", "icon": "💪", "description": "Menang setelah terkena ular minimal 5 kali dalam satu permainan", "metric": "comebackWins", "target": 1 }
+]

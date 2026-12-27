@@ -1,0 +1,147 @@
+import { loadSettings, saveSettings } from '../storage/settings.js';
+
+/**
+ * Procedural Web Audio API synthesizer for zero-dependency offline music & SFX.
+ */
+class AudioManager {
+  constructor() {
+    this.ctx = null;
+    this.unlocked = false;
+    this.musicTimer = null;
+    this.currentTrack = null;
+    this.settings = loadSettings();
+  }
+
+  ensureContext() {
+    if (typeof window === 'undefined') return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!this.ctx) {
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    this.unlocked = true;
+    return this.ctx;
+  }
+
+  refreshSettings() {
+    this.settings = loadSettings();
+    if (!this.settings.musicEnabled) {
+      this.stopMusic();
+    } else if (this.currentTrack && !this.musicTimer) {
+      this.playMusic(this.currentTrack);
+    }
+  }
+
+  toggleMute() {
+    const next = !(this.settings.musicEnabled || this.settings.sfxEnabled);
+    this.settings = saveSettings({ musicEnabled: next, sfxEnabled: next });
+    if (!next) this.stopMusic();
+    else if (this.currentTrack) this.playMusic(this.currentTrack);
+    return next;
+  }
+
+  playTone(freq, duration = 0.12, type = 'sine', volScale = 1, delay = 0) {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      const vol = Math.max(0.001, (this.settings.sfxVolume ?? 0.7) * 0.22 * volScale);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch { /* ignore audio errors */ }
+  }
+
+  playSfx(name) {
+    if (!this.settings.sfxEnabled) return;
+    switch (name) {
+      case 'click':
+        this.playTone(540, 0.06, 'triangle', 0.6);
+        break;
+      case 'dice':
+        [280, 360, 440, 520, 610].forEach((f, i) => this.playTone(f, 0.05, 'square', 0.35, i * 0.055));
+        break;
+      case 'step':
+        this.playTone(420, 0.06, 'sine', 0.5);
+        break;
+      case 'ladder':
+        [330, 392, 494, 587, 659, 784].forEach((f, i) => this.playTone(f, 0.11, 'triangle', 0.8, i * 0.07));
+        break;
+      case 'snake':
+        [520, 440, 360, 290, 220].forEach((f, i) => this.playTone(f, 0.12, 'sawtooth', 0.45, i * 0.08));
+        break;
+      case 'powerup_get':
+        [523, 659, 784, 1046].forEach((f, i) => this.playTone(f, 0.1, 'triangle', 0.75, i * 0.06));
+        break;
+      case 'powerup_use':
+        [440, 554, 659, 880].forEach((f, i) => this.playTone(f, 0.09, 'sine', 0.8, i * 0.05));
+        break;
+      case 'turn':
+        this.playTone(494, 0.08, 'sine', 0.5);
+        this.playTone(587, 0.1, 'sine', 0.5, 0.08);
+        break;
+      case 'win':
+        [523, 659, 784, 1046, 784, 1046].forEach((f, i) => this.playTone(f, 0.18, 'triangle', 0.9, i * 0.11));
+        break;
+      case 'achievement':
+        [587, 740, 880, 1175].forEach((f, i) => this.playTone(f, 0.15, 'triangle', 0.85, i * 0.09));
+        break;
+      default:
+        this.playTone(480, 0.06, 'sine', 0.4);
+    }
+  }
+
+  playMusic(track = 'menu') {
+    this.currentTrack = track;
+    if (!this.settings.musicEnabled || !this.unlocked) return;
+    this.stopMusic();
+
+    // Pentatonic Nusantara-inspired gentle loop
+    const menuNotes = [262, 294, 330, 392, 440, 392, 330, 294];
+    const gameNotes = [294, 330, 392, 440, 523, 440, 392, 330];
+    const notes = track === 'game' ? gameNotes : menuNotes;
+    let step = 0;
+
+    this.musicTimer = setInterval(() => {
+      if (!this.settings.musicEnabled || document.hidden) return;
+      const ctx = this.ctx;
+      if (!ctx || ctx.state !== 'running') return;
+      const freq = notes[step % notes.length];
+      step++;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        const vol = Math.max(0.001, (this.settings.musicVolume ?? 0.35) * 0.09);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.42);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      } catch { /* ignore */ }
+    }, 520);
+  }
+
+  stopMusic() {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+}
+
+export const audioManager = new AudioManager();

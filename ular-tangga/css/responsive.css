@@ -1,0 +1,33 @@
+/* Landscape mobile & tablet + Desktop adaptive layouts */
+@media (min-width: 900px) {
+  .game-layout {
+    grid-template-columns: minmax(420px, 1.15fr) minmax(300px, 0.85fr);
+    gap: 20px;
+  }
+  .board-wrap {
+    max-width: min(76dvh, 720px);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 620px) {
+  .game-layout {
+    grid-template-columns: minmax(260px, 1fr) minmax(240px, 0.9fr);
+    gap: 12px;
+  }
+  .board-wrap {
+    max-width: min(82dvh, 520px);
+  }
+  .screen {
+    padding: 8px 14px;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .menu-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .controls-box {
+    justify-content: center;
+  }
+}

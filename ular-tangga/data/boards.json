@@ -1,0 +1,94 @@
+{
+  "36": {
+    "size": 6,
+    "totalCells": 36,
+    "label": "Cepat (6×6)",
+    "ladders": [
+      { "from": 3, "to": 14 },
+      { "from": 8, "to": 20 },
+      { "from": 16, "to": 28 },
+      { "from": 22, "to": 33 }
+    ],
+    "snakes": [
+      { "from": 17, "to": 5 },
+      { "from": 25, "to": 11 },
+      { "from": 31, "to": 19 },
+      { "from": 35, "to": 24 }
+    ]
+  },
+  "64": {
+    "size": 8,
+    "totalCells": 64,
+    "label": "Menengah (8×8)",
+    "ladders": [
+      { "from": 4, "to": 18 },
+      { "from": 11, "to": 27 },
+      { "from": 21, "to": 39 },
+      { "from": 32, "to": 48 },
+      { "from": 42, "to": 58 },
+      { "from": 50, "to": 61 }
+    ],
+    "snakes": [
+      { "from": 19, "to": 6 },
+      { "from": 35, "to": 15 },
+      { "from": 46, "to": 26 },
+      { "from": 54, "to": 34 },
+      { "from": 60, "to": 41 },
+      { "from": 63, "to": 44 }
+    ]
+  },
+  "100": {
+    "size": 10,
+    "totalCells": 100,
+    "label": "Klasik (10×10)",
+    "ladders": [
+      { "from": 4, "to": 14 },
+      { "from": 9, "to": 31 },
+      { "from": 20, "to": 38 },
+      { "from": 28, "to": 84 },
+      { "from": 40, "to": 59 },
+      { "from": 51, "to": 67 },
+      { "from": 63, "to": 81 },
+      { "from": 71, "to": 91 }
+    ],
+    "snakes": [
+      { "from": 17, "to": 7 },
+      { "from": 54, "to": 34 },
+      { "from": 62, "to": 19 },
+      { "from": 64, "to": 60 },
+      { "from": 87, "to": 24 },
+      { "from": 93, "to": 73 },
+      { "from": 95, "to": 75 },
+      { "from": 99, "to": 78 }
+    ]
+  },
+  "144": {
+    "size": 12,
+    "totalCells": 144,
+    "label": "Maraton (12×12)",
+    "ladders": [
+      { "from": 5, "to": 21 },
+      { "from": 14, "to": 38 },
+      { "from": 26, "to": 52 },
+      { "from": 39, "to": 67 },
+      { "from": 55, "to": 85 },
+      { "from": 72, "to": 104 },
+      { "from": 88, "to": 116 },
+      { "from": 102, "to": 128 },
+      { "from": 114, "to": 136 },
+      { "from": 122, "to": 140 }
+    ],
+    "snakes": [
+      { "from": 29, "to": 10 },
+      { "from": 47, "to": 23 },
+      { "from": 63, "to": 35 },
+      { "from": 79, "to": 51 },
+      { "from": 96, "to": 66 },
+      { "from": 110, "to": 82 },
+      { "from": 125, "to": 94 },
+      { "from": 134, "to": 106 },
+      { "from": 141, "to": 112 },
+      { "from": 143, "to": 118 }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+[
+  { "id": "perisai", "name": "Perisai Ular", "icon": "🛡️", "timing": "before_roll", "needsTarget": false, "description": "Melindungi pemain dari satu kejadian terkena ular." },
+  { "id": "lempar_ulang", "name": "Lempar Ulang", "icon": "🔄", "timing": "after_roll", "needsTarget": false, "description": "Membuang hasil dadu pertama dan melempar ulang." },
+  { "id": "langkah_tambah", "name": "Langkah Tambahan", "icon": "⚡", "timing": "before_roll", "needsTarget": false, "description": "Menambah +3 langkah pada lemparan dadu giliran ini." },
+  { "id": "dadu_ganda", "name": "Dadu Ganda", "icon": "🎲", "timing": "before_roll", "needsTarget": false, "description": "Melempar dua dadu sekaligus pada giliran ini." },
+  { "id": "teleportasi", "name": "Teleportasi", "icon": "🌀", "timing": "before_roll", "needsTarget": false, "description": "Berpindah maju 5 hingga 10 kotak secara aman." },
+  { "id": "tukar_posisi", "name": "Tukar Posisi", "icon": "🔀", "timing": "before_roll", "needsTarget": true, "description": "Menukar posisi dengan satu pemain aktif lainnya." },
+  { "id": "bekukan", "name": "Bekukan Lawan", "icon": "❄️", "timing": "before_roll", "needsTarget": true, "description": "Membuat satu pemain lawan melewatkan satu giliran." }
+]

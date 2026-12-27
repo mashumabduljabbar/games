@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1B6B54"/>
+      <stop offset="100%" stop-color="#103E32"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFD166"/>
+      <stop offset="100%" stop-color="#F4A261"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="224" height="224" rx="44" fill="url(#bg)" stroke="#FFB703" stroke-width="8"/>
+  <rect x="34" y="34" width="172" height="172" rx="22" fill="#FFF3D6" stroke="#E76F51" stroke-width="6"/>
+  <g stroke="#E9C46A" stroke-width="2">
+    <line x1="77" y1="34" x2="77" y2="206"/>
+    <line x1="120" y1="34" x2="120" y2="206"/>
+    <line x1="163" y1="34" x2="163" y2="206"/>
+    <line x1="34" y1="77" x2="206" y2="77"/>
+    <line x1="34" y1="120" x2="206" y2="120"/>
+    <line x1="34" y1="163" x2="206" y2="163"/>
+  </g>
+  <!-- Ladder -->
+  <g stroke="#8D4925" stroke-width="7" stroke-linecap="round">
+    <line x1="60" y1="186" x2="96" y2="54"/>
+    <line x1="88" y1="194" x2="124" y2="62"/>
+    <line x1="67" y1="162" x2="95" y2="170"/>
+    <line x1="74" y1="136" x2="102" y2="144"/>
+    <line x1="81" y1="110" x2="109" y2="118"/>
+    <line x1="88" y1="84" x2="116" y2="92"/>
+  </g>
+  <!-- Snake -->
+  <path d="M 168 64 C 194 94, 134 114, 164 146 C 186 170, 146 186, 136 188" fill="none" stroke="#2A9D8F" stroke-width="18" stroke-linecap="round"/>
+  <path d="M 168 64 C 194 94, 134 114, 164 146 C 186 170, 146 186, 136 188" fill="none" stroke="#FFE66D" stroke-width="6" stroke-dasharray="6 10" stroke-linecap="round"/>
+  <circle cx="166" cy="60" r="14" fill="#2A9D8F"/>
+  <circle cx="161" cy="56" r="3" fill="#FFF"/>
+  <circle cx="171" cy="56" r="3" fill="#FFF"/>
+  <circle cx="161" cy="56" r="1.5" fill="#111"/>
+  <circle cx="171" cy="56" r="1.5" fill="#111"/>
+  <!-- Dice -->
+  <rect x="44" y="138" width="54" height="54" rx="12" fill="#FFFFFF" stroke="#E63946" stroke-width="4"/>
+  <circle cx="58" cy="152" r="4.5" fill="#E63946"/>
+  <circle cx="84" cy="152" r="4.5" fill="#E63946"/>
+  <circle cx="71" cy="165" r="4.5" fill="#E63946"/>
+  <circle cx="58" cy="178" r="4.5" fill="#E63946"/>
+  <circle cx="84" cy="178" r="4.5" fill="#E63946"/>
+</svg>

@@ -1,0 +1,14 @@
+[
+  { "id": "harimau", "name": "Harimau", "emoji": "🐯", "color": "#F97316", "accent": "#FFEDD5", "unlockedByDefault": true, "unlockHint": "Tersedia sejak awal", "tagline": "Pemberani dari hutan Sumatra" },
+  { "id": "panda", "name": "Panda", "emoji": "🐼", "color": "#1E293B", "accent": "#E2E8F0", "unlockedByDefault": true, "unlockHint": "Tersedia sejak awal", "tagline": "Santai namun penuh strategi" },
+  { "id": "kelinci", "name": "Kelinci", "emoji": "🐰", "color": "#EC4899", "accent": "#FCE7F3", "unlockedByDefault": true, "unlockHint": "Tersedia sejak awal", "tagline": "Lincah melompati setiap tangga" },
+  { "id": "dino", "name": "Dino", "emoji": "🦖", "color": "#16A34A", "accent": "#DCFCE7", "unlockedByDefault": true, "unlockHint": "Tersedia sejak awal", "tagline": "Tangguh menembus rintangan" },
+  { "id": "rubah", "name": "Rubah", "emoji": "🦊", "color": "#EA580C", "accent": "#FFEDD5", "unlockedByDefault": true, "unlockHint": "Tersedia sejak awal", "tagline": "Cerdik menghindari kepala ular" },
+  { "id": "robot", "name": "Robot", "emoji": "🤖", "color": "#0284C7", "accent": "#E0F2FE", "unlockedByDefault": true, "unlockHint": "Tersedia sejak awal", "tagline": "Presisi menghitung setiap langkah" },
+  { "id": "beruang", "name": "Beruang", "emoji": "🐻", "color": "#92400E", "accent": "#FEF3C7", "unlockedByDefault": true, "unlockHint": "Tersedia sejak awal", "tagline": "Kuat dan pantang menyerah" },
+  { "id": "kucing", "name": "Kucing", "emoji": "🐱", "color": "#D97706", "accent": "#FEF3C7", "unlockedByDefault": true, "unlockHint": "Tersedia sejak awal", "tagline": "Selalu mendarat dengan manis" },
+  { "id": "anjing", "name": "Anjing", "emoji": "🐶", "color": "#B45309", "accent": "#FFEDD5", "unlockedByDefault": false, "unlockAchievement": "langkah_pertama", "unlockHint": "Selesaikan permainan pertama", "tagline": "Sahabat setia sepanjang papan" },
+  { "id": "monyet", "name": "Monyet", "emoji": "🐵", "color": "#A16207", "accent": "#FEF9C3", "unlockedByDefault": false, "unlockAchievement": "raja_tangga", "unlockHint": "Naik tangga 25 kali", "tagline": "Ahli memanjat tangga tertinggi" },
+  { "id": "gajah", "name": "Gajah", "emoji": "🐘", "color": "#475569", "accent": "#F1F5F9", "unlockedByDefault": false, "unlockAchievement": "juara_pertama", "unlockHint": "Raih kemenangan pertama", "tagline": "Langkah mantap menuju garis akhir" },
+  { "id": "penguin", "name": "Penguin", "emoji": "🐧", "color": "#0369A1", "accent": "#E0F2FE", "unlockedByDefault": false, "unlockAchievement": "sang_juara", "unlockHint": "Menang 10 kali", "tagline": "Tenang di segala situasi" }
+]

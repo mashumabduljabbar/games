@@ -1,0 +1,130 @@
+[
+  {
+    "id": "nusantara",
+    "name": "Petualangan Nusantara",
+    "description": "Nuansa budaya Indonesia dengan gunung, sawah, candi, dan motif batik.",
+    "unlockedByDefault": true,
+    "unlockHint": "Tersedia sejak awal",
+    "palette": {
+      "bg": "#103E32",
+      "bgSecondary": "#1B6B54",
+      "boardBorder": "#B45309",
+      "cellLight": "#FFF7E6",
+      "cellDark": "#FDE4B2",
+      "cellText": "#5C2D0C",
+      "snakePrimary": "#0D9488",
+      "snakeStripe": "#FDE047",
+      "ladderRail": "#7C2D12",
+      "ladderRung": "#B45309",
+      "accent": "#F59E0B"
+    },
+    "decor": ["🏔️", "🌾", "🛕", "🌺"]
+  },
+  {
+    "id": "hutan",
+    "name": "Hutan Petualangan",
+    "description": "Pepohonan rimbun, sungai jernih, ular warna-warni, dan tangga kayu.",
+    "unlockedByDefault": true,
+    "unlockHint": "Tersedia sejak awal",
+    "palette": {
+      "bg": "#14532D",
+      "bgSecondary": "#166534",
+      "boardBorder": "#713F12",
+      "cellLight": "#F0FDF4",
+      "cellDark": "#BBF7D0",
+      "cellText": "#14532D",
+      "snakePrimary": "#EF4444",
+      "snakeStripe": "#FDE047",
+      "ladderRail": "#854D0E",
+      "ladderRung": "#CA8A04",
+      "accent": "#22C55E"
+    },
+    "decor": ["🌳", "🍃", "🪨", "🌊"]
+  },
+  {
+    "id": "angkasa",
+    "name": "Luar Angkasa",
+    "description": "Planet, bintang, galaksi, roket, dan tangga bertema teknologi.",
+    "unlockedByDefault": true,
+    "unlockHint": "Tersedia sejak awal",
+    "palette": {
+      "bg": "#0F172A",
+      "bgSecondary": "#1E1B4B",
+      "boardBorder": "#6366F1",
+      "cellLight": "#EEF2FF",
+      "cellDark": "#C7D2FE",
+      "cellText": "#1E1B4B",
+      "snakePrimary": "#EC4899",
+      "snakeStripe": "#38BDF8",
+      "ladderRail": "#0284C7",
+      "ladderRung": "#38BDF8",
+      "accent": "#818CF8"
+    },
+    "decor": ["🪐", "⭐", "🚀", "👨‍🚀"]
+  },
+  {
+    "id": "laut",
+    "name": "Dunia Bawah Laut",
+    "description": "Terumbu karang, ikan, gelembung air, kapal selam, dan ular laut.",
+    "unlockedByDefault": true,
+    "unlockHint": "Tersedia sejak awal",
+    "palette": {
+      "bg": "#0C4A6E",
+      "bgSecondary": "#0369A1",
+      "boardBorder": "#0284C7",
+      "cellLight": "#F0F9FF",
+      "cellDark": "#BAE6FD",
+      "cellText": "#0C4A6E",
+      "snakePrimary": "#F97316",
+      "snakeStripe": "#FEF08A",
+      "ladderRail": "#0F766E",
+      "ladderRung": "#2DD4BF",
+      "accent": "#38BDF8"
+    },
+    "decor": ["🪸", "🐠", "🫧", "🐙"]
+  },
+  {
+    "id": "permen",
+    "name": "Dunia Permen",
+    "description": "Permen warna-warni, cokelat manis, es krim, dan awan pastel.",
+    "unlockedByDefault": false,
+    "unlockAchievement": "angka_keberuntungan",
+    "unlockHint": "Dapatkan angka 6 sebanyak 25 kali",
+    "palette": {
+      "bg": "#831843",
+      "bgSecondary": "#BE185D",
+      "boardBorder": "#F472B6",
+      "cellLight": "#FDF2F8",
+      "cellDark": "#FBCFE8",
+      "cellText": "#831843",
+      "snakePrimary": "#8B5CF6",
+      "snakeStripe": "#FDE68A",
+      "ladderRail": "#9D174D",
+      "ladderRung": "#F472B6",
+      "accent": "#F472B6"
+    },
+    "decor": ["🍬", "🍫", "🍦", "☁️"]
+  },
+  {
+    "id": "dino",
+    "name": "Dunia Dinosaurus",
+    "description": "Gunung berapi, fosil purba, hutan prasejarah, dan dinosaurus.",
+    "unlockedByDefault": false,
+    "unlockAchievement": "petualang_maraton",
+    "unlockHint": "Selesaikan papan 144 kotak",
+    "palette": {
+      "bg": "#451A03",
+      "bgSecondary": "#78350F",
+      "boardBorder": "#D97706",
+      "cellLight": "#FFFBEB",
+      "cellDark": "#FDE68A",
+      "cellText": "#451A03",
+      "snakePrimary": "#15803D",
+      "snakeStripe": "#FB923C",
+      "ladderRail": "#7C2D12",
+      "ladderRung": "#EA580C",
+      "accent": "#F59E0B"
+    },
+    "decor": ["🌋", "🦴", "🦕", "🌿"]
+  }
+]

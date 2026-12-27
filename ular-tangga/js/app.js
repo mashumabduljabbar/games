@@ -1,0 +1,88 @@
+import { Router } from './router.js';
+import { db } from './storage/database.js';
+import { achievementManager } from './services/achievement-manager.js';
+import { notificationManager } from './services/notification-manager.js';
+import { pwaManager } from './services/pwa-manager.js';
+import { renderSplashScreen } from './screens/splash-screen.js';
+import { renderHomeScreen } from './screens/home-screen.js';
+import { renderSetupScreen } from './screens/setup-screen.js';
+import { renderLobbyScreen } from './screens/lobby-screen.js';
+import { renderGameScreen } from './screens/game-screen.js';
+import { renderResultScreen } from './screens/result-screen.js';
+import { renderTournamentScreen } from './screens/tournament-screen.js';
+import { renderCollectionsScreen } from './screens/collections-screen.js';
+import { renderStatisticsScreen } from './screens/statistics-screen.js';
+import { renderAchievementsScreen } from './screens/achievements-screen.js';
+import { renderSettingsScreen } from './screens/settings-screen.js';
+
+async function fetchJson(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`Gagal memuat ${path}`);
+  return res.json();
+}
+
+async function bootstrap() {
+  const rootEl = document.getElementById('app');
+  const toastEl = document.getElementById('toast-container');
+  notificationManager.init(toastEl);
+  pwaManager.init();
+
+  const splash = renderSplashScreen(rootEl);
+
+  try {
+    splash.setProgress(15, 'Membuka penyimpanan lokal...');
+    await db.open().catch(() => null);
+
+    splash.setProgress(40, 'Memuat karakter & tema...');
+    const [characters, themes] = await Promise.all([
+      fetchJson('./data/characters.json'),
+      fetchJson('./data/themes.json')
+    ]);
+
+    splash.setProgress(75, 'Memuat papan & pencapaian...');
+    const [powerups, achievements] = await Promise.all([
+      fetchJson('./data/powerups.json'),
+      fetchJson('./data/achievements.json')
+    ]);
+
+    achievementManager.init({ achievements, characters, themes });
+    splash.setProgress(100, 'Siap dimainkan!');
+
+    const ctx = {
+      data: { characters, themes, powerups, achievements },
+      activeState: null,
+      activeTournament: null,
+      setupPresetMode: 'bot',
+      collectionTab: 'characters',
+      router: null
+    };
+
+    const router = new Router(rootEl, {
+      home: (el) => renderHomeScreen(el, ctx),
+      setup: (el) => renderSetupScreen(el, ctx),
+      lobby: (el) => renderLobbyScreen(el, ctx),
+      game: (el) => renderGameScreen(el, ctx),
+      result: (el) => renderResultScreen(el, ctx),
+      tournament: (el) => renderTournamentScreen(el, ctx),
+      collections: (el) => renderCollectionsScreen(el, ctx),
+      statistics: (el) => renderStatisticsScreen(el, ctx),
+      achievements: (el) => renderAchievementsScreen(el, ctx),
+      settings: (el) => renderSettingsScreen(el, ctx)
+    });
+
+    ctx.router = router;
+    router.init();
+    const initialRoute = router.getHashRoute();
+    router.navigate(initialRoute === 'game' ? 'home' : initialRoute, { fromHash: true });
+  } catch (err) {
+    rootEl.innerHTML = `
+      <section class="splash">
+        <h1>Gagal Memuat Aplikasi</h1>
+        <p>${err.message}</p>
+        <button class="btn btn--primary" onclick="location.reload()">Muat Ulang</button>
+      </section>
+    `;
+  }
+}
+
+bootstrap();
