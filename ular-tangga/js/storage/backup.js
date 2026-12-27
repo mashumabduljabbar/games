@@ -29,7 +29,13 @@ export async function exportAllData() {
   };
 }
 
+export const MAX_BACKUP_BYTES = 2 * 1024 * 1024; // 2 MB safety limit
+
 export async function importAllData(jsonObj) {
+  const serializedSize = JSON.stringify(jsonObj || '').length;
+  if (serializedSize > MAX_BACKUP_BYTES) {
+    return { valid: false, error: 'Ukuran file cadangan melebihi batas aman (2 MB).' };
+  }
   const check = validateBackupData(jsonObj);
   if (!check.valid) return check;
 

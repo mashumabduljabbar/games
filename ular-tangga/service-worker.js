@@ -1,6 +1,6 @@
 const APP_NAME = 'ular-tangga-nusantara';
-const APP_VERSION = '1.4.0';
-const BUILD_ID = '20261227-140';
+const APP_VERSION = '1.5.0';
+const BUILD_ID = '20261227-150';
 const CACHE_PREFIX = `${APP_NAME}-`;
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}-${BUILD_ID}`;
 

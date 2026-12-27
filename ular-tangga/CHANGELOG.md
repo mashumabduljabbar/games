@@ -1,5 +1,16 @@
 # Changelog — Ular Tangga Nusantara
 
+## [1.5.0] — 2026 — Performance & Quality Update
+
+### Improved
+- **BoardRenderer Coordinate Cache** (`js/rendering/board-renderer.js`): Menyimpan cache koordinat kotak per ukuran papan untuk mengurangi kalkulasi berulang saat animasi 6 pemain / 144 kotak.
+- **Backup Import Safety** (`js/storage/backup.js`): Menambahkan batas ukuran maksimum impor JSON (2 MB) untuk mencegah konsumsi memori berlebih.
+- **Endurance & Quality Gate**: Pengujian otomatis 25 permainan penuh 6 pemain pada papan 144 kotak (`tests/v150-performance.test.js`).
+- **Service Worker**: Cache `ular-tangga-nusantara-v1.5.0-20261227-150`.
+
+### Added
+- `PERFORMANCE.md`: Laporan metodologi & angka pengukuran performa aktual.
+
 ## [1.4.0] — 2026 — Online Architecture & LAN Polish (Jalur A — GitHub Pages)
 
 ### Added

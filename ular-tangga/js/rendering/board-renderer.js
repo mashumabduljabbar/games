@@ -20,7 +20,18 @@ export class BoardRenderer {
     this.tokensLayer = null;
     this.highlightLayer = null;
     this.tokenEls = new Map();
+    this.coordCache = new Map();
     this.currentBoard = null;
+  }
+
+  getCachedPercent(cellNum, size) {
+    const key = `${size}:${cellNum}`;
+    let pt = this.coordCache.get(key);
+    if (!pt) {
+      pt = cellToPercent(cellNum, size);
+      this.coordCache.set(key, pt);
+    }
+    return pt;
   }
 
   getTheme(themeId) {
@@ -315,7 +326,7 @@ export class BoardRenderer {
     ];
 
     for (const [pos, playersHere] of groups.entries()) {
-      const center = cellToPercent(pos, size);
+      const center = this.getCachedPercent(pos, size);
       playersHere.forEach((pl, idx) => {
         const off = playersHere.length === 1 ? [0, 0] : offsets[(idx % (offsets.length - 1)) + 1];
         const cx = center.x + off[0] * step;

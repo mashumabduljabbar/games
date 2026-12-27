@@ -1,15 +1,15 @@
 {
   "appId": "ular-tangga-nusantara",
-  "version": "1.4.0",
-  "buildId": "20261227-140",
-  "releaseName": "Online Multiplayer Architecture & LAN Polish (Jalur A)",
+  "version": "1.5.0",
+  "buildId": "20261227-150",
+  "releaseName": "Performance & Quality Update",
   "releaseDate": "2026-12-27",
   "minimumSupportedVersion": "1.0.0",
   "mandatory": false,
   "changelog": [
-    "Arsitektur Session Adapter terpisah (LocalSessionAdapter, LanSessionAdapter, kontrak OnlineSessionAdapter)",
-    "Panel Quick Chat & indikator Connection Monitor (latensi RTT) langsung di layar permainan multiplayer",
-    "Pembaruan pusat Multiplayer dengan kejelasan status Online Multiplayer (Jalur A GitHub Pages)",
-    "Dokumentasi rencana backend Online Multiplayer pada ONLINE-ROADMAP.md"
+    "Optimasi BoardRenderer dengan caching koordinat kotak untuk papan 144 & 6 pemain",
+    "Batas keamanan ukuran impor cadangan JSON (maks. 2 MB) & integritas penyimpanan",
+    "Pengujian ketahanan (endurance) 25 permainan penuh 6 pemain pada papan 144 kotak",
+    "Dokumentasi pengukuran performa aktual pada PERFORMANCE.md"
   ]
 }
