@@ -25,13 +25,13 @@
       this.isGameActiveFn = isGameActiveFn || (() => false);
 
       if (this.isFileMode) {
-        this.setStatus('Standalone Offline (file://)');
+        this.setStatus('Mode Mandiri Offline (file://)');
         this.hideInstallButtons();
         return;
       }
 
       if (this.isStandalone) {
-        this.setStatus('Installed App');
+        this.setStatus('Aplikasi Terpasang');
         this.hideInstallButtons();
       } else if (this.isIOS) {
         this.showInstallButtons();
@@ -47,7 +47,7 @@
         this.deferredPrompt = null;
         this.isStandalone = true;
         this.hideInstallButtons();
-        this.setStatus('Installed & Offline Ready');
+        this.setStatus('Terpasang & Siap Offline');
       });
 
       const handleInstall = () => this.promptInstall();
@@ -93,12 +93,12 @@
         return;
       }
       if (this.isIOS && !this.isStandalone) {
-        this.ui.openModal('Install on iOS / iPadOS', `
-          <p>To install <strong>Cosmic Flipper</strong> on your home screen:</p>
+        this.ui.openModal('Instal Aplikasi di iOS / iPadOS', `
+          <p>Untuk memasang <strong>Cosmic Flipper – Galactic Mission</strong> di layar utama:</p>
           <ol>
-            <li>Tap the <strong>Share</strong> button in Safari.</li>
-            <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-            <li>Tap <strong>Add</strong> to launch in fullscreen offline mode.</li>
+            <li>Ketuk tombol <strong>Bagikan (Share)</strong> di Safari.</li>
+            <li>Gulir ke bawah lalu pilih <strong>Tambahkan ke Layar Utama (Add to Home Screen)</strong>.</li>
+            <li>Ketuk <strong>Tambah (Add)</strong> untuk membuka dalam mode layar penuh offline.</li>
           </ol>
         `);
       }
@@ -109,13 +109,13 @@
         global.location.hostname === 'localhost' ||
         global.location.hostname === '127.0.0.1';
       if (!isSecure || !('serviceWorker' in navigator)) {
-        this.setStatus('Browser Mode');
+        this.setStatus('Mode Browser');
         return;
       }
 
       navigator.serviceWorker.addEventListener('message', (event) => {
         if (event.data && (event.data.type === 'CACHE_READY' || event.data.type === 'CACHE_ACTIVE')) {
-          this.setStatus(this.isStandalone ? 'Installed • Offline Ready' : 'Offline Ready');
+          this.setStatus(this.isStandalone ? 'Terpasang • Siap Offline' : 'Siap Offline');
         }
       });
 
@@ -143,7 +143,7 @@
           });
         })
         .catch(() => {
-          this.setStatus('Online Mode');
+          this.setStatus('Mode Online');
         });
     }
   }

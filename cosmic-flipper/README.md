@@ -1,44 +1,55 @@
 # Cosmic Flipper – Galactic Mission
 
-An original, offline-first, retro-futuristic HTML5 Canvas 2D & Web Audio API arcade pinball game inspired by classic space pinball. Built with zero frameworks, zero external assets, and zero build tools.
+Gim pinball arkade antariksa retro-futuristik berbasis HTML5 Canvas 2D & Web Audio API yang sepenuhnya orisinal, responsif, dan dapat dimainkan secara offline tanpa framework atau aset eksternal.
 
-## 1. Direct Offline Launch (Standalone `file://` Mode)
-1. Open `CosmicFlipper/index.html` directly in any modern browser (Chrome, Edge, Firefox, Safari).
-2. Play immediately with full physics, synthesized music/SFX, missions, ranks, achievements, and local high scores.
-3. PWA-only features (Service Worker caching and install prompt) are gracefully disabled under `file://` without affecting gameplay.
+## 1. Mainkan Langsung Offline (Mode `file://`)
+1. Buka `CosmicFlipper/index.html` langsung di browser modern (Chrome, Edge, Firefox, Safari).
+2. Seluruh fitur fisika, audio sintetis, misi, pangkat, pencapaian, dan rekor lokal berjalan penuh.
 
-## 2. Localhost / HTTPS PWA Deployment
-To test or deploy as an installable offline Progressive Web App:
+## 2. Deployment PWA (Localhost / HTTPS / GitHub Pages)
 ```bash
 cd CosmicFlipper
 python3 -m http.server 8080
 ```
-Open `http://localhost:8080/` in your browser (or host the `CosmicFlipper/` folder on any static HTTPS web server). Once the Service Worker finishes precaching, the status badge updates to **Offline Ready**.
+Buka `http://localhost:8080/` atau akses langsung via GitHub Pages:
+- **Live Demo:** https://mashumabduljabbar.github.io/games/cosmic-flipper/
 
-## 3. Installation
-- **Android (Chrome / Edge):** Tap the **Install App** button in the main menu or side panel (or browser menu → *Install app*).
-- **iOS / iPadOS (Safari):** Tap **Install App** for guided steps, or tap **Share → Add to Home Screen**.
-- **Desktop (Chrome / Edge):** Click **Install App** in the menu/command deck or the address-bar install icon.
+Setelah Service Worker selesai menyimpan aset, status akan berubah menjadi **Siap Offline**.
 
-## 4. Controls
+## 3. Instalasi Aplikasi (PWA)
+- **Android (Chrome / Edge):** Ketuk **Instal Aplikasi** di menu utama/dek komando, atau menu browser → *Instal aplikasi*.
+- **iOS / iPadOS (Safari):** Ketuk **Bagikan (Share)** → **Tambahkan ke Layar Utama (Add to Home Screen)**.
+- **Desktop (Chrome / Edge):** Klik **Instal Aplikasi** di menu atau ikon instal di bilah alamat.
+
+## 4. Kontrol
 ### Desktop
-| Key | Action |
+| Tombol | Fungsi |
 | --- | --- |
-| `Z` / `←` | Left Flipper |
-| `/` / `→` | Right Flipper |
-| `Space` (Hold & Release) | Charge & Launch Ball |
-| `X` / `C` | Nudge Left / Right (excessive nudging causes TILT) |
-| `P` / `Esc` | Pause / Resume |
-| `M` | Mute / Unmute Audio |
-| `F` | Toggle Fullscreen |
+| `Z` / `←` | Flipper Kiri |
+| `/` / `→` | Flipper Kanan |
+| `Spasi` (Tahan & Lepas) | Isi Daya & Luncurkan Bola |
+| `X` / `C` | Guncang Meja Kiri / Kanan |
+| `P` / `Esc` | Jeda / Lanjutkan |
+| `M` | Bisu / Nyalakan Suara |
+| `F` | Layar Penuh |
 
-### Mobile & Tablet
-- Large **LEFT** and **RIGHT** flipper buttons with simultaneous multitouch support.
-- Hold & release **LAUNCH** button, plus **NUDGE** buttons.
-- Optional **Playfield Touch Zones** toggle in **Settings**.
+### HP & Tablet
+- Tombol besar **KIRI** & **KANAN** mendukung sentuhan bersamaan (multitouch).
+- Tombol tahan & lepas **🚀 LUNCUR** dan tombol **GUNCANG**.
+- Opsi **Zona Sentuh Arena** tersedia di menu **Pengaturan**.
 
-## 5. Known Limitations
-- **Web Audio Autoplay Policy:** Audio unlocks on the first tap, click, or keypress as required by modern browsers.
-- **`file://` Mode:** Service Workers and PWA installation require `https://` or `localhost`; direct `file://` launch runs in standalone offline mode.
-- **iOS Vibration & Fullscreen:** iOS Safari does not support `navigator.vibrate()` or the standard Fullscreen API; installing via *Add to Home Screen* provides standalone fullscreen presentation.
-- **Storage Quotas:** High scores, settings, achievements, and resumable state use `localStorage` with an in-memory fallback if storage is blocked (e.g., strict private browsing).
+## 5. Catatan Rilis
+
+### v2.0.0
+- **Lokalisasi Penuh Bahasa Indonesia:** Seluruh menu, HUD, 9 pangkat (*Kadet Antariksa* s.d. *Legenda Galaksi*), 8 misi (*Peluncuran Roket* s.d. *Penaklukan Galaksi*), pencapaian, notifikasi, panduan *Cara Bermain*, dan layar *Permainan Berakhir* menggunakan Bahasa Indonesia dengan format angka/tanggal `id-ID`.
+- **Peningkatan Visual Antariksa:** Latar galaksi, nebula, planet bercincin, asteroid, stasiun antariksa, dan ilustrasi roket semi-3D terhubung ke landasan peluncuran dengan layer cache offscreen serta animasi asap/percikan api peluncuran.
+- **Penyimpanan Persisten (Perbaikan Bug Rekor Tertinggi):** Migrasi penyimpanan utama ke **IndexedDB** (`CosmicFlipperDB`) dengan cadangan `localStorage`, penyimpanan otomatis saat Game Over dengan deduplikasi `sessionId`, serta fitur **Ekspor/Impor Cadangan JSON** dan **Reset Data** terkonfirmasi.
+- **Siklus Permainan & Hadiah Baru:** State `READY` s.d. `GAME_OVER`, 3 kesempatan bola terpisah dari bola fisik aktif, **Bola Tambahan** (500.000, 2.000.000, dan 3 misi berbeda), **Multi Bola** (3 target kunci kiri + Ramp/Warp = 3 bola), **Pelindung Bola** (15d / diperpanjang 30d), **Jackpot** (100.000), **Super Jackpot** (500.000), **Tembakan Tepat** (25.000), dan **Kombo** (5 detik).
+- **Notifikasi & Layar Permainan Berakhir:** Sistem notifikasi antrean prioritas, indikator hitung mundur persisten, dan layar hasil lengkap 8 statistik.
+- **Service Worker v2.0.0:** Precache seluruh aset termasuk `js/storage.js` tanpa menghapus data pemain.
+
+### v1.0.0
+- Rilis perdana **Cosmic Flipper – Galactic Mission**.
+- Mesin fisika pinball 6x substep (anti-tunneling), flipper responsif, peluncur pegas, bumper, slingshot, target jatuh, spinner, ramp, warp kicker, dan rollovers.
+- Musik dan efek suara arkade sintetis orisinal berbasis Web Audio API.
+- Tata letak responsif mobile-first (320px hingga 4K), dukungan multitouch, mode mandiri `file://`, dan PWA offline.

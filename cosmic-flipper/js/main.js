@@ -1,20 +1,24 @@
 (function (global) {
   'use strict';
 
-  function initApp() {
+  async function initApp() {
     const canvas = document.getElementById('gameCanvas');
     const canvasFrame = document.getElementById('canvasFrame');
     const ui = new global.CosmicUI();
     const pwa = new global.CosmicPWA(ui);
 
+    // Load persistent IndexedDB / localStorage records BEFORE rendering UI or leaderboard
+    await ui.loadFromStorage();
+
     const game = new global.CosmicGame.PinballGame(canvas, {
       onHud: (data) => ui.updateHud(data),
-      onToast: (msg) => ui.showToast(msg),
+      onNotify: (n) => ui.pushNotification(n),
       onAchievement: (id) => ui.unlockAchievement(id),
+      onSaveRequest: (state) => ui.saveResumable(state),
       onPause: () => showPauseModal(),
-      onGameOver: (score, rank) => {
+      onGameOver: (summary) => {
         ui.clearResumable();
-        ui.showGameOver(score, rank, () => {
+        ui.showGameOver(summary, () => {
           ui.showMenu(false);
           game.startNewGame();
         }, () => {
@@ -34,11 +38,9 @@
       });
     }
 
-    ui.saveSettings();
     applySettings(ui.settings);
-    pwa.init(() => game.state === 'playing');
+    pwa.init(() => game.state === 'PLAYING' || game.state === 'READY' || game.state === 'LAUNCHING');
 
-    // Responsive Canvas sizing preserving 540x960 aspect ratio
     function resizeCanvas() {
       const rect = canvasFrame.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
@@ -69,20 +71,21 @@
 
     function showPauseModal() {
       ui.saveResumable(game.serialize());
-      ui.openModal(ui.t('paused'), `<p style="color:#92a6cc;">${ui.t('activeMission')}: <strong>${game.missions.activeMission ? game.missions.activeMission.name : 'Standby'}</strong></p>`, [
-        { label: ui.t('resume'), cls: 'btn-primary', onClick: () => { ui.closeModal(); game.resume(); } },
+      const mName = game.missions.activeMission ? game.missions.activeMission.name : 'Siaga Misi';
+      ui.openModal('Jeda', `<p style="color:#92a6cc;">Misi Aktif: <strong>${mName}</strong></p>`, [
+        { label: 'Lanjutkan', cls: 'btn-primary', onClick: () => { ui.closeModal(); game.resume(); } },
         {
-          label: ui.t('restart'),
+          label: 'Mulai Ulang',
           cls: 'btn-secondary',
           onClick: () => {
-            ui.openModal(ui.t('restart'), `<p>${ui.t('confirmRestart')}</p>`, [
-              { label: ui.t('restart'), cls: 'btn-accent', onClick: () => { ui.closeModal(); game.startNewGame(); } },
-              { label: ui.t('close'), cls: 'btn-ghost', onClick: () => showPauseModal() }
+            ui.openModal('Mulai Ulang', '<p>Mulai ulang permainan saat ini? Progres permainan berjalan akan hilang.</p>', [
+              { label: 'Mulai Ulang', cls: 'btn-accent', onClick: () => { ui.closeModal(); game.startNewGame(); } },
+              { label: 'Batal', cls: 'btn-ghost', onClick: () => showPauseModal() }
             ]);
           }
         },
-        { label: ui.t('settings'), cls: 'btn-ghost', onClick: () => ui.showSettings((s) => { applySettings(s); showPauseModal(); }) },
-        { label: ui.t('mainMenu'), cls: 'btn-ghost', onClick: () => { ui.closeModal(); game.state = 'menu'; global.CosmicAudio.stopMusic(); ui.showMenu(true); } }
+        { label: 'Pengaturan', cls: 'btn-ghost', onClick: () => ui.showSettings((s) => { applySettings(s); showPauseModal(); }) },
+        { label: 'Menu Utama', cls: 'btn-ghost', onClick: () => { ui.closeModal(); game.state = 'MENU'; global.CosmicAudio.stopMusic(); ui.showMenu(true); } }
       ]);
     }
 
@@ -110,7 +113,6 @@
       const saved = ui.loadResumable();
       if (saved && game.deserialize(saved)) {
         ui.showMenu(false);
-        game.state = 'playing';
         global.CosmicAudio.unlock();
         global.CosmicAudio.startMusic();
       }
@@ -122,14 +124,14 @@
     document.getElementById('btnCredits').addEventListener('click', () => ui.showCredits());
     document.getElementById('btnModalClose').addEventListener('click', () => {
       ui.closeModal();
-      if (game.state === 'paused') game.resume();
+      if (game.state === 'PAUSED') game.resume();
     });
 
     // HUD & Side Deck buttons
     ['btnPauseTop', 'btnPauseSide'].forEach((id) => {
       document.getElementById(id).addEventListener('click', () => {
-        if (game.state === 'playing') game.pause();
-        else if (game.state === 'paused') { ui.closeModal(); game.resume(); }
+        if (game.state === 'PLAYING' || game.state === 'READY' || game.state === 'LAUNCHING') game.pause();
+        else if (game.state === 'PAUSED') { ui.closeModal(); game.resume(); }
       });
     });
     ['btnMuteTop', 'btnMuteSide'].forEach((id) => {
@@ -139,8 +141,10 @@
       document.getElementById(id).addEventListener('click', toggleFullscreen);
     });
     document.getElementById('btnMenuSide').addEventListener('click', () => {
-      if (game.state === 'playing') ui.saveResumable(game.serialize());
-      game.state = 'menu';
+      if (game.state === 'PLAYING' || game.state === 'READY' || game.state === 'LAUNCHING') {
+        ui.saveResumable(game.serialize());
+      }
+      game.state = 'MENU';
       global.CosmicAudio.stopMusic();
       ui.showMenu(true);
     });
@@ -156,8 +160,8 @@
       else if (code === 'KeyC' && !e.repeat) { e.preventDefault(); game.nudge(1); }
       else if ((code === 'KeyP' || code === 'Escape') && !e.repeat) {
         e.preventDefault();
-        if (game.state === 'playing') game.pause();
-        else if (game.state === 'paused') { ui.closeModal(); game.resume(); }
+        if (game.state === 'PLAYING' || game.state === 'READY' || game.state === 'LAUNCHING') game.pause();
+        else if (game.state === 'PAUSED') { ui.closeModal(); game.resume(); }
       } else if (code === 'KeyM' && !e.repeat) { toggleMute(); }
       else if (code === 'KeyF' && !e.repeat) { toggleFullscreen(); }
     });
@@ -202,13 +206,11 @@
     document.getElementById('btnNudgeLeft').addEventListener('pointerdown', (e) => { e.preventDefault(); game.nudge(-1); });
     document.getElementById('btnNudgeRight').addEventListener('pointerdown', (e) => { e.preventDefault(); game.nudge(1); });
 
-    // Prevent context menu within gameplay area only
     document.getElementById('playfieldWrap').addEventListener('contextmenu', (e) => e.preventDefault());
     document.getElementById('touchControls').addEventListener('contextmenu', (e) => e.preventDefault());
 
-    // Safe pause & input cleanup on focus loss / background
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && game.state === 'playing') {
+      if (document.hidden && (game.state === 'PLAYING' || game.state === 'READY' || game.state === 'LAUNCHING')) {
         game.pause();
       }
     });
@@ -216,7 +218,6 @@
       game.clearInputs();
     });
 
-    ui.updateContinueVisibility();
     game.startLoop();
   }
 

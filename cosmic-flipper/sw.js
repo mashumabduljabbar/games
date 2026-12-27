@@ -1,9 +1,10 @@
-const CACHE_VERSION = 'cosmic-flipper-v1.0.0';
+const CACHE_VERSION = 'cosmic-flipper-v2.0.0';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './css/style.css',
+  './js/storage.js',
   './js/audio.js',
   './js/missions.js',
   './js/physics.js',

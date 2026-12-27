@@ -124,7 +124,6 @@
     startMusic() {
       if (this.musicPlaying) return;
       this.musicPlaying = true;
-      // Original retro sci-fi synth sequence (D minor pentatonic / Dorian space groove)
       const bass = [73.42, 73.42, 87.31, 98.0, 110.0, 98.0, 87.31, 65.41];
       const arp = [293.66, 349.23, 440.0, 523.25, 587.33, 523.25, 440.0, 392.0,
                    329.63, 392.0, 493.88, 587.33, 659.25, 587.33, 493.88, 440.0];
@@ -161,8 +160,8 @@
           this.vibrate(12);
           break;
         case 'launch':
-          this.tone(140, 0.26, 'sawtooth', 0.28 * p, 520 + 260 * p);
-          this.noise(0.14, 0.14 * p, 1400);
+          this.tone(130, 0.3, 'sawtooth', 0.28 * p, 560 + 260 * p);
+          this.noise(0.22, 0.18 * p, 1100);
           this.vibrate(25);
           break;
         case 'bumper':
@@ -177,6 +176,10 @@
         case 'target':
           this.tone(587, 0.08, 'triangle', 0.22, 880);
           break;
+        case 'lockHit':
+          [440, 659].forEach((f, i) => global.setTimeout(() => this.tone(f, 0.12, 'square', 0.2), i * 60));
+          this.vibrate(20);
+          break;
         case 'rollover':
           this.tone(740, 0.07, 'sine', 0.16, 980);
           break;
@@ -184,10 +187,22 @@
           this.tone(920, 0.04, 'square', 0.12, 1250);
           break;
         case 'ramp':
-          [440, 554, 659, 880].forEach((f, i) => {
-            global.setTimeout(() => this.tone(f, 0.12, 'triangle', 0.22), i * 55);
-          });
+          [440, 554, 659, 880].forEach((f, i) => global.setTimeout(() => this.tone(f, 0.12, 'triangle', 0.22), i * 55));
           this.vibrate([15, 30, 20]);
+          break;
+        case 'skillShot':
+          [523, 784, 1046, 1318].forEach((f, i) => global.setTimeout(() => this.tone(f, 0.14, 'triangle', 0.25), i * 50));
+          this.vibrate([20, 20, 30]);
+          break;
+        case 'combo':
+          this.tone(660, 0.1, 'triangle', 0.2, 990);
+          break;
+        case 'ballSaved':
+          [330, 494, 659].forEach((f, i) => global.setTimeout(() => this.tone(f, 0.14, 'sine', 0.24), i * 60));
+          this.vibrate([20, 25, 20]);
+          break;
+        case 'bonusCount':
+          this.tone(520, 0.1, 'triangle', 0.18, 780);
           break;
         case 'collision':
           this.tone(160 + p * 180, 0.045, 'sine', 0.12 * p, 90);
@@ -215,12 +230,17 @@
           [587, 740, 880, 1175, 1480].forEach((f, i) => global.setTimeout(() => this.tone(f, 0.22, 'sawtooth', 0.26), i * 70));
           this.vibrate([40, 30, 40, 30, 60]);
           break;
+        case 'superJackpot':
+          [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => global.setTimeout(() => this.tone(f, 0.24, 'sawtooth', 0.3), i * 65));
+          this.vibrate([50, 30, 50, 30, 80]);
+          break;
         case 'multiball':
           [262, 330, 392, 523, 659, 784].forEach((f, i) => global.setTimeout(() => this.tone(f, 0.16, 'sawtooth', 0.25), i * 65));
           this.vibrate([40, 40, 60]);
           break;
         case 'extraBall':
           [440, 554, 659, 880, 1108].forEach((f, i) => global.setTimeout(() => this.tone(f, 0.19, 'triangle', 0.28), i * 70));
+          this.vibrate([30, 30, 50]);
           break;
         case 'nudge':
           this.noise(0.08, 0.22, 320);
