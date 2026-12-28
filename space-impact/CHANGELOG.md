@@ -2,6 +2,17 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.2.0] - 2026-12-28 — Multiverse Collection Stable
+
+### Added
+- **Dokumentasi Rilis Final v1.2.0**: `docs/RELEASE_NOTES_v1.2.0.md`, `docs/FINAL_RELEASE_REPORT_v1.2.0.md`, `docs/UAT_CHECKLIST_v1.2.0.md`, dan `docs/BROWSER_COMPATIBILITY.md` (termasuk Rollback Plan `v1.2.0 → v1.1.3` dan tiga Release Gate terpisah).
+- **Final Regression Suite (`tests/v120-multiverse-stable.test.mjs`)**: verifikasi penuh 23 level, 23 boss, 16 unit, 5 profil combat karakter, 15 ikon SVG, 103 aset PNG Modern, serta migrasi save v1.0.1/v1.1.0/v1.1.3.
+
+### Changed
+- Halaman **Tentang Game** diperbarui untuk `v1.2.0 Multiverse Collection Stable` (16 Playable Units, 23 Boss, 40 Pencapaian).
+- Versi disinkronkan ke `1.2.0` pada `version.json`, `src/config/game.config.js`, `sw.js` (`space-impact-cache-v1.2.0`), `index.html`, `README.md`, dan `ROADMAP.md`.
+- `STORAGE_SCHEMA_VERSION` tetap `4` dan `BALANCE_VERSION` tetap `1.1.3` (tidak diubah karena tidak ada perubahan schema maupun balancing).
+
 ## [1.1.3] - 2026-12-28
 
 ### Added
