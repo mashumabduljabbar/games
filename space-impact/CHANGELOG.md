@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.2.1-p1] - 2026-12-28 — Boss Rush Pause & Mid-Battle Unit Switching
+
+### Fixed
+- **Menu Jeda Interaktif (`data-panel="pause"`) & Tukar Pesawat/Karakter (`data-panel="bossrush-swap"`)**: menekan tombol Jeda (`#btn-pause` / `P` / `Esc`) kini membuka menu Jeda interaktif dengan 5 opsi (*Lanjutkan Permainan*, *Tukar Pesawat/Karakter* khusus Modern Boss Rush, *Pengaturan*, *Bantuan*, *Akhiri Permainan*).
+- **Mid-Battle Unit Swap (`src/systems/BossRushSystem.js`)**: pembatasan *safe swap window* dihapus; pemain dapat menukar ke unit yang sudah terbuka di sesi Boss Rush kapan saja saat Jeda (termasuk saat boss aktif) dengan mempertahankan posisi pemain, HP berbasis persentase, nyawa, bom, cooldown, buff, serta HP/fase boss.
+
 ## [1.2.1] - 2026-12-28 — Bug Fix & Boss Rush Enhancement
 
 ### Fixed

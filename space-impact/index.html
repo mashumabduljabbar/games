@@ -501,6 +501,29 @@
         </div>
       </section>
 
+      <!-- Pause Menu Panel -->
+      <section class="menu-panel" data-panel="pause">
+        <h3>⏸ PERMAINAN DIJEDA</h3>
+        <p id="pause-info" class="muted-text"></p>
+        <nav class="menu-nav" aria-label="Menu Jeda">
+          <button type="button" class="btn btn-primary btn-lg" id="btn-pause-resume">▶ Lanjutkan Permainan</button>
+          <button type="button" class="btn btn-lg" id="btn-pause-swap" style="display:none;">🚀 Tukar Pesawat / Karakter</button>
+          <button type="button" class="btn" id="btn-pause-settings" data-open-panel="settings">⚙️ Pengaturan</button>
+          <button type="button" class="btn" id="btn-pause-help" data-open-panel="howto">❓ Bantuan</button>
+          <button type="button" class="btn" id="btn-pause-quit">🚪 Akhiri Permainan</button>
+        </nav>
+      </section>
+
+      <!-- Boss Rush Swap Unit Panel -->
+      <section class="menu-panel" data-panel="bossrush-swap">
+        <h3>🚀 Tukar Pesawat / Karakter (Boss Rush)</h3>
+        <p id="br-swap-summary" class="muted-text"></p>
+        <div id="br-swap-grid" class="gmap-grid"></div>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-primary" id="btn-br-swap-back">◀ Kembali ke Menu Jeda</button>
+        </div>
+      </section>
+
       <!-- Result Panel (Game Over / Victory) -->
       <section class="menu-panel" data-panel="result">
         <h3 id="result-title">PERMAINAN BERAKHIR</h3>

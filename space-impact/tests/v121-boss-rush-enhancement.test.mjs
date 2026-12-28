@@ -91,29 +91,35 @@ test('v1.2.1: Boss Rush unlock is independent of Campaign, unlocks Boss 1-14 pro
   assert.equal(br.isUnitUnlocked('god-emperor-doom'), false);
 });
 
-test('v1.2.1: Boss Rush unit swap enforces safe window, locked guard, HP % conversion, and preserves cooldown & bombs', () => {
+test('v1.2.1: Boss Rush unit swap works mid-battle during Pause, enforces locked guard, converts HP %, preserves pos/cooldown/bombs', () => {
   const br = new BossRushSystem();
   const player = new Player(GAME_CONFIG.player, GAME_CONFIG.projectile);
   const combat = new CharacterCombatSystem();
   br.startSession('modern');
 
-  // Cannot swap during active combat (outside safe window)
-  assert.equal(br.swapUnit('starfighter_default', { player, characterCombat: combat }).ok, false);
-
-  // Unlock Boss 11 (Titan Gunship, 150 max HP) and open safe swap window
+  // Unlock Boss 11 (Titan Gunship, 150 max HP) then close transition window (simulate active Boss 12 fight)
   br.onBossDefeated(11);
-  // Locked unit rejected
+  br.closeSwapWindow();
+  assert.equal(br.inSafeSwapWindow, false);
+
+  // Locked unit rejected even during pause
   assert.equal(br.swapUnit('thor', { player, characterCombat: combat }).ok, false);
 
-  // Set player to 40/100 HP (40%), 2 bombs, 7s remaining skill cooldown
+  // Set player to pos (220, 310), 40/100 HP (40%), 2 bombs, 7.5s remaining skill cooldown
+  player.x = 220;
+  player.y = 310;
   player.maxHp = 100;
   player.hp = 40;
   player.bombs = 2;
   combat.configure('thor');
   combat.skillCooldownRemaining = 7.5;
 
+  // Mid-battle swap while paused succeeds for unlocked unit!
   const swapRes = br.swapUnit('titan_dreadnought', { player, characterCombat: combat });
   assert.equal(swapRes.ok, true);
+  // Position preserved
+  assert.equal(player.x, 220);
+  assert.equal(player.y, 310);
   // 40% of 150 maxHp = 60 HP
   assert.equal(player.maxHp, 150);
   assert.equal(player.hp, 60);
@@ -127,12 +133,6 @@ test('v1.2.1: Boss Rush unit swap enforces safe window, locked guard, HP % conve
   assert.equal(meta.finalUnitId, 'titan_dreadnought');
   assert.deepEqual(meta.unitsUsed, ['starfighter_default', 'titan_dreadnought']);
   assert.equal(meta.swapCount, 1);
-
-  // Countdown advances with active dt and closes safe window after 5s
-  assert.equal(br.update(2.5), false);
-  assert.equal(br.inSafeSwapWindow, true);
-  assert.equal(br.update(2.5), true);
-  assert.equal(br.inSafeSwapWindow, false);
 });
 
 test('v1.2.1: GameEngine starts Modern Boss Rush with default ship and saves bossRushMeta in Score History', () => {

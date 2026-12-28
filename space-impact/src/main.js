@@ -389,12 +389,62 @@ function syncControls(state) {
   }
 }
 
+function openPauseOverlay() {
+  const isModernBossRush = Boolean(engine.bossRush && engine.bossRush.active);
+  const currentUnitName =
+    engine.session.visualMode === 'classic'
+      ? 'Classic Fighter'
+      : engine.player.shipConfig?.name || 'Starfighter Mk.I';
+  const bossNum = Math.min(15, (engine.state.bossesDefeated || 0) + 1);
+  const units = isModernBossRush ? engine.bossRush.getAllUnitsWithSessionStatus() : [];
+  const unlockedCount = units.filter((u) => u.unlocked).length;
+
+  menu.showPauseMenu({
+    isModernBossRush,
+    currentUnitName,
+    bossProgress: `Boss ${bossNum}/15`,
+    unlockedCount,
+    totalCount: units.length || 16,
+    onResume: () => {
+      if (engine.state.is(GAME_STATES.PAUSED)) {
+        engine.togglePause();
+      }
+    },
+    onOpenSwap: () => {
+      const latestUnits = engine.bossRush.getAllUnitsWithSessionStatus();
+      menu.showBossRushSwap({
+        units: latestUnits,
+        currentUnitName: engine.player.shipConfig?.name || 'Starfighter Mk.I',
+        onSelectUnit: (unitId) => {
+          const res = engine.swapBossRushUnit(unitId);
+          if (res.ok) {
+            audioSystem.playPowerUp();
+            openPauseOverlay();
+          }
+        },
+        onBack: () => openPauseOverlay(),
+      });
+    },
+    onQuit: () => {
+      engine.stopLoop();
+      engine.state.setState(GAME_STATES.IDLE);
+      audioSystem.stopMusic();
+      menu.show('home');
+    },
+  });
+}
+
 engine.eventBus.on('state:change', ({ current }) => {
   syncControls(current);
-  if (current === GAME_STATES.PAUSED || current === GAME_STATES.IDLE) {
+  if (current === GAME_STATES.PAUSED) {
+    audioSystem.stopMusic();
+    hapticSystem.stop();
+    openPauseOverlay();
+  } else if (current === GAME_STATES.IDLE) {
     audioSystem.stopMusic();
     hapticSystem.stop();
   } else if (current === GAME_STATES.PLAYING) {
+    menu.hide();
     const theme = engine.entities.boss
       ? engine.session.visualMode === 'modern'
         ? 'modern_boss'

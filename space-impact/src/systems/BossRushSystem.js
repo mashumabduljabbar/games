@@ -100,12 +100,6 @@ export class BossRushSystem {
     if (!this.active) {
       return { ok: false, message: 'Fitur tukar unit hanya untuk Modern Boss Rush.' };
     }
-    if (!this.inSafeSwapWindow) {
-      return {
-        ok: false,
-        message: 'Pergantian unit hanya tersedia pada periode aman setelah boss dikalahkan.',
-      };
-    }
     if (!this.unlockedInSession.has(newUnitId)) {
       return { ok: false, message: 'Unit ini masih terkunci pada sesi Boss Rush ini.' };
     }
@@ -116,20 +110,26 @@ export class BossRushSystem {
     const newUnit = getUnitConfig(newUnitId);
 
     if (player) {
-      // Preserve HP percentage, lives, bombs, weapon, and active buffs (anti-exploit)
+      // Preserve position, HP percentage, lives, bombs, weapon, i-frames, and active buffs (anti-exploit)
       const hpRatio = player.maxHp > 0 ? Math.max(0, Math.min(1, player.hp / player.maxHp)) : 1;
+      const savedX = player.x;
+      const savedY = player.y;
       const savedLives = player.lives;
       const savedBombs = player.bombs;
       const savedWeapon = player.weaponId;
+      const savedInvuln = player.invulnerableTimer;
       const savedShield = player.shieldTimer;
       const savedRapid = player.rapidFireTimer;
       const savedSpeed = player.speedBoostTimer;
 
       player.applyShipConfig(newUnit, 'modern');
+      player.x = savedX;
+      player.y = savedY;
       player.hp = Math.max(1, Math.min(player.maxHp, Math.round(player.maxHp * hpRatio)));
       player.lives = savedLives;
       player.bombs = savedBombs;
       player.weaponId = savedWeapon;
+      player.invulnerableTimer = savedInvuln;
       player.shieldTimer = savedShield;
       player.rapidFireTimer = savedRapid;
       player.speedBoostTimer = savedSpeed;

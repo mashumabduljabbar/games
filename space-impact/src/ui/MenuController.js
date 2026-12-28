@@ -165,6 +165,99 @@ export class MenuController {
     this.show('result');
   }
 
+  showPauseMenu({
+    isModernBossRush = false,
+    currentUnitName = 'Starfighter Mk.I',
+    bossProgress = '',
+    unlockedCount = 1,
+    totalCount = 16,
+    onResume,
+    onOpenSwap,
+    onQuit,
+  }) {
+    const infoEl = document.getElementById('pause-info');
+    const resumeBtn = document.getElementById('btn-pause-resume');
+    const swapBtn = document.getElementById('btn-pause-swap');
+    const quitBtn = document.getElementById('btn-pause-quit');
+
+    if (infoEl) {
+      infoEl.textContent = isModernBossRush
+        ? `Unit Aktif: ${currentUnitName} • ${bossProgress} • ${unlockedCount}/${totalCount} Unit Terbuka`
+        : `Unit Aktif: ${currentUnitName}`;
+    }
+    if (swapBtn) {
+      swapBtn.style.display = isModernBossRush ? '' : 'none';
+      swapBtn.onclick = () => {
+        if (onOpenSwap) onOpenSwap();
+      };
+    }
+    if (resumeBtn) {
+      resumeBtn.onclick = () => {
+        this.hide();
+        if (onResume) onResume();
+      };
+    }
+    if (quitBtn) {
+      quitBtn.onclick = () => {
+        const ok = globalThis.confirm
+          ? globalThis.confirm('Akhiri permainan saat ini dan kembali ke Menu Utama?')
+          : true;
+        if (!ok) return;
+        if (onQuit) onQuit();
+      };
+    }
+
+    this.show('pause');
+  }
+
+  showBossRushSwap({ units = [], currentUnitName = '', onSelectUnit, onBack }) {
+    const summaryEl = document.getElementById('br-swap-summary');
+    const grid = document.getElementById('br-swap-grid');
+    const backBtn = document.getElementById('btn-br-swap-back');
+    if (!grid) return;
+
+    const unlockedCount = units.filter((u) => u.unlocked).length;
+    if (summaryEl) {
+      summaryEl.textContent = `Unit Aktif: ${currentUnitName} • ${unlockedCount}/${units.length} Unit Terbuka pada sesi Boss Rush ini`;
+    }
+
+    grid.innerHTML = units
+      .map((unit) => {
+        const cls = !unit.unlocked
+          ? 'gmap-node is-locked'
+          : unit.selected
+            ? 'gmap-node is-completed'
+            : 'gmap-node';
+        const status = !unit.unlocked
+          ? `🔒 ${unit.bossRushUnlockLabel}`
+          : unit.selected
+            ? '✓ Sedang Digunakan'
+            : '▶ Pilih & Gunakan';
+        const tierBadge = `${unit.tierMeta?.icon || '◆'} ${unit.tier || 'Common'}`;
+        return `<button type="button" class="${cls}" data-br-unit="${unit.id}" ${!unit.unlocked ? 'disabled' : ''}>
+          <img src="${unit.spritePath}" alt="${escapeHtml(unit.name)}" style="width:72px;height:48px;object-fit:contain;margin:0 auto 4px;" loading="lazy">
+          <strong>${escapeHtml(unit.name)}</strong>
+          <small>${escapeHtml(tierBadge)} • ${escapeHtml(unit.specialization || unit.role)}</small>
+          <small>${escapeHtml(status)}</small>
+        </button>`;
+      })
+      .join('');
+
+    grid.querySelectorAll('[data-br-unit]:not(:disabled)').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (onSelectUnit) onSelectUnit(btn.dataset.brUnit);
+      });
+    });
+
+    if (backBtn) {
+      backBtn.onclick = () => {
+        if (onBack) onBack();
+      };
+    }
+
+    this.show('bossrush-swap');
+  }
+
   show(panelName = 'home') {
     if (this.overlay) {
       this.overlay.classList.remove('is-hidden');
