@@ -235,7 +235,7 @@ export class MenuController {
             : '▶ Pilih & Gunakan';
         const tierBadge = `${unit.tierMeta?.icon || '◆'} ${unit.tier || 'Common'}`;
         return `<button type="button" class="${cls}" data-br-unit="${unit.id}" ${!unit.unlocked ? 'disabled' : ''}>
-          <img src="${unit.spritePath}" alt="${escapeHtml(unit.name)}" style="width:72px;height:48px;object-fit:contain;margin:0 auto 4px;" loading="lazy">
+          <img src="${unit.spritePath}" alt="${escapeHtml(unit.name)}" style="width:112px;height:72px;object-fit:contain;margin:0 auto 4px;" loading="lazy">
           <strong>${escapeHtml(unit.name)}</strong>
           <small>${escapeHtml(tierBadge)} • ${escapeHtml(unit.specialization || unit.role)}</small>
           <small>${escapeHtml(status)}</small>
@@ -276,6 +276,11 @@ export class MenuController {
     this.panels.forEach((panel) => {
       panel.classList.toggle('is-active', panel.dataset.panel === panelName);
     });
+    const card = this.overlay?.querySelector('.menu-card');
+    if (card) {
+      const wide = panelName === 'hangar' || panelName === 'bossrush-swap' || panelName === 'galaxymap';
+      card.classList.toggle('is-wide', wide);
+    }
     if (panelName === 'highscores') this._renderHighScores();
     if (panelName === 'history') this._renderScoreHistory();
     if (panelName === 'stats') this._renderStats();
@@ -795,7 +800,7 @@ export class MenuController {
           ? `<small>Skill: ${escapeHtml(combatCfg.specialSkill.name)} (CD ${combatCfg.specialSkill.cooldown}d) • Ult: ${escapeHtml(combatCfg.ultimate.name)}</small>`
           : '';
         return `<button type="button" class="${cls}" data-ship-id="${unit.id}" ${!unit.unlocked ? 'disabled' : ''}>
-          <img src="${unit.spritePath}" alt="${escapeHtml(unit.name)}" style="width:72px;height:48px;object-fit:contain;margin:0 auto 4px;" loading="lazy">
+          <img src="${unit.spritePath}" alt="${escapeHtml(unit.name)}" style="width:112px;height:72px;object-fit:contain;margin:0 auto 4px;" loading="lazy">
           <strong>${escapeHtml(unit.name)}</strong>
           <small>${escapeHtml(tierBadge)} • ${escapeHtml(unit.specialization || unit.role)}</small>
           <small>${attrLine}</small>
