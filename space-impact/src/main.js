@@ -64,7 +64,12 @@ if (btnTestHaptic && hapticStatusEl) {
     hapticStatusEl.textContent = 'Getaran tidak didukung pada perangkat/browser ini.';
   } else {
     hapticStatusEl.textContent = 'Getaran didukung.';
-    btnTestHaptic.addEventListener('click', () => hapticSystem.test());
+    btnTestHaptic.addEventListener('click', () => {
+      const ok = hapticSystem.test();
+      hapticStatusEl.textContent = ok
+        ? 'Sinyal getaran terkirim! Jika tidak terasa, cek Pengaturan HP → Suara & Getaran (aktifkan Haptik/Sentuhan & matikan Hemat Baterai).'
+        : 'Browser menolak getaran (cek mode Senyap / Jangan Ganggu / Hemat Baterai).';
+    });
   }
 }
 
