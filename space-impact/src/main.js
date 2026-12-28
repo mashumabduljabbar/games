@@ -598,6 +598,54 @@ if (btnApplyUpdate) {
 }
 
 const btnExitApp = document.getElementById('btn-exit-app');
+const btnInstallPwa = document.getElementById('btn-install-pwa');
+
+let deferredInstallPrompt = null;
+const isStandalonePwa =
+  window.matchMedia?.('(display-mode: standalone)')?.matches ||
+  window.navigator?.standalone === true;
+const isIosSafari = /iphone|ipad|ipod/i.test(navigator.userAgent || '') && !isStandalonePwa;
+
+if (btnInstallPwa && isIosSafari) {
+  btnInstallPwa.style.display = '';
+}
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (btnInstallPwa && !isStandalonePwa) {
+    btnInstallPwa.style.display = '';
+  }
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  if (btnInstallPwa) btnInstallPwa.style.display = 'none';
+  menu.setOfflineStatus('Aplikasi terpasang sebagai PWA');
+});
+
+if (btnInstallPwa) {
+  btnInstallPwa.addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (choice?.outcome === 'accepted') {
+        btnInstallPwa.style.display = 'none';
+      }
+      return;
+    }
+    if (isIosSafari) {
+      globalThis.alert(
+        'Untuk menginstal di iOS Safari:\n1. Ketuk ikon Bagikan (Share) di bawah layar.\n2. Pilih "Tambah ke Layar Utama" (Add to Home Screen).'
+      );
+    } else {
+      globalThis.alert(
+        'Gunakan ikon instalasi pada address bar browser Anda, atau menu browser → Instal Aplikasi.'
+      );
+    }
+  });
+}
 if (btnExitApp) {
   btnExitApp.addEventListener('click', () => {
     if (engine.state.is(GAME_STATES.PLAYING)) {
