@@ -66,7 +66,16 @@ Dokumen ini adalah panduan wajib bagi setiap AI Agent yang mengerjakan proyek **
 - Jangan mengklaim pengujian berhasil jika tidak benar-benar dijalankan.
 - Pastikan tidak ada double game loop, memory leak, atau stuck input.
 
-## 11. Larangan Keras
+## 11. Arsip Prompt Historis (`prompts/`)
+
+- Folder `prompts/` berisi **20 prompt pengembangan historis** (`v0.1.0_prompt.md` – `v1.2.0_prompt.md`) dan 4 dokumen pendukung (`README.md`, `MASTER_ROADMAP.md`, `FUTURE_ROADMAP.md`, `MAINTENANCE_GUIDE.md`).
+- Folder `prompts/` merupakan **arsip permanen** riwayat pengembangan — **jangan menjalankan ulang** prompt versi yang telah selesai.
+- **Kondisi aktual source code** selalu menjadi sumber kebenaran utama status implementasi; bagian bertanda `[REKONSTRUKSI]` bukan keputusan asli yang terverifikasi.
+- Untuk pengembangan versi berikutnya, baca `prompts/MASTER_ROADMAP.md`, `prompts/FUTURE_ROADMAP.md`, dan `prompts/MAINTENANCE_GUIDE.md`.
+- Setiap versi baru wajib menambahkan file `prompts/v{version}_prompt.md`.
+- `prompts/FUTURE_ROADMAP.md` adalah **usulan opsional**, bukan persetujuan untuk langsung mengimplementasikannya.
+
+## 12. Larangan Keras
 
 - **Dilarang mengubah atau menghapus file di luar folder `space-impact/`** (jangan menyentuh CosmicFlipper, ular-tangga, atau proyek lain di `/home/kanga/PUSDATIN`).
 - **Dilarang melakukan rewrite dari nol** pada versi berikutnya; bangun di atas modul yang sudah ada.

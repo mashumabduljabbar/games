@@ -24,3 +24,10 @@ Target rilis stabil: `v1.0.0`
 | `v1.1.2` | Character Combat Enhancement | 5 Special Skill (Q / tombol Skill), 5 Ultimate (resource Mega Bomb), 15 SVG ability icons, cooldown gameplay-time, haptic & HUD | Selesai |
 | `v1.1.3` | Progression & Balancing | Sistem 5 atribut (HP/Speed/ATK/Fire Rate/Defense), 6 Tier, Specialization, Bandingkan Unit di Hangar, Attribute Caps, `balanceVersion` | Selesai |
 | `v1.2.0` | Multiverse Collection Stable | Finalisasi Multiverse Collection (16 unit, 5 Special Skill, 5 Ultimate, 6 Tier, Unit Comparison, Score History, PWA offline, dokumentasi & rollback plan) | Selesai |
+
+---
+
+## Arsip Prompt Historis & Usulan Masa Depan
+- **Arsip Prompt (`v0.1.0`–`v1.2.0`):** [`prompts/MASTER_ROADMAP.md`](prompts/MASTER_ROADMAP.md) & [`prompts/README.md`](prompts/README.md) (20 prompt historis + 4 dokumen pendukung).
+- **Usulan Roadmap Lanjutan (Belum Disetujui):** [`prompts/FUTURE_ROADMAP.md`](prompts/FUTURE_ROADMAP.md).
+- **Panduan Pemeliharaan:** [`prompts/MAINTENANCE_GUIDE.md`](prompts/MAINTENANCE_GUIDE.md).

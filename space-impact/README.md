@@ -3,7 +3,8 @@
 **Subtitle:** The Multiverse War  
 **Tagline:** Two Eras. One Galaxy.  
 **Versi Aktif:** `v1.2.0` (Multiverse Collection Stable)  
-**Target Rilis Stabil:** `v1.2.0` (Tercapai)
+**Target Rilis Stabil:** `v1.2.0` (Tercapai)  
+**Arsip Prompt Historis:** Lihat folder [`prompts/`](prompts/README.md) (`MASTER_ROADMAP.md`, `FUTURE_ROADMAP.md`, `MAINTENANCE_GUIDE.md`, dan 20 prompt versi `v0.1.0`–`v1.2.0`).
 
 Game 2D horizontal side-scrolling space shooter berbasis HTML5 Canvas, Vanilla JavaScript (ES Modules), dan CSS3. Terinspirasi dari *Space Impact* (Nokia 3310) dengan dua mode visual utama yang direncanakan: **Classic Mode** (nostalgia LCD monokrom) dan **Modern Mode** (arcade kosmik penuh warna).
 
