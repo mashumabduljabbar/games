@@ -1,5 +1,18 @@
 export const MODERN_ASSETS_MANIFEST = Object.freeze({
   starfighter: './assets/modern/ships/starfighter.png',
+  ships: {
+    starfighter_default: './assets/modern/ships/starfighter.png',
+    milano_vanguard: './assets/modern/ships/milano_vanguard.png',
+    sakaar_gladiator: './assets/modern/ships/sakaar_gladiator.png',
+    nova_corps_starblaster: './assets/modern/ships/nova_corps_starblaster.png',
+    asgard_valkyrie: './assets/modern/ships/asgard_valkyrie.png',
+    muspel_phoenix: './assets/modern/ships/muspel_phoenix.png',
+    celestial_ark: './assets/modern/ships/celestial_ark.png',
+    knowhere_mining_pod: './assets/modern/ships/knowhere_mining_pod.png',
+    titan_dreadnought: './assets/modern/ships/titan_dreadnought.png',
+    tva_chronocraft: './assets/modern/ships/tva_chronocraft.png',
+    multiverse_aegis: './assets/modern/ships/multiverse_aegis.png',
+  },
   bosses: {
     jotunheim_boss: {
       sprite: './assets/modern/bosses/laufey/sprite.png',
@@ -186,15 +199,21 @@ export const MODERN_ASSETS_MANIFEST = Object.freeze({
 });
 
 export function getAllModernAssetPaths() {
-  const paths = [MODERN_ASSETS_MANIFEST.starfighter];
+  const paths = new Set([MODERN_ASSETS_MANIFEST.starfighter]);
+  for (const shipPath of Object.values(MODERN_ASSETS_MANIFEST.ships || {})) {
+    paths.add(shipPath);
+  }
   for (const boss of Object.values(MODERN_ASSETS_MANIFEST.bosses)) {
-    paths.push(boss.sprite, boss.portrait);
+    paths.add(boss.sprite);
+    paths.add(boss.portrait);
   }
   for (const icon of Object.values(MODERN_ASSETS_MANIFEST.powerups)) {
-    paths.push(icon);
+    paths.add(icon);
   }
   for (const group of Object.values(MODERN_ASSETS_MANIFEST.enemies)) {
-    paths.push(group.scout, group.striker, group.heavy);
+    paths.add(group.scout);
+    paths.add(group.striker);
+    paths.add(group.heavy);
   }
-  return paths;
+  return Array.from(paths);
 }

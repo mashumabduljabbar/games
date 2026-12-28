@@ -3,6 +3,7 @@ import { GAME_CONFIG } from '../config/game.config.js';
 import { POWERUPS_CONFIG } from '../config/weapons.config.js';
 import { CLASSIC_LEVELS } from '../levels/classic/classic.levels.js';
 import { MODERN_LEVELS } from '../levels/modern/modern.levels.js';
+import { getShipConfig } from '../config/ships.config.js';
 
 const MODE_LABELS = { classic: 'Klasik', modern: 'Modern' };
 const TYPE_LABELS = {
@@ -21,8 +22,9 @@ function escapeHtml(str) {
 }
 
 export class MenuController {
-  constructor({ storage, achievementSystem = null, onStartGame, onSettingsChanged }) {
+  constructor({ storage, hangarSystem = null, achievementSystem = null, onStartGame, onSettingsChanged }) {
     this.storage = storage;
+    this.hangarSystem = hangarSystem;
     this.achievementSystem = achievementSystem;
     this.onStartGame = onStartGame;
     this.onSettingsChanged = onSettingsChanged;
@@ -185,6 +187,7 @@ export class MenuController {
     if (panelName === 'settings') this._syncSettingsInputs();
     if (panelName === 'howto') this._renderPowerUpGuide();
     if (panelName === 'galaxymap') this._renderGalaxyMap();
+    if (panelName === 'hangar') this._renderHangar();
     if (panelName === 'achievements') this._renderAchievements();
     if (panelName === 'profile') this._renderProfileHallOfFame();
     if (panelName === 'encyclopedia') this._renderEncyclopedia();
@@ -609,6 +612,51 @@ export class MenuController {
     setTxt('stat-best-combo', `x${stats.bestCombo}`);
   }
 
+  _renderHangar() {
+    const grid = document.getElementById('hangar-grid');
+    const summaryEl = document.getElementById('hangar-summary');
+    if (!grid || !this.hangarSystem) return;
+
+    this.hangarSystem.syncRetroactiveUnlocks();
+    const summary = this.hangarSystem.getSummary();
+    if (summaryEl) {
+      summaryEl.textContent = `${summary.unlocked}/${summary.total} Pesawat Terbuka • Aktif: ${summary.selected.name}`;
+    }
+
+    const stars = (n) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
+    const ships = this.hangarSystem.getAllShipsWithStatus();
+    grid.innerHTML = ships
+      .map((ship) => {
+        const cls = !ship.unlocked
+          ? 'gmap-node is-locked'
+          : ship.selected
+            ? 'gmap-node is-completed'
+            : 'gmap-node';
+        const status = !ship.unlocked
+          ? `🔒 ${ship.unlockLabel}`
+          : ship.selected
+            ? '✓ Pesawat Terpilih'
+            : '▶ Pilih Pesawat';
+        return `<button type="button" class="${cls}" data-ship-id="${ship.id}" ${!ship.unlocked ? 'disabled' : ''}>
+          <img src="${ship.spritePath}" alt="${escapeHtml(ship.name)}" style="width:72px;height:44px;object-fit:contain;margin:0 auto 4px;" loading="lazy">
+          <strong>${escapeHtml(ship.name)}</strong>
+          <small>${escapeHtml(ship.role)}</small>
+          <small>SPD ${stars(ship.ratings.speed)} | ARM ${stars(ship.ratings.armor)} | PWR ${stars(ship.ratings.firepower)}</small>
+          <small>${escapeHtml(status)}</small>
+        </button>`;
+      })
+      .join('');
+
+    grid.querySelectorAll('[data-ship-id]:not(:disabled)').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = this.hangarSystem.selectShip(btn.dataset.shipId);
+        if (res.ok) {
+          this._renderHangar();
+        }
+      });
+    });
+  }
+
   _bindHistoryControls() {
     const ids = ['hist-search', 'hist-mode', 'hist-diff', 'hist-date', 'hist-sort'];
     ids.forEach((id) => {
@@ -694,7 +742,10 @@ export class MenuController {
           item.difficulty === 'easy' ? 'Mudah' : item.difficulty === 'hard' ? 'Sulit' : 'Normal';
         const stage =
           item.gameType === 'survival' ? `Glb ${item.wave || item.reached}` : `Lv ${item.level || item.reached}`;
-        const unit = UNIT_LABELS[item.selectedUnitId] || escapeHtml(item.selectedUnitId || 'Default');
+        const unit =
+          item.selectedUnitId === 'classic_nokia_ship'
+            ? 'Classic Fighter'
+            : escapeHtml(getShipConfig(item.selectedUnitId).name);
         const status = item.completed ? '✓ Selesai' : '✗ Gagal';
         const ts = String(item.timestamp || item.date || '').replace('T', ' ').slice(0, 16);
         return `<div class="score-row">

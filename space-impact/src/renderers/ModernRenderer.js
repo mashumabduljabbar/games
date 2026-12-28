@@ -363,7 +363,10 @@ export class ModernRenderer extends BaseRenderer {
     ctx.closePath();
     ctx.fill();
 
-    const starfighterImg = this.assetManager?.get(MODERN_ASSETS_MANIFEST.starfighter);
+    const shipSpritePath = player.shipConfig?.spritePath || MODERN_ASSETS_MANIFEST.starfighter;
+    const starfighterImg =
+      this.assetManager?.get(shipSpritePath) ||
+      this.assetManager?.get(MODERN_ASSETS_MANIFEST.starfighter);
     if (starfighterImg) {
       // Draw Nano Banana retro-futuristic starfighter sprite aligned to player hitbox
       const drawW = width + 24;

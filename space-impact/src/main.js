@@ -4,6 +4,7 @@ import { GameEngine } from './core/GameEngine.js';
 import { GAME_STATES } from './core/GameState.js';
 import { InputSystem } from './systems/InputSystem.js';
 import { StorageSystem } from './systems/StorageSystem.js';
+import { HangarSystem } from './systems/HangarSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
 import { HapticSystem } from './systems/HapticSystem.js';
 import { AssetManager } from './systems/AssetManager.js';
@@ -36,6 +37,7 @@ if (versionBadge) versionBadge.textContent = `v${GAME_CONFIG.version}`;
 if (menuVersion) menuVersion.textContent = `Versi v${GAME_CONFIG.version}`;
 
 const storage = new StorageSystem();
+const hangarSystem = new HangarSystem(storage);
 const initialSettings = storage.getSettings();
 let engine = null;
 let waitingWorker = null;
@@ -135,6 +137,7 @@ const achievementSystem = new AchievementSystem({ storage });
 
 const menu = new MenuController({
   storage,
+  hangarSystem,
   achievementSystem,
   onStartGame: (sessionOptions) => {
     audioSystem.unlock();
@@ -144,7 +147,11 @@ const menu = new MenuController({
       sessionOptions.difficulty
     );
     engine.setRenderer(getRendererForMode(sessionOptions.visualMode));
-    engine.startGame({ ...sessionOptions, bestScore });
+    engine.startGame({
+      ...sessionOptions,
+      bestScore,
+      selectedUnitId: hangarSystem.getSelectedShipId(),
+    });
     const musicTheme =
       sessionOptions.visualMode === 'modern'
         ? engine.levelSystem.currentLevel?.audioTheme || 'jotunheim'
@@ -290,6 +297,7 @@ engine.eventBus.on('level:completed', ({ mode, levelNumber }) => {
   audioSystem.playLevelClear();
   const totalLevels = mode === 'modern' ? 15 : 8;
   storage.completeCampaignLevel(mode, engine.session.difficulty, levelNumber, totalLevels);
+  hangarSystem.syncRetroactiveUnlocks();
   menu.refreshAll();
 });
 

@@ -29,6 +29,7 @@ export function createDefaultSaveData() {
     schemaVersion: STORAGE_SCHEMA_VERSION,
     settings: {
       playerName: 'Pilot',
+      selectedUnitId: 'starfighter_default',
       visualMode: 'classic', // 'classic' | 'modern'
       lcdTheme: 'green', // 'green' | 'bw' | 'blue'
       lcdGrid: true,
@@ -52,6 +53,9 @@ export function createDefaultSaveData() {
     },
     highScores: {},
     scoreHistory: [],
+    hangar: {
+      unlockedUnits: ['starfighter_default'],
+    },
     campaign: {
       classic: {
         unlockedLevel: 1,

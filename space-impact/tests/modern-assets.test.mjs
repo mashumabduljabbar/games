@@ -12,9 +12,9 @@ import { GameEngine } from '../src/core/GameEngine.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
-test('All 88 Modern PNG assets (Starfighter, 15 bosses x2, 12 power-ups, 45 themed enemies) exist locally and have valid PNG signatures', () => {
+test('All 98 Modern PNG assets (11 ships, 15 bosses x2, 12 power-ups, 45 themed enemies) exist locally and have valid PNG signatures', () => {
   const paths = getAllModernAssetPaths();
-  assert.equal(paths.length, 88);
+  assert.equal(paths.length, 98);
 
   for (const relPath of paths) {
     const absPath = path.join(ROOT, relPath.replace(/^\.\//, ''));

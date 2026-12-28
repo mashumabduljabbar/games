@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from '../config/game.config.js';
 import { ENEMIES_CONFIG } from '../config/enemies.config.js';
 import { BOSSES_CONFIG } from '../config/bosses.config.js';
+import { getShipConfig } from '../config/ships.config.js';
 import { getDifficultyConfig } from '../config/difficulty.config.js';
 import { EventBus } from './EventBus.js';
 import { GameState, GAME_STATES } from './GameState.js';
@@ -172,14 +173,18 @@ export class GameEngine {
     difficulty = 'normal',
     levelNumber = 1,
     bestScore = 0,
+    selectedUnitId = 'starfighter_default',
   } = {}) {
     this._hasSession = true;
-    this.session = { visualMode, gameType, difficulty, levelNumber };
+    this.session = { visualMode, gameType, difficulty, levelNumber, selectedUnitId };
     this.bestScoreForSession = bestScore;
     this.difficultyConfig = getDifficultyConfig(difficulty);
     this.player.startingLives = this.difficultyConfig.startingLives;
+    const shipCfg = getShipConfig(selectedUnitId);
+    this.player.applyShipConfig(shipCfg);
     this.combatSystem.dropChance = this.difficultyConfig.powerUpDropChance;
-    this.scoreSystem.baseMultiplier = this.difficultyConfig.scoreMultiplier;
+    this.scoreSystem.baseMultiplier =
+      this.difficultyConfig.scoreMultiplier + (shipCfg.stats?.scoreMultiplierBonus ?? 0);
   }
 
   startGame(options = null) {
@@ -247,7 +252,8 @@ export class GameEngine {
       bestCombo: this.scoreSystem.maxComboReached,
       livesRemaining: this.player.lives,
       selectedUnitId:
-        this.session.visualMode === 'modern' ? 'starfighter_default' : 'classic_nokia_ship',
+        this.session.selectedUnitId ||
+        (this.session.visualMode === 'modern' ? 'starfighter_default' : 'classic_nokia_ship'),
     };
   }
 

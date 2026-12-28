@@ -2,6 +2,19 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.1.0] - 2026-12-28
+
+### Added
+- **Hangar Multiverse (`src/config/ships.config.js` & `src/systems/HangarSystem.js`)**: total **11 pesawat playable** (1 Starfighter Mk.I default + 10 pesawat tambahan dengan statistik, role, dan sprite unik).
+- **10 Aset Sprite Pesawat Baru (`assets/modern/ships/*.png`)**: 10 sprite PNG transparan berformat modular (prosedural Pillow karena kuota Nano Banana sedang `HTTP 429 RESOURCE_EXHAUSTED`, siap diganti 1-to-1).
+- **Campaign Unlock & Retroactive Unlock**: pesawat otomatis terbuka sesuai progres Modern Campaign (Lv 01–15), termasuk membuka pesawat secara retroaktif bagi pemain yang sudah menyelesaikan level di versi sebelumnya.
+- **Integrasi Gameplay & Score History**: pesawat terpilih diterapkan langsung ke `Player` (HP, kecepatan, laju tembakan, damage, bom awal, bonus skor), dirender oleh `ModernRenderer`, dan tercatat namanya di Riwayat Permainan.
+- **Test Suite `tests/v110-hangar.test.mjs`**.
+
+### Changed
+- `AssetManager` / `getAllModernAssetPaths()` kini memuat seluruh 98 aset PNG Modern lokal (11 pesawat, 30 boss, 12 power-up, 45 musuh).
+- Versi disinkronkan ke `1.1.0` pada `version.json`, `src/config/game.config.js`, `sw.js` (`space-impact-cache-v1.1.0`), dan `index.html`.
+
 ## [1.0.1] - 2026-12-28
 
 ### Added

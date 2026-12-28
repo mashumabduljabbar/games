@@ -99,6 +99,7 @@
           <button type="button" class="btn btn-primary btn-lg" data-open-panel="setup">Mulai Permainan</button>
           <button type="button" class="btn btn-lg" id="menu-btn-continue">Lanjutkan Permainan</button>
           <button type="button" class="btn" data-open-panel="galaxymap">Peta Galaksi</button>
+          <button type="button" class="btn" data-open-panel="hangar">🚀 Hangar Multiverse</button>
           <button type="button" class="btn" data-open-panel="profile">Profil &amp; Hall of Fame</button>
           <button type="button" class="btn" data-open-panel="highscores">Skor Tertinggi</button>
           <button type="button" class="btn" data-open-panel="history">Riwayat Permainan</button>
@@ -112,7 +113,7 @@
         </nav>
 
         <div class="menu-footer">
-          <span id="menu-version">Versi v1.0.1 • Stable</span>
+          <span id="menu-version">Versi v1.1.0 • Stable</span>
           <span id="offline-status">Memeriksa dukungan offline...</span>
         </div>
       </section>
@@ -154,6 +155,16 @@
         <div class="panel-actions">
           <button type="button" class="btn" data-open-panel="home">Kembali</button>
           <button type="button" class="btn btn-primary" id="btn-launch-game">Mainkan</button>
+        </div>
+      </section>
+
+      <!-- Hangar Multiverse Panel -->
+      <section class="menu-panel" data-panel="hangar">
+        <h3>🚀 Hangar Multiverse</h3>
+        <p id="hangar-summary" class="muted-text"></p>
+        <div id="hangar-grid" class="gmap-grid"></div>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-primary" data-open-panel="home">Kembali</button>
         </div>
       </section>
 
@@ -493,7 +504,7 @@
 
       <!-- About Panel -->
       <section class="menu-panel" data-panel="about">
-        <h3>Tentang Game — v1.0.1 Stable</h3>
+        <h3>Tentang Game — v1.1.0 Stable</h3>
         <p class="muted-text">
           <strong>Space Impact: Reborn — The Multiverse War</strong> (<em>Two Eras. One Galaxy.</em>) adalah game 2D horizontal side-scrolling space shooter berbasis HTML5 Canvas, Vanilla JS, dan PWA dengan 8 Level Klasik dan 15 Level Modern (23 Boss, 40 Pencapaian).
         </p>

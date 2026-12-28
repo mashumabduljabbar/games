@@ -17,7 +17,27 @@ export class Player {
     this.invulnerabilityDuration = config.invulnerabilityDuration ?? 1.5;
     this.startingBombs = config.startingBombs ?? 1;
     this.maxBombs = config.maxBombs ?? 3;
+    this.damageMultiplier = 1.0;
+    this.fireRateMultiplier = 1.0;
+    this.shipId = 'starfighter_default';
+    this.shipConfig = null;
     this.reset();
+  }
+
+  applyShipConfig(shipConfig) {
+    if (!shipConfig) return;
+    this.shipId = shipConfig.id || 'starfighter_default';
+    this.shipConfig = shipConfig;
+    const st = shipConfig.stats || {};
+    this.baseSpeed = Math.round((this.config.speed || 260) * (st.speedMultiplier ?? 1.0));
+    this.speed = this.baseSpeed;
+    this.maxHp = (this.config.maxHp ?? 100) + (st.maxHpBonus ?? 0);
+    this.fireRateMultiplier = st.fireRateMultiplier ?? 1.0;
+    this.damageMultiplier = st.damageMultiplier ?? 1.0;
+    this.startingBombs = Math.min(
+      this.maxBombs,
+      (this.config.startingBombs ?? 1) + (st.startingBombsBonus ?? 0)
+    );
   }
 
   reset() {
