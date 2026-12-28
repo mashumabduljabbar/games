@@ -35,6 +35,7 @@ export class MenuController {
     this.offlineStatusEl = document.getElementById('offline-status');
 
     this._historyPage = 1;
+    this._hangarTab = 'ships';
     this._bindNavigation();
     this._bindSetupForm();
     this._bindHighScoreFilters();
@@ -379,15 +380,25 @@ export class MenuController {
     const unlocked = prog.unlockedLevel || 1;
     const completed = new Set(prog.completedLevels || []);
 
+    const CHAR_REWARDS = {
+      6: '⚡ Hadiah: Thor',
+      8: '⚡ Hadiah: Iron Man Mk 85',
+      9: '⚡ Hadiah: Captain Marvel',
+      14: '⚡ Hadiah: Kang',
+      15: '👑 Hadiah Ultimate: God Emperor Doom (Campaign Complete)',
+    };
+
     grid.innerHTML = MODERN_LEVELS.map((lv) => {
       const isLocked = lv.number > unlocked;
       const isDone = completed.has(lv.number);
       const cls = isLocked ? 'gmap-node is-locked' : isDone ? 'gmap-node is-completed' : 'gmap-node';
       const status = isLocked ? '🔒 Terkunci' : isDone ? '✓ Selesai' : '▶ Mainkan';
+      const reward = CHAR_REWARDS[lv.number] ? `<small>${CHAR_REWARDS[lv.number]}</small>` : '';
       return `<button type="button" class="${cls}" data-gmap-level="${lv.number}" ${isLocked ? 'disabled' : ''}>
         <small>${lv.chapter} • Lv ${String(lv.number).padStart(2, '0')}</small>
         <strong>${lv.location}</strong>
         <small>${lv.boss.name}</small>
+        ${reward}
         <small>${status}</small>
       </button>`;
     }).join('');
@@ -615,33 +626,61 @@ export class MenuController {
   _renderHangar() {
     const grid = document.getElementById('hangar-grid');
     const summaryEl = document.getElementById('hangar-summary');
+    const tabShips = document.getElementById('btn-hangar-tab-ships');
+    const tabChars = document.getElementById('btn-hangar-tab-chars');
     if (!grid || !this.hangarSystem) return;
+
+    if (tabShips) {
+      tabShips.classList.toggle('btn-primary', this._hangarTab === 'ships');
+      tabShips.onclick = () => {
+        this._hangarTab = 'ships';
+        this._renderHangar();
+      };
+    }
+    if (tabChars) {
+      tabChars.classList.toggle('btn-primary', this._hangarTab === 'characters');
+      tabChars.onclick = () => {
+        this._hangarTab = 'characters';
+        this._renderHangar();
+      };
+    }
 
     this.hangarSystem.syncRetroactiveUnlocks();
     const summary = this.hangarSystem.getSummary();
     if (summaryEl) {
-      summaryEl.textContent = `${summary.unlocked}/${summary.total} Pesawat Terbuka • Aktif: ${summary.selected.name}`;
+      summaryEl.textContent = `${summary.unlocked}/${summary.total} Unit Terbuka (${summary.shipsUnlocked}/${summary.shipsTotal} Pesawat • ${summary.charactersUnlocked}/${summary.charactersTotal} Karakter) • Aktif: ${summary.selected.name}`;
     }
 
     const stars = (n) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
-    const ships = this.hangarSystem.getAllShipsWithStatus();
-    grid.innerHTML = ships
-      .map((ship) => {
-        const cls = !ship.unlocked
+    const units =
+      this._hangarTab === 'characters'
+        ? this.hangarSystem.getCharactersWithStatus()
+        : this.hangarSystem.getAllShipsWithStatus();
+
+    grid.innerHTML = units
+      .map((unit) => {
+        const cls = !unit.unlocked
           ? 'gmap-node is-locked'
-          : ship.selected
+          : unit.selected
             ? 'gmap-node is-completed'
             : 'gmap-node';
-        const status = !ship.unlocked
-          ? `🔒 ${ship.unlockLabel}`
-          : ship.selected
-            ? '✓ Pesawat Terpilih'
-            : '▶ Pilih Pesawat';
-        return `<button type="button" class="${cls}" data-ship-id="${ship.id}" ${!ship.unlocked ? 'disabled' : ''}>
-          <img src="${ship.spritePath}" alt="${escapeHtml(ship.name)}" style="width:72px;height:44px;object-fit:contain;margin:0 auto 4px;" loading="lazy">
-          <strong>${escapeHtml(ship.name)}</strong>
-          <small>${escapeHtml(ship.role)}</small>
-          <small>SPD ${stars(ship.ratings.speed)} | ARM ${stars(ship.ratings.armor)} | PWR ${stars(ship.ratings.firepower)}</small>
+        const actionLabel = unit.type === 'character' ? '▶ Gunakan Karakter' : '▶ Pilih Pesawat';
+        const status = !unit.unlocked
+          ? `🔒 ${unit.unlockLabel}`
+          : unit.selected
+            ? '✓ Terpilih'
+            : actionLabel;
+        const badge = unit.ultimate ? '👑 ULTIMATE • ' : '';
+        const subtitle = unit.title ? `${badge}${unit.title}` : unit.role;
+        const combatLine = unit.combatIdentity
+          ? `<small>${escapeHtml(unit.combatIdentity)}</small>`
+          : '';
+        return `<button type="button" class="${cls}" data-ship-id="${unit.id}" ${!unit.unlocked ? 'disabled' : ''}>
+          <img src="${unit.spritePath}" alt="${escapeHtml(unit.name)}" style="width:72px;height:48px;object-fit:contain;margin:0 auto 4px;" loading="lazy">
+          <strong>${escapeHtml(unit.name)}</strong>
+          <small>${escapeHtml(subtitle)}</small>
+          ${combatLine}
+          <small>SPD ${stars(unit.ratings.speed)} | ARM ${stars(unit.ratings.armor)} | PWR ${stars(unit.ratings.firepower)}</small>
           <small>${escapeHtml(status)}</small>
         </button>`;
       })
@@ -742,10 +781,11 @@ export class MenuController {
           item.difficulty === 'easy' ? 'Mudah' : item.difficulty === 'hard' ? 'Sulit' : 'Normal';
         const stage =
           item.gameType === 'survival' ? `Glb ${item.wave || item.reached}` : `Lv ${item.level || item.reached}`;
+        const unitCfg = getShipConfig(item.selectedUnitId);
         const unit =
           item.selectedUnitId === 'classic_nokia_ship'
-            ? 'Classic Fighter'
-            : escapeHtml(getShipConfig(item.selectedUnitId).name);
+            ? 'Classic Fighter (Pesawat)'
+            : `${escapeHtml(unitCfg.name)} (${unitCfg.type === 'character' ? 'Karakter' : 'Pesawat'})`;
         const status = item.completed ? '✓ Selesai' : '✗ Gagal';
         const ts = String(item.timestamp || item.date || '').replace('T', ' ').slice(0, 16);
         return `<div class="score-row">

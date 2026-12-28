@@ -363,6 +363,33 @@ export class ModernRenderer extends BaseRenderer {
     ctx.closePath();
     ctx.fill();
 
+    const isCharacter = player.shipConfig?.type === 'character';
+    if (isCharacter) {
+      // Humanoid floating hover & energy aura (no ship engine exhaust)
+      const hoverY = Math.sin(t * 6) * 2.5;
+      ctx.translate(0, hoverY);
+      const auraColor = player.shipConfig?.auraColor || '#38bdf8';
+      ctx.save();
+      ctx.globalAlpha = 0.25 + 0.1 * Math.sin(t * 10);
+      ctx.fillStyle = auraColor;
+      ctx.beginPath();
+      ctx.ellipse(-6, 0, player.width * 0.52, player.height * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (player.shipConfig?.capeColor) {
+        const flutter = Math.sin(t * 14) * 4;
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = player.shipConfig.capeColor;
+        ctx.beginPath();
+        ctx.moveTo(-4, -6);
+        ctx.lineTo(-player.width * 0.65, -2 + flutter);
+        ctx.lineTo(-player.width * 0.55, 12 + flutter);
+        ctx.lineTo(-2, 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     const shipSpritePath = player.shipConfig?.spritePath || MODERN_ASSETS_MANIFEST.starfighter;
     const starfighterImg =
       this.assetManager?.get(shipSpritePath) ||

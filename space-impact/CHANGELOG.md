@@ -2,6 +2,19 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.1.1] - 2026-12-28
+
+### Added
+- **5 Playable Humanoid Characters (`src/config/ships.config.js`)**: `thor`, `iron-man-mark-85`, `captain-marvel`, `kang-conqueror`, dan `god-emperor-doom` (`type: 'character'`), menjadikan total **16 playable units** (11 pesawat + 5 karakter) pada Mode Modern.
+- **Character Unlock & Retroactive Unlock (`src/systems/HangarSystem.js`)**: Thor (Lv 06), Iron Man Mark 85 (Lv 08), Captain Marvel (Lv 09), Kang (Lv 14), dan God Emperor Doom (hanya terbuka setelah Modern Campaign Complete + Escape Sequence), lintas difficulty dan idempotent.
+- **Humanoid Rendering (`src/renderers/ModernRenderer.js`)**: animasi melayang (*floating hover*), aura energi per karakter, jubah beranimasi (*cape flutter*) untuk Thor & Doom, tanpa engine exhaust pesawat.
+- **Hangar Tab Koleksi Karakter**, hadiah karakter di **Peta Galaksi**, serta tampilan tipe unit (`Pesawat` / `Karakter`) di **Riwayat Permainan**.
+- **5 Sprite Karakter Lokal (`assets/modern/characters/<id>/sprite.png`)**: total 103 aset PNG Modern lokal.
+- Dokumentasi `docs/PLAYABLE_CHARACTER_DESIGN.md`, `docs/CHARACTER_ASSETS.md`, dan test suite `tests/v111-characters.test.mjs`.
+
+### Changed
+- Versi disinkronkan ke `1.1.1` pada `version.json`, `src/config/game.config.js`, `sw.js` (`space-impact-cache-v1.1.1`), `index.html`, dan `ROADMAP.md`.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added

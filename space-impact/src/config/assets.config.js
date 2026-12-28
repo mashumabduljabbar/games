@@ -13,6 +13,13 @@ export const MODERN_ASSETS_MANIFEST = Object.freeze({
     tva_chronocraft: './assets/modern/ships/tva_chronocraft.png',
     multiverse_aegis: './assets/modern/ships/multiverse_aegis.png',
   },
+  characters: {
+    thor: './assets/modern/characters/thor/sprite.png',
+    'iron-man-mark-85': './assets/modern/characters/iron-man-mark-85/sprite.png',
+    'captain-marvel': './assets/modern/characters/captain-marvel/sprite.png',
+    'kang-conqueror': './assets/modern/characters/kang-conqueror/sprite.png',
+    'god-emperor-doom': './assets/modern/characters/god-emperor-doom/sprite.png',
+  },
   bosses: {
     jotunheim_boss: {
       sprite: './assets/modern/bosses/laufey/sprite.png',
@@ -202,6 +209,9 @@ export function getAllModernAssetPaths() {
   const paths = new Set([MODERN_ASSETS_MANIFEST.starfighter]);
   for (const shipPath of Object.values(MODERN_ASSETS_MANIFEST.ships || {})) {
     paths.add(shipPath);
+  }
+  for (const charPath of Object.values(MODERN_ASSETS_MANIFEST.characters || {})) {
+    paths.add(charPath);
   }
   for (const boss of Object.values(MODERN_ASSETS_MANIFEST.bosses)) {
     paths.add(boss.sprite);

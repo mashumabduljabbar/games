@@ -20,7 +20,7 @@ Target rilis stabil: `v1.0.0`
 | `v1.0.0` | Stable Release | Rilis stabil produksi kompatibel GitHub Pages (`/games/space-impact/`), 12 ukuran ikon PWA, hardening save data & XSS, dokumentasi rilis final | Selesai |
 | `v1.0.1` | Game Over & Player Score History | Input Nama Pemain/Alias di Result Screen, Simpan Skor anti-duplikasi (`runId`), pemisahan pencatatan statistik vs skor, halaman Riwayat Permainan (cari, filter, urutkan, pagination) | Selesai |
 | `v1.1.0` | Hangar & Ship Collection | Hangar Multiverse dengan 11 pesawat playable, Campaign & Retroactive Unlock, integrasi gameplay & Score History | Selesai |
-| `v1.1.1` | Playable Character Expansion | Ekspansi karakter yang dapat dimainkan | PLANNED |
+| `v1.1.1` | Playable Character Expansion | 5 karakter humanoid playable (Thor, Iron Man Mk 85, Captain Marvel, Kang, God Emperor Doom), total 16 unit di Hangar, Tab Karakter, hadiah Galaxy Map | Selesai |
 | `v1.1.2` | Character Combat Enhancement | Penyempurnaan kemampuan & combat karakter | PLANNED |
 | `v1.1.3` | Progression & Balancing | Progres unlock & balancing koleksi unit | PLANNED |
 | `v1.2.0` | Multiverse Collection Stable | Rilis stabil Multiverse Collection | PLANNED |
