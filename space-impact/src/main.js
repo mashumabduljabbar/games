@@ -3,6 +3,7 @@ import { getAllModernAssetPaths } from './config/assets.config.js';
 import { GameEngine } from './core/GameEngine.js';
 import { GAME_STATES } from './core/GameState.js';
 import { InputSystem } from './systems/InputSystem.js';
+import { OrientationSystem } from './systems/OrientationSystem.js';
 import { StorageSystem } from './systems/StorageSystem.js';
 import { HangarSystem } from './systems/HangarSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
@@ -17,6 +18,7 @@ import { MenuController } from './ui/MenuController.js';
 const canvas = document.getElementById('game-canvas');
 const btnMenu = document.getElementById('btn-menu');
 const btnPause = document.getElementById('btn-pause');
+const btnFullscreen = document.getElementById('btn-fullscreen');
 const btnRestart = document.getElementById('btn-restart');
 const touchControlsEl = document.getElementById('touch-controls');
 const dpadControlEl = document.getElementById('dpad-control');
@@ -524,16 +526,26 @@ if (btnRestart) {
   });
 }
 
-// Responsive resize handling
-function handleResize() {
-  if (engine.renderer) {
-    engine.renderer.resize();
-  }
-  engine.render();
-}
+// Responsive OrientationSystem (auto-rotation, visualViewport, fullscreen, safe state preservation)
+const orientationSystem = new OrientationSystem({
+  preference: initialSettings.orientationPreference || 'auto',
+  onChange: () => {
+    // Clear any stuck touch pointers during rotation without resetting gameplay state
+    inputSystem.reset();
+    if (engine.renderer) {
+      engine.renderer.resize();
+    }
+    engine.render();
+  },
+});
+orientationSystem.attach();
 
-window.addEventListener('resize', handleResize);
-window.addEventListener('orientationchange', handleResize);
+if (btnFullscreen && orientationSystem.isFullscreenSupported()) {
+  btnFullscreen.style.display = '';
+  btnFullscreen.addEventListener('click', () => {
+    orientationSystem.toggleFullscreen(document.documentElement);
+  });
+}
 
 // Auto-pause & suspend audio when tab becomes inactive
 document.addEventListener('visibilitychange', () => {

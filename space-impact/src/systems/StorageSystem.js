@@ -45,6 +45,7 @@ export function createDefaultSaveData() {
       hapticIntensity: 'normal', // 'low' | 'normal' | 'high'
       autoFire: false,
       touchControls: 'auto', // 'auto' | 'always' | 'hidden'
+      orientationPreference: 'auto', // 'auto' | 'landscape' | 'portrait'
       mobileControlScheme: 'dpad', // 'dpad' | 'joystick' | 'drag'
       mobileControlLayout: 'right-handed', // 'right-handed' | 'left-handed'
       mobileSensitivity: 1.0,

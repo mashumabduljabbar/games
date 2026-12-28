@@ -2,6 +2,18 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.2.3] - 2026-12-28 — Mobile Responsive, Auto Rotation & PWA Reliability
+
+### Added
+- **OrientationSystem (`src/systems/OrientationSystem.js`)**: deteksi otomatis Portrait/Landscape via `resize`, `orientationchange`, `visualViewport`, `screen.orientation`, dan `fullscreenchange` dengan feature detection & fallback aman.
+- **Responsive Portrait & Landscape Mobile Layout (`src/styles/main.css`, `index.html`)**: safe-area padding (`env(safe-area-inset-*)`), rekomendasi putar ke Landscape non-blocking pada Portrait, arena maksimal + overlay kontrol kiri/kanan tanpa scroll pada Landscape mobile.
+- **Pengaturan Preferensi Orientasi (`#set-orientation`)** & **Tombol Layar Penuh (`#btn-fullscreen`)** saat didukung browser.
+- **Safe Orientation Transition (`src/main.js`)**: membersihkan pointer sentuh tersangkut (`inputSystem.reset()`) dan me-resize renderer tanpa mereset state permainan.
+- Dokumentasi `prompts/v1.2.3_prompt.md`, `docs/RESPONSIVE_DESIGN.md`, dan test suite `tests/v123-orientation-responsive.test.mjs`.
+
+### Changed
+- Versi disinkronkan ke `1.2.3` pada `version.json`, `src/config/game.config.js`, `sw.js` (`space-impact-cache-v1.2.3`), `index.html`, `README.md`, dan `ROADMAP.md`.
+
 ## [1.2.2] - 2026-12-28 — Modern Unit Visual & Hangar Layout Enhancement
 
 ### Added

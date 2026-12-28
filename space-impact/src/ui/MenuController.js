@@ -526,6 +526,7 @@ export class MenuController {
       ['set-graphics-quality', 'graphicsQuality', 'value'],
       ['set-difficulty', 'difficulty', 'value'],
       ['set-touch-controls', 'touchControls', 'value'],
+      ['set-orientation', 'orientationPreference', 'value'],
       ['set-mobile-scheme', 'mobileControlScheme', 'value'],
       ['set-mobile-layout', 'mobileControlLayout', 'value'],
       ['set-mobile-sensitivity', 'mobileSensitivity', 'value'],
@@ -647,6 +648,7 @@ export class MenuController {
     setVal('set-graphics-quality', s.graphicsQuality || 'medium');
     setVal('set-difficulty', s.difficulty);
     setVal('set-touch-controls', s.touchControls);
+    setVal('set-orientation', s.orientationPreference || 'auto');
     setVal('set-mobile-scheme', s.mobileControlScheme || 'dpad');
     setVal('set-mobile-layout', s.mobileControlLayout || 'right-handed');
     setVal('set-mobile-sensitivity', s.mobileSensitivity ?? 1.0);

@@ -26,6 +26,7 @@ Target rilis stabil: `v1.0.0`
 | `v1.2.0` | Multiverse Collection Stable | Finalisasi Multiverse Collection (16 unit, 5 Special Skill, 5 Ultimate, 6 Tier, Unit Comparison, Score History, PWA offline, dokumentasi & rollback plan) | Selesai |
 | `v1.2.1` | Bug Fix & Boss Rush Enhancement | Perbaikan bug `undefined` pada Mission Complete, Boss Rush Independent Unlock System, Menu Jeda Interaktif + Mid-Battle Unit Swap | Selesai |
 | `v1.2.2` | Modern Unit Visual Enhancement | **16/16 unit visual selesai** (2 Nano Banana + 14 Original Asset Pack transparan RGBA), redesign Hangar & Boss Rush Swap 4-kolom responsif | Selesai |
+| `v1.2.3` | Mobile Responsive, Auto Rotation & PWA Reliability | `OrientationSystem`, auto-rotasi Portrait/Landscape + safe-area, tombol Layar Penuh, preferensi orientasi, pelestarian state saat rotasi | Selesai |
 
 ---
 
