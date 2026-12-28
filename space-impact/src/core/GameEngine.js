@@ -15,6 +15,7 @@ import { ScoreSystem } from '../systems/ScoreSystem.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { LevelSystem } from '../systems/LevelSystem.js';
 import { CharacterCombatSystem } from '../systems/CharacterCombatSystem.js';
+import { BossRushSystem } from '../systems/BossRushSystem.js';
 
 export class GameEngine {
   constructor({
@@ -46,6 +47,7 @@ export class GameEngine {
     });
     this.levelSystem = new LevelSystem({ eventBus: this.eventBus });
     this.characterCombat = new CharacterCombatSystem(this.eventBus);
+    this.bossRush = new BossRushSystem(this.eventBus);
 
     this.eventBus.on('enemy:destroyed', () => {
       this.levelSystem.onEnemyDestroyed();
@@ -53,6 +55,11 @@ export class GameEngine {
 
     this.eventBus.on('boss:defeated', () => {
       if (!this.levelSystem.active) return;
+      if (this.bossRush.active) {
+        // Clear dangerous enemy projectiles before Boss Rush transition
+        this.entities.projectiles = this.entities.projectiles.filter((p) => p.owner === 'player');
+        this.bossRush.onBossDefeated(this.state.bossesDefeated || 1);
+      }
       const res = this.levelSystem.onBossDefeated();
       if (res.interBossBonus && this.player.active) {
         const healPct =
@@ -178,14 +185,23 @@ export class GameEngine {
     bestScore = 0,
     selectedUnitId = 'starfighter_default',
   } = {}) {
+    const isModernBossRush = visualMode === 'modern' && gameType === 'bossRush';
+    const effectiveUnitId = isModernBossRush ? 'starfighter_default' : selectedUnitId;
     this._hasSession = true;
-    this.session = { visualMode, gameType, difficulty, levelNumber, selectedUnitId };
+    this.session = {
+      visualMode,
+      gameType,
+      difficulty,
+      levelNumber,
+      selectedUnitId: effectiveUnitId,
+    };
     this.bestScoreForSession = bestScore;
     this.difficultyConfig = getDifficultyConfig(difficulty);
     this.player.startingLives = this.difficultyConfig.startingLives;
-    const shipCfg = getShipConfig(selectedUnitId);
+    const shipCfg = getShipConfig(effectiveUnitId);
     this.player.applyShipConfig(shipCfg, visualMode);
-    this.characterCombat.configure(visualMode === 'modern' ? selectedUnitId : null);
+    this.characterCombat.configure(visualMode === 'modern' ? effectiveUnitId : null);
+    this.bossRush.startSession(isModernBossRush ? 'modern' : 'classic');
     this.combatSystem.dropChance = this.difficultyConfig.powerUpDropChance;
     this.scoreSystem.baseMultiplier =
       this.difficultyConfig.scoreMultiplier + (shipCfg.stats?.scoreMultiplierBonus ?? 0);
@@ -257,8 +273,11 @@ export class GameEngine {
       bestCombo: this.scoreSystem.maxComboReached,
       livesRemaining: this.player.lives,
       selectedUnitId:
-        this.session.selectedUnitId ||
-        (this.session.visualMode === 'modern' ? 'starfighter_default' : 'classic_nokia_ship'),
+        this.bossRush.active
+          ? this.bossRush.currentUnitId
+          : this.session.selectedUnitId ||
+            (this.session.visualMode === 'modern' ? 'starfighter_default' : 'classic_nokia_ship'),
+      bossRushMeta: this.bossRush.getSummaryMetadata(),
       unitTier:
         this.session.visualMode === 'modern'
           ? getShipConfig(this.session.selectedUnitId).tier
@@ -269,6 +288,17 @@ export class GameEngine {
       abilityDamage: this.characterCombat.stats.abilityDamage,
       abilityKills: this.characterCombat.stats.abilityKills,
     };
+  }
+
+  swapBossRushUnit(unitId) {
+    const res = this.bossRush.swapUnit(unitId, {
+      player: this.player,
+      characterCombat: this.characterCombat,
+    });
+    if (res.ok && !res.unchanged) {
+      this.session.selectedUnitId = unitId;
+    }
+    return res;
   }
 
   restartGame() {
@@ -471,6 +501,7 @@ export class GameEngine {
       }
     };
 
+    this.bossRush.update(dt);
     this.characterCombat.update(dt, {
       player: this.player,
       entities: this.entities,

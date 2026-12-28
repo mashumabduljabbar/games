@@ -232,7 +232,8 @@ export class ModernRenderer extends BaseRenderer {
       const count = Math.max(1, Math.ceil(levelSystem.warningTimer));
       this._drawBossWarning(ctx, level.boss, count);
     } else if (levelSystem && levelSystem.isClearActive() && level) {
-      this._drawOverlay(ctx, 'MISI SELESAI', `${level.location} diamankan — Menuju sektor berikutnya`);
+      const sectorName = level.location || level.name || 'Sektor';
+      this._drawOverlay(ctx, 'MISI SELESAI', `${sectorName} diamankan — Menuju sektor berikutnya`);
     }
   }
 
@@ -771,7 +772,9 @@ export class ModernRenderer extends BaseRenderer {
     ctx.fillText(`${level.chapter} — ${level.chapterTitle}`, this.logicalWidth / 2, 210);
     ctx.fillStyle = '#f8fafc';
     ctx.font = '800 40px system-ui, sans-serif';
-    ctx.fillText(`${level.name.toUpperCase()} — ${level.location.toUpperCase()}`, this.logicalWidth / 2, 258);
+    const titleName = (level.name || 'MISI').toUpperCase();
+    const locName = (level.location || level.subtitle || 'MULTIVERSE').toUpperCase();
+    ctx.fillText(`${titleName} — ${locName}`, this.logicalWidth / 2, 258);
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '500 16px system-ui, sans-serif';
     ctx.fillText(level.description, this.logicalWidth / 2, 298);

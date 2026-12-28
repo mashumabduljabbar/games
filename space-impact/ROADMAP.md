@@ -24,6 +24,7 @@ Target rilis stabil: `v1.0.0`
 | `v1.1.2` | Character Combat Enhancement | 5 Special Skill (Q / tombol Skill), 5 Ultimate (resource Mega Bomb), 15 SVG ability icons, cooldown gameplay-time, haptic & HUD | Selesai |
 | `v1.1.3` | Progression & Balancing | Sistem 5 atribut (HP/Speed/ATK/Fire Rate/Defense), 6 Tier, Specialization, Bandingkan Unit di Hangar, Attribute Caps, `balanceVersion` | Selesai |
 | `v1.2.0` | Multiverse Collection Stable | Finalisasi Multiverse Collection (16 unit, 5 Special Skill, 5 Ultimate, 6 Tier, Unit Comparison, Score History, PWA offline, dokumentasi & rollback plan) | Selesai |
+| `v1.2.1` | Bug Fix & Boss Rush Enhancement | Perbaikan bug `undefined` pada Mission Complete, Boss Rush Independent Unlock System, Safe Swap Window + konversi persentase HP anti-exploit, riwayat multi-unit | Selesai |
 
 ---
 

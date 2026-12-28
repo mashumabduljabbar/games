@@ -2,6 +2,20 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.2.1] - 2026-12-28 — Bug Fix & Boss Rush Enhancement
+
+### Fixed
+- **Bug `"undefined diamankan"` pada Mission Complete (`src/renderers/ModernRenderer.js`)**: fallback aman `level.location || level.name || 'Sektor'` dan `(level.location || level.subtitle || 'MULTIVERSE')` agar tidak pernah menampilkan `undefined` pada Boss Rush / Survival.
+
+### Added
+- **Boss Rush Independent Unlock System (`src/config/boss-rush.config.js`, `src/systems/BossRushSystem.js`)**: sesi Modern Boss Rush dimulai dengan `starfighter_default`, membuka unit secara progresif tiap kemenangan boss (Boss 1–13 satu per satu, Boss 14 membuka Kang + God Emperor Doom), terpisah penuh dari Campaign & Survival, dan direset tiap sesi baru.
+- **Anti-Exploit Unit Swap & HP Percentage Conversion**: tukar unit hanya diizinkan pada *safe swap window* (transisi 5 detik antar-boss), mengonversi HP berdasarkan persentase (`40/100 → 60/150`), serta mempertahankan nyawa, bom, weapon, buff aktif, dan sisa cooldown Special Skill.
+- **Riwayat Multi-Unit (`bossRushMeta`)**: mencatat `initialUnitId`, `finalUnitId`, `unitsUsed`, `swapCount`, dan `highestBossDefeated` di `StorageSystem.saveScoreEntry()`.
+- Dokumentasi `prompts/v1.2.1_prompt.md`, `docs/BOSS_RUSH_UNLOCK_SYSTEM.md`, dan test suite `tests/v121-boss-rush-enhancement.test.mjs`.
+
+### Changed
+- Versi disinkronkan ke `1.2.1` pada `version.json`, `src/config/game.config.js`, `sw.js` (`space-impact-cache-v1.2.1`), `index.html`, `README.md`, dan `ROADMAP.md`.
+
 ## [1.2.0] - 2026-12-28 — Multiverse Collection Stable
 
 ### Added

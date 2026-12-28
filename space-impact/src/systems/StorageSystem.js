@@ -310,6 +310,7 @@ export class StorageSystem {
     selectedUnitId = null,
     unitTier = null,
     balanceVersion = null,
+    bossRushMeta = null,
     timestamp = null,
   }) {
     const safeRunId = runId || generateRunId();
@@ -350,6 +351,7 @@ export class StorageSystem {
         selectedUnitId || (visualMode === 'modern' ? 'starfighter_default' : 'classic_nokia_ship'),
       unitTier: unitTier || null,
       balanceVersion: balanceVersion || null,
+      bossRushMeta: bossRushMeta || null,
     };
 
     if (!Array.isArray(this.data.scoreHistory)) {

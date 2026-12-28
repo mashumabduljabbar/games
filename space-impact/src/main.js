@@ -288,6 +288,10 @@ engine.eventBus.on('skill:activated', () => {
 engine.eventBus.on('skill:ready', () => {
   hapticSystem.trigger('skillReady');
 });
+engine.eventBus.on('bossRush:unlock', () => {
+  audioSystem.playPowerUp();
+  hapticSystem.trigger('extraLife');
+});
 engine.eventBus.on('ultimate:activated', () => {
   audioSystem.playMegaBomb();
   hapticSystem.trigger('ultimateActivated');
