@@ -50,3 +50,25 @@ test('StorageSystem.importJSON validates input and rolls back safely on invalid/
     'Existing save data must be preserved via rollback after failed import'
   );
 });
+
+test('restartGame() preserves active Modern/Classic campaign level and does NOT fall back to Vanguard Core', async () => {
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+  const { GameEngine } = await import('../src/core/GameEngine.js');
+  const engine = new GameEngine();
+  engine.startGame({
+    visualMode: 'modern',
+    gameType: 'campaign',
+    difficulty: 'normal',
+    levelNumber: 1,
+  });
+  assert.equal(engine.levelSystem.active, true);
+  assert.equal(engine.levelSystem.getActiveBossConfig().id, 'modern_01');
+
+  // Simulate clicking "Ulangi" / "Main Lagi"
+  engine.restartGame();
+  assert.equal(engine.levelSystem.active, true);
+  assert.equal(engine.levelSystem.currentLevelNumber, 1);
+  assert.equal(engine.levelSystem.getActiveBossConfig().id, 'modern_01');
+  engine.stopLoop();
+});

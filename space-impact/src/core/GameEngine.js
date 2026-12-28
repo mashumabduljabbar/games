@@ -172,6 +172,7 @@ export class GameEngine {
     levelNumber = 1,
     bestScore = 0,
   } = {}) {
+    this._hasSession = true;
     this.session = { visualMode, gameType, difficulty, levelNumber };
     this.bestScoreForSession = bestScore;
     this.difficultyConfig = getDifficultyConfig(difficulty);
@@ -246,7 +247,9 @@ export class GameEngine {
   }
 
   restartGame() {
-    this.startGame();
+    this.startGame(
+      this._hasSession ? { ...this.session, bestScore: this.bestScoreForSession } : null
+    );
   }
 
   retryEscape() {
