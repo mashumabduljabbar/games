@@ -5,12 +5,11 @@ Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file 
 ## [1.2.2] - 2026-12-28 — Modern Unit Visual & Hangar Layout Enhancement
 
 ### Added
-- **Nano Banana Character Sprite (`assets/modern/characters/kang-conqueror/sprite.png`)**: sprite terbang sinematik full-body transparan (`176×168` RGBA PNG) hasil Nano Banana untuk **Kang the Conqueror**.
-- **Hangar & Boss Rush Responsive 4-Column Redesign (`src/styles/main.css`, `src/ui/MenuController.js`)**: `.menu-card.is-wide` (`980px`), `.gmap-grid` 4 kolom desktop / 3 kolom tablet / 1–2 kolom smartphone, preview unit diperbesar (`112×72` px), dan opacity unit terkunci ditingkatkan (`0.72`) agar ilustrasi tetap terbaca.
-- Dokumentasi `prompts/v1.2.2_prompt.md`.
-
-### Known Limitations
-- 4 karakter lainnya (Thor, Iron Man Mark 85, Captain Marvel, God Emperor Doom) dan 10 pesawat tambahan belum dapat di-upgrade via Nano Banana pada sesi ini karena server `gemini-nano-banana-3` mengembalikan `HTTP 503 UNAVAILABLE` (kapasitas server penuh) — masih menggunakan sprite PNG prosedural lokal dan siap diganti 1-to-1 begitu kapasitas pulih.
+- **16/16 Modern Unit Visuals Complete**:
+  - **2 Aset Nano Banana dipertahankan:** `Starfighter Mk.I` (`starfighter.png`) dan `Kang the Conqueror` (`kang-conqueror/sprite.png`).
+  - **14 Aset Original Asset Pack terintegrasi:** seluruh 10 pesawat tambahan (`milano_vanguard` s.d. `multiverse_aegis`) dan 4 karakter (`thor`, `iron-man-mark-85`, `captain-marvel`, `god-emperor-doom`) menggantikan seluruh placeholder dengan sprite PNG RGBA transparan beresolusi tinggi (`252×180`–`260×178` px, 33–62 KB).
+- **Hangar & Boss Rush Responsive 4-Column Redesign (`src/styles/main.css`, `src/ui/MenuController.js`)**: `.menu-card.is-wide` (`980px`), `.gmap-grid` 4 kolom desktop / 3 kolom tablet / 1–2 kolom smartphone, preview unit diperbesar (`112×72` px), dan opacity unit terkunci ditingkatkan (`0.72`).
+- Cache PWA diperbarui ke `space-impact-cache-v1.2.2-r2` dan dokumentasi `prompts/v1.2.2_prompt.md` diperbarui.
 
 ## [1.2.1-p1] - 2026-12-28 — Boss Rush Pause & Mid-Battle Unit Switching
 
