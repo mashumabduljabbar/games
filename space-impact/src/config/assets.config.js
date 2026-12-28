@@ -1,0 +1,200 @@
+export const MODERN_ASSETS_MANIFEST = Object.freeze({
+  starfighter: './assets/modern/ships/starfighter.png',
+  bosses: {
+    jotunheim_boss: {
+      sprite: './assets/modern/bosses/laufey/sprite.png',
+      portrait: './assets/modern/bosses/laufey/portrait.png',
+      title: 'RAJA FROST GIANT',
+      displayName: 'LAUFEY',
+    },
+    sakaar_boss: {
+      sprite: './assets/modern/bosses/grandmaster/sprite.png',
+      portrait: './assets/modern/bosses/grandmaster/portrait.png',
+      title: 'PENGUASA ARENA SAKAAR',
+      displayName: 'GRANDMASTER',
+    },
+    counter_earth_boss: {
+      sprite: './assets/modern/bosses/high-evolutionary/sprite.png',
+      portrait: './assets/modern/bosses/high-evolutionary/portrait.png',
+      title: 'SANG MANIPULATOR EVOLUSI',
+      displayName: 'HIGH EVOLUTIONARY',
+    },
+    ronan_boss: {
+      sprite: './assets/modern/bosses/ronan/sprite.png',
+      portrait: './assets/modern/bosses/ronan/portrait.png',
+      title: 'SANG PENAKLUK KREE',
+      displayName: 'RONAN THE ACCUSER',
+    },
+    hela_boss: {
+      sprite: './assets/modern/bosses/hela/sprite.png',
+      portrait: './assets/modern/bosses/hela/portrait.png',
+      title: 'DEWI KEMATIAN',
+      displayName: 'HELA',
+    },
+    surtur_boss: {
+      sprite: './assets/modern/bosses/surtur/sprite.png',
+      portrait: './assets/modern/bosses/surtur/portrait.png',
+      title: 'PENGUASA API ABADI',
+      displayName: 'SURTUR',
+    },
+    ego_boss: {
+      sprite: './assets/modern/bosses/ego/sprite.png',
+      portrait: './assets/modern/bosses/ego/portrait.png',
+      title: 'SANG PLANET HIDUP',
+      displayName: 'EGO',
+    },
+    gorr_boss: {
+      sprite: './assets/modern/bosses/gorr/sprite.png',
+      portrait: './assets/modern/bosses/gorr/portrait.png',
+      title: 'SANG PEMBANTAI DEWA',
+      displayName: 'GORR THE GOD BUTCHER',
+    },
+    galactus_boss: {
+      sprite: './assets/modern/bosses/galactus/sprite.png',
+      portrait: './assets/modern/bosses/galactus/portrait.png',
+      title: 'SANG PEMAKAN DUNIA',
+      displayName: 'GALACTUS',
+    },
+    arishem_boss: {
+      sprite: './assets/modern/bosses/arishem/sprite.png',
+      portrait: './assets/modern/bosses/arishem/portrait.png',
+      title: 'SANG HAKIM CELESTIAL',
+      displayName: 'ARISHEM THE JUDGE',
+    },
+    thanos_boss: {
+      sprite: './assets/modern/bosses/thanos/sprite.png',
+      portrait: './assets/modern/bosses/thanos/portrait.png',
+      title: 'SANG MAD TITAN',
+      displayName: 'THANOS',
+    },
+    dormammu_boss: {
+      sprite: './assets/modern/bosses/dormammu/sprite.png',
+      portrait: './assets/modern/bosses/dormammu/portrait.png',
+      title: 'PENGUASA DIMENSI KEGELAPAN',
+      displayName: 'DORMAMMU',
+    },
+    ultron_boss: {
+      sprite: './assets/modern/bosses/ultron/sprite.png',
+      portrait: './assets/modern/bosses/ultron/portrait.png',
+      title: 'SANG PENGHANCUR UNIVERSE',
+      displayName: 'INFINITY ULTRON',
+    },
+    kang_boss: {
+      sprite: './assets/modern/bosses/kang/sprite.png',
+      portrait: './assets/modern/bosses/kang/portrait.png',
+      title: 'SANG PENAKLUK WAKTU',
+      displayName: 'KANG THE CONQUEROR',
+    },
+    doom_boss: {
+      sprite: './assets/modern/bosses/doom/sprite.png',
+      portrait: './assets/modern/bosses/doom/portrait.png',
+      title: 'PENGUASA MULTIVERSE',
+      displayName: 'GOD EMPEROR DOOM',
+    },
+  },
+  powerups: {
+    energy_shield: './assets/modern/powerups/shield.png',
+    health_recovery: './assets/modern/powerups/health.png',
+    extra_life: './assets/modern/powerups/extra-life.png',
+    mega_bomb: './assets/modern/powerups/mega-bomb.png',
+    weapon_double: './assets/modern/powerups/double-shot.png',
+    weapon_triple: './assets/modern/powerups/triple-shot.png',
+    weapon_plasma: './assets/modern/powerups/plasma-cannon.png',
+    weapon_homing: './assets/modern/powerups/homing-missile.png',
+    weapon_laser: './assets/modern/powerups/laser-beam.png',
+    rapid_fire: './assets/modern/powerups/rapid-fire.png',
+    speed_boost: './assets/modern/powerups/speed-boost.png',
+    score_multiplier: './assets/modern/powerups/score-multiplier.png',
+  },
+  enemies: {
+    jotunheim: {
+      scout: './assets/modern/enemies/jotunheim/scout.png',
+      striker: './assets/modern/enemies/jotunheim/striker.png',
+      heavy: './assets/modern/enemies/jotunheim/heavy.png',
+    },
+    sakaar: {
+      scout: './assets/modern/enemies/sakaar/scout.png',
+      striker: './assets/modern/enemies/sakaar/striker.png',
+      heavy: './assets/modern/enemies/sakaar/heavy.png',
+    },
+    counter_earth: {
+      scout: './assets/modern/enemies/counter_earth/scout.png',
+      striker: './assets/modern/enemies/counter_earth/striker.png',
+      heavy: './assets/modern/enemies/counter_earth/heavy.png',
+    },
+    xandar: {
+      scout: './assets/modern/enemies/xandar/scout.png',
+      striker: './assets/modern/enemies/xandar/striker.png',
+      heavy: './assets/modern/enemies/xandar/heavy.png',
+    },
+    asgard: {
+      scout: './assets/modern/enemies/asgard/scout.png',
+      striker: './assets/modern/enemies/asgard/striker.png',
+      heavy: './assets/modern/enemies/asgard/heavy.png',
+    },
+    muspelheim: {
+      scout: './assets/modern/enemies/muspelheim/scout.png',
+      striker: './assets/modern/enemies/muspelheim/striker.png',
+      heavy: './assets/modern/enemies/muspelheim/heavy.png',
+    },
+    ego: {
+      scout: './assets/modern/enemies/ego/scout.png',
+      striker: './assets/modern/enemies/ego/striker.png',
+      heavy: './assets/modern/enemies/ego/heavy.png',
+    },
+    shadow_realm: {
+      scout: './assets/modern/enemies/shadow_realm/scout.png',
+      striker: './assets/modern/enemies/shadow_realm/striker.png',
+      heavy: './assets/modern/enemies/shadow_realm/heavy.png',
+    },
+    knowhere: {
+      scout: './assets/modern/enemies/knowhere/scout.png',
+      striker: './assets/modern/enemies/knowhere/striker.png',
+      heavy: './assets/modern/enemies/knowhere/heavy.png',
+    },
+    celestial_realm: {
+      scout: './assets/modern/enemies/celestial_realm/scout.png',
+      striker: './assets/modern/enemies/celestial_realm/striker.png',
+      heavy: './assets/modern/enemies/celestial_realm/heavy.png',
+    },
+    titan: {
+      scout: './assets/modern/enemies/titan/scout.png',
+      striker: './assets/modern/enemies/titan/striker.png',
+      heavy: './assets/modern/enemies/titan/heavy.png',
+    },
+    dark_dimension: {
+      scout: './assets/modern/enemies/dark_dimension/scout.png',
+      striker: './assets/modern/enemies/dark_dimension/striker.png',
+      heavy: './assets/modern/enemies/dark_dimension/heavy.png',
+    },
+    shattered_universe: {
+      scout: './assets/modern/enemies/shattered_universe/scout.png',
+      striker: './assets/modern/enemies/shattered_universe/striker.png',
+      heavy: './assets/modern/enemies/shattered_universe/heavy.png',
+    },
+    tva: {
+      scout: './assets/modern/enemies/tva/scout.png',
+      striker: './assets/modern/enemies/tva/striker.png',
+      heavy: './assets/modern/enemies/tva/heavy.png',
+    },
+    battleworld: {
+      scout: './assets/modern/enemies/battleworld/scout.png',
+      striker: './assets/modern/enemies/battleworld/striker.png',
+      heavy: './assets/modern/enemies/battleworld/heavy.png',
+    },
+  },
+});
+
+export function getAllModernAssetPaths() {
+  const paths = [MODERN_ASSETS_MANIFEST.starfighter];
+  for (const boss of Object.values(MODERN_ASSETS_MANIFEST.bosses)) {
+    paths.push(boss.sprite, boss.portrait);
+  }
+  for (const icon of Object.values(MODERN_ASSETS_MANIFEST.powerups)) {
+    paths.push(icon);
+  }
+  for (const group of Object.values(MODERN_ASSETS_MANIFEST.enemies)) {
+    paths.push(group.scout, group.striker, group.heavy);
+  }
+  return paths;
+}

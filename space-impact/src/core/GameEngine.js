@@ -1,0 +1,602 @@
+import { GAME_CONFIG } from '../config/game.config.js';
+import { ENEMIES_CONFIG } from '../config/enemies.config.js';
+import { BOSSES_CONFIG } from '../config/bosses.config.js';
+import { getDifficultyConfig } from '../config/difficulty.config.js';
+import { EventBus } from './EventBus.js';
+import { GameState, GAME_STATES } from './GameState.js';
+import { GameLoop } from './GameLoop.js';
+import { EntityManager } from './EntityManager.js';
+import { Player } from '../entities/Player.js';
+import { Enemy } from '../entities/Enemy.js';
+import { Boss } from '../entities/Boss.js';
+import { CollisionSystem } from '../systems/CollisionSystem.js';
+import { ScoreSystem } from '../systems/ScoreSystem.js';
+import { CombatSystem } from '../systems/CombatSystem.js';
+import { LevelSystem } from '../systems/LevelSystem.js';
+
+export class GameEngine {
+  constructor({
+    config = GAME_CONFIG,
+    renderer = null,
+    inputSystem = null,
+    random = Math.random,
+    loopOptions = {},
+  } = {}) {
+    this.config = config;
+    this.renderer = renderer;
+    this.inputSystem = inputSystem;
+    this.random = random;
+
+    this.bounds = {
+      width: config.logicalWidth,
+      height: config.logicalHeight,
+    };
+
+    this.eventBus = new EventBus();
+    this.state = new GameState(this.eventBus);
+    this.entities = new EntityManager();
+    this.collisionSystem = new CollisionSystem();
+    this.scoreSystem = new ScoreSystem(config.score);
+    this.combatSystem = new CombatSystem({
+      eventBus: this.eventBus,
+      scoreSystem: this.scoreSystem,
+      random: this.random,
+    });
+    this.levelSystem = new LevelSystem({ eventBus: this.eventBus });
+
+    this.eventBus.on('enemy:destroyed', () => {
+      this.levelSystem.onEnemyDestroyed();
+    });
+
+    this.eventBus.on('boss:defeated', () => {
+      if (!this.levelSystem.active) return;
+      const res = this.levelSystem.onBossDefeated();
+      if (res.interBossBonus && this.player.active) {
+        const healPct =
+          this.session.difficulty === 'easy'
+            ? 0.3
+            : this.session.difficulty === 'hard'
+              ? 0.1
+              : 0.2;
+        const healAmt = this.session.visualMode === 'modern'
+          ? Math.round(this.player.maxHp * healPct)
+          : 30;
+        this.player.heal(healAmt);
+        this.combatSystem.maybeSpawnPowerUp(this.bounds.width * 0.65, this.bounds.height / 2, this.entities);
+      }
+      if (res.startEscape) {
+        this.escapeSnapshot = {
+          hp: Math.max(30, this.player.hp),
+          lives: Math.max(1, this.player.lives),
+          bombs: this.player.bombs,
+          weaponId: this.player.weaponId,
+          score: this.scoreSystem.score,
+        };
+        this.entities.clearDynamicEntities();
+        this.levelSystem.startEscapeSequence(this.session.difficulty);
+        return;
+      }
+      if (res.campaignComplete) {
+        this.state.setState(GAME_STATES.VICTORY);
+        if (this.inputSystem) this.inputSystem.reset();
+        this.eventBus.emit('campaign:victory', this.getRunSummary(true));
+      }
+    });
+
+    this.eventBus.on('boss:warning', () => {
+      // Clear remaining regular enemies & enemy projectiles for a fair boss transition
+      this.entities.enemies = [];
+      this.entities.projectiles = this.entities.projectiles.filter((p) => p.owner === 'player');
+      if (this.player && this.player.active) {
+        this.player.invulnerableTimer = Math.max(this.player.invulnerableTimer, 1.5);
+      }
+    });
+
+    this.eventBus.on('boss:phase', ({ phaseInfo }) => {
+      this.bossPhaseNotice = {
+        text: `FASE ${phaseInfo.current}/${phaseInfo.total} — BOSS SEMAKIN KUAT!`,
+        timer: 2.0,
+      };
+    });
+
+    this.eventBus.on('powerup:collected', ({ definition, detail }) => {
+      this.runMetrics.powerUpsCollected += 1;
+      if (definition) {
+        this.pickupNotice = {
+          title: definition.label.toUpperCase(),
+          detail: detail || definition.description || '',
+          color: definition.color || '#38bdf8',
+          timer: 1.8,
+        };
+      }
+    });
+
+    this.player = new Player(config.player, config.projectile);
+    this.entities.setPlayer(this.player);
+
+    this.spawnTimer = 0;
+    this.nextBossAtKills = BOSSES_CONFIG.spawnAfterKills;
+    this.autoFire = false;
+    this.bestScoreForSession = 0;
+    this.bossPhaseNotice = null;
+    this.pickupNotice = null;
+    this.escapeSnapshot = null;
+    this.runMetrics = {
+      shotsFired: 0,
+      shotsHit: 0,
+      powerUpsCollected: 0,
+      runRecorded: false,
+    };
+    this.session = {
+      visualMode: 'classic',
+      gameType: 'campaign',
+      difficulty: 'normal',
+      levelNumber: 1,
+    };
+    this.difficultyConfig = getDifficultyConfig('normal');
+
+    this.loop = new GameLoop({
+      maxDeltaSeconds: config.maxDeltaSeconds,
+      onUpdate: (dt) => this.update(dt),
+      onRender: () => this.render(),
+      ...loopOptions,
+    });
+  }
+
+  setRenderer(renderer) {
+    this.renderer = renderer;
+    if (this.renderer) {
+      this.renderer.resize();
+    }
+  }
+
+  startLoop() {
+    if (this.renderer) {
+      this.renderer.resize();
+    }
+    return this.loop.start();
+  }
+
+  stopLoop() {
+    return this.loop.stop();
+  }
+
+  setAutoFire(enabled) {
+    this.autoFire = Boolean(enabled);
+  }
+
+  setSessionOptions({
+    visualMode = 'classic',
+    gameType = 'campaign',
+    difficulty = 'normal',
+    levelNumber = 1,
+    bestScore = 0,
+  } = {}) {
+    this.session = { visualMode, gameType, difficulty, levelNumber };
+    this.bestScoreForSession = bestScore;
+    this.difficultyConfig = getDifficultyConfig(difficulty);
+    this.player.startingLives = this.difficultyConfig.startingLives;
+    this.combatSystem.dropChance = this.difficultyConfig.powerUpDropChance;
+    this.scoreSystem.baseMultiplier = this.difficultyConfig.scoreMultiplier;
+  }
+
+  startGame(options = null) {
+    if (options) {
+      this.setSessionOptions(options);
+    }
+    this.state.resetSession();
+    this.state.bossesDefeated = 0;
+    this.runMetrics = {
+      shotsFired: 0,
+      shotsHit: 0,
+      powerUpsCollected: 0,
+      runRecorded: false,
+    };
+    this.scoreSystem.reset();
+    this.entities.clearDynamicEntities();
+    this.player.reset();
+    this.spawnTimer = 0.4;
+    this.nextBossAtKills = BOSSES_CONFIG.spawnAfterKills;
+    this.bossPhaseNotice = null;
+    this.pickupNotice = null;
+    this.escapeSnapshot = null;
+
+    if (options && (this.session.visualMode === 'classic' || this.session.visualMode === 'modern')) {
+      const m = this.session.visualMode;
+      if (this.session.gameType === 'campaign') {
+        this.levelSystem.startCampaignLevel(m, this.session.levelNumber || 1);
+      } else if (this.session.gameType === 'survival') {
+        this.levelSystem.startSurvival(m);
+      } else if (this.session.gameType === 'bossRush') {
+        this.levelSystem.startBossRush(m);
+      } else {
+        this.levelSystem.reset();
+      }
+    } else {
+      this.levelSystem.reset();
+    }
+
+    this.state.setState(GAME_STATES.PLAYING);
+    this.startLoop();
+  }
+
+  getRunSummary(completed = false) {
+    const reached =
+      this.session.gameType === 'survival'
+        ? this.levelSystem.wave
+        : this.session.gameType === 'bossRush'
+          ? this.state.bossesDefeated || 0
+          : this.levelSystem.currentLevelNumber || 1;
+    return {
+      visualMode: this.session.visualMode,
+      gameType: this.session.gameType,
+      difficulty: this.session.difficulty,
+      score: this.scoreSystem.score,
+      enemiesDestroyed: this.state.hits,
+      bossesDefeated: this.state.bossesDefeated || 0,
+      shotsFired: this.runMetrics.shotsFired,
+      shotsHit: this.runMetrics.shotsHit,
+      powerUpsCollected: this.runMetrics.powerUpsCollected,
+      durationSeconds: this.state.elapsedTime,
+      reached,
+      completed,
+      bestCombo: this.scoreSystem.maxComboReached,
+      livesRemaining: this.player.lives,
+    };
+  }
+
+  restartGame() {
+    this.startGame();
+  }
+
+  retryEscape() {
+    if (!this.escapeSnapshot) return false;
+    this.entities.clearDynamicEntities();
+    this.player.reset();
+    this.player.hp = this.escapeSnapshot.hp;
+    this.player.lives = this.escapeSnapshot.lives;
+    this.player.bombs = this.escapeSnapshot.bombs;
+    this.player.setWeapon(this.escapeSnapshot.weaponId);
+    this.scoreSystem.score = this.escapeSnapshot.score;
+    this.runMetrics.runRecorded = false;
+    this.levelSystem.startEscapeSequence(this.session.difficulty);
+    this.state.setState(GAME_STATES.PLAYING);
+    return true;
+  }
+
+  pauseGame() {
+    if (this.state.is(GAME_STATES.PLAYING)) {
+      this.state.setState(GAME_STATES.PAUSED);
+      if (this.inputSystem) this.inputSystem.reset();
+    }
+  }
+
+  resumeGame() {
+    if (this.state.is(GAME_STATES.PAUSED)) {
+      this.state.setState(GAME_STATES.PLAYING);
+    }
+  }
+
+  togglePause() {
+    if (this.state.is(GAME_STATES.PLAYING)) {
+      this.pauseGame();
+    } else if (this.state.is(GAME_STATES.PAUSED)) {
+      this.resumeGame();
+    }
+  }
+
+  _pickEnemyArchetype() {
+    const list = Object.values(ENEMIES_CONFIG);
+    const totalWeight = list.reduce((acc, item) => acc + item.weight, 0);
+    let roll = this.random() * totalWeight;
+    for (let i = 0; i < list.length; i += 1) {
+      roll -= list[i].weight;
+      if (roll <= 0) return list[i];
+    }
+    return list[0];
+  }
+
+  spawnEnemy() {
+    let archetype = this._pickEnemyArchetype();
+    let pattern = 'straight';
+    let levelSpeedScale = 1;
+    let levelHpScale = 1;
+
+    if (this.levelSystem.active && this.levelSystem.currentLevel) {
+      const spec = this.levelSystem.pickEnemySpec(this.random);
+      archetype = ENEMIES_CONFIG[spec.type] || archetype;
+      pattern = spec.pattern || 'straight';
+      levelSpeedScale = this.levelSystem.currentLevel.speedScale || 1;
+      levelHpScale = this.levelSystem.currentLevel.hpScale || 1;
+    }
+
+    const enemyCfg = this.config.enemy;
+    const minY = enemyCfg.spawnPaddingY + 28;
+    const maxY = this.bounds.height - enemyCfg.spawnPaddingY;
+    const y = minY + this.random() * (maxY - minY);
+    const speed =
+      (archetype.minSpeed + this.random() * (archetype.maxSpeed - archetype.minSpeed)) *
+      this.difficultyConfig.enemySpeedMultiplier *
+      levelSpeedScale;
+    const hp = Math.max(
+      1,
+      Math.round(archetype.hp * this.difficultyConfig.enemyHpMultiplier * levelHpScale)
+    );
+
+    const enemy = new Enemy({
+      x: this.bounds.width + archetype.width / 2,
+      y,
+      width: archetype.width,
+      height: archetype.height,
+      speed,
+      hp,
+      contactDamage: archetype.contactDamage,
+      score: archetype.score,
+      color: archetype.color,
+      type: archetype.id,
+      pattern,
+      canFire: archetype.canFire,
+      fireInterval: archetype.fireInterval ?? 2.2,
+      projectileSpeed: archetype.projectileSpeed ?? 300,
+      projectileDamage: archetype.projectileDamage ?? 18,
+      cullMargin: enemyCfg.cullMargin,
+    });
+    this.entities.addEnemy(enemy);
+    return enemy;
+  }
+
+  spawnBoss(bossConfig = BOSSES_CONFIG.vanguardCore) {
+    if (this.entities.boss && this.entities.boss.active) return this.entities.boss;
+    const boss = new Boss(bossConfig, this.bounds.width, this.bounds.height);
+    this.entities.setBoss(boss);
+    this.eventBus.emit('boss:spawned', { boss });
+    return boss;
+  }
+
+  update(dt) {
+    if (this.renderer && !this.state.is(GAME_STATES.PAUSED)) {
+      this.renderer.updateBackground(dt);
+    }
+
+    if (!this.state.is(GAME_STATES.PLAYING)) {
+      return;
+    }
+
+    this.state.elapsedTime += dt;
+    this.scoreSystem.update(dt);
+    this.combatSystem.update(dt);
+    if (this.bossPhaseNotice) {
+      this.bossPhaseNotice.timer -= dt;
+      if (this.bossPhaseNotice.timer <= 0) this.bossPhaseNotice = null;
+    }
+    if (this.pickupNotice) {
+      this.pickupNotice.timer -= dt;
+      if (this.pickupNotice.timer <= 0) this.pickupNotice = null;
+    }
+
+    const levelTick = this.levelSystem.update(dt);
+    if (levelTick.transitionedToNext) {
+      this.entities.clearDynamicEntities();
+      this.spawnTimer = 0.6;
+    }
+    if (levelTick.endingFinished) {
+      this.state.setState(GAME_STATES.VICTORY);
+      if (this.inputSystem) this.inputSystem.reset();
+      this.eventBus.emit('campaign:victory', this.getRunSummary(true));
+      return;
+    }
+
+    // 1. Update player, standard weapon, and special weapon (Mega Bomb)
+    const rawInput = this.inputSystem
+      ? this.inputSystem.getState()
+      : { moveX: 0, moveY: 0, fire: false, special: false };
+    // Auto-fire only during active combat (never during intro, warning, warp, or clear)
+    const allowAutoFire =
+      this.autoFire &&
+      (!this.levelSystem.active ||
+        (!this.levelSystem.isIntroActive() &&
+          !this.levelSystem.isWarningActive() &&
+          !this.levelSystem.isWarpActive() &&
+          !this.levelSystem.isClearActive()));
+
+    const inputState = {
+      ...rawInput,
+      fire: rawInput.fire || allowAutoFire,
+    };
+
+    // Skip intro, warp jump, or cinematic ending when player presses fire
+    if (
+      (this.levelSystem.isIntroActive() ||
+        this.levelSystem.isWarpActive() ||
+        this.levelSystem.isEndingActive()) &&
+      rawInput.fire
+    ) {
+      const wasEnding = this.levelSystem.isEndingActive();
+      this.levelSystem.skipIntro();
+      if (wasEnding) {
+        this.state.setState(GAME_STATES.VICTORY);
+        if (this.inputSystem) this.inputSystem.reset();
+        this.eventBus.emit('campaign:victory', this.getRunSummary(true));
+        return;
+      }
+    }
+
+    // Apply bounded Modern environmental hazard effects (frost slow / gentle gravity pull)
+    const hazardActive = this.levelSystem.hazardActiveTimer > 0;
+    const hazardType = this.levelSystem.currentLevel?.hazardType;
+    const effectiveDt = hazardActive && hazardType === 'frost_wave' ? dt * 0.68 : dt;
+
+    const maxProjectiles = this.config.maxActiveProjectiles ?? 48;
+    let firedThisTick = false;
+    this.player.update(effectiveDt, inputState, this.bounds, (projectile) => {
+      if (this.entities.projectiles.length < maxProjectiles) {
+        this.entities.addProjectile(projectile);
+        this.runMetrics.shotsFired += 1;
+        firedThisTick = true;
+      }
+    });
+    if (hazardActive && hazardType === 'gravity_well') {
+      this.player.y = Math.min(
+        this.bounds.height - this.player.height / 2 - this.player.padding,
+        this.player.y + 42 * dt
+      );
+    }
+    if (firedThisTick) {
+      this.eventBus.emit('player:shoot', { weaponId: this.player.weaponId });
+    }
+
+    const specialTriggered = this.inputSystem?.consumeSpecialPress
+      ? this.inputSystem.consumeSpecialPress()
+      : inputState.special;
+    if (specialTriggered) {
+      this.combatSystem.triggerMegaBomb(this.player, this.entities, this.state);
+    }
+
+    // 2. Spawn regular enemies or boss (using Boss Encounter State Machine)
+    const maxEnemies = this.config.maxActiveEnemies ?? 16;
+    // During Battleworld Escape Sequence, spawn falling debris/enemies to dodge
+    if (this.levelSystem.isEscapeActive()) {
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        if (this.entities.enemies.length < maxEnemies) {
+          this.spawnEnemy();
+        }
+        this.spawnTimer = 0.55;
+      }
+    } else if (this.levelSystem.active) {
+      if (this.levelSystem.shouldSpawnBoss() && !this.entities.boss) {
+        this.spawnBoss(this.levelSystem.getActiveBossConfig());
+        this.levelSystem.markBossSpawned();
+      } else if (this.levelSystem.canSpawnRegularEnemies() && !this.entities.boss) {
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0) {
+          if (this.entities.enemies.length < maxEnemies) {
+            this.spawnEnemy();
+          }
+          this.spawnTimer = this.levelSystem.currentLevel.spawnInterval;
+        }
+      }
+    } else if (!this.entities.boss) {
+      if (this.state.hits >= this.nextBossAtKills) {
+        this.spawnBoss();
+        this.nextBossAtKills += BOSSES_CONFIG.spawnAfterKills;
+      } else {
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0) {
+          if (this.entities.enemies.length < maxEnemies) {
+            this.spawnEnemy();
+          }
+          this.spawnTimer = this.config.enemy.spawnInterval;
+        }
+      }
+    }
+
+    // 3. Update projectiles (with homing target list)
+    const homingTargets = this.entities.boss
+      ? [...this.entities.enemies, this.entities.boss]
+      : this.entities.enemies;
+
+    for (let i = 0; i < this.entities.projectiles.length; i += 1) {
+      this.entities.projectiles[i].update(dt, this.bounds, homingTargets);
+    }
+
+    // 4. Update enemies
+    for (let i = 0; i < this.entities.enemies.length; i += 1) {
+      this.entities.enemies[i].update(dt, (proj) => this.entities.addProjectile(proj));
+    }
+
+    // 5. Update boss
+    if (this.entities.boss && this.entities.boss.active) {
+      this.entities.boss.update(
+        dt,
+        this.bounds,
+        (proj) => this.entities.addProjectile(proj),
+        this.player
+      );
+      if (this.entities.boss.entered && this.levelSystem.active) {
+        this.levelSystem.markBossEntered();
+      }
+    }
+
+    // 6. Update power-ups
+    for (let i = 0; i < this.entities.powerUps.length; i += 1) {
+      this.entities.powerUps[i].update(dt);
+    }
+
+    // 7. Collision detection & combat resolution
+    const onGameOver = () => {
+      this.state.setState(GAME_STATES.GAME_OVER);
+      if (this.inputSystem) this.inputSystem.reset();
+      this.eventBus.emit('player:gameover', this.getRunSummary(false));
+    };
+
+    const collisionResult = this.collisionSystem.check(this.entities, {
+      onProjectileHitEnemy: (projectile, enemy) => {
+        this.runMetrics.shotsHit += 1;
+        this.eventBus.emit('enemy:hit', { enemy });
+        this.combatSystem.handleProjectileHitEnemy(projectile, enemy, this.entities, this.state);
+      },
+      onProjectileHitBoss: (projectile, boss) => {
+        this.runMetrics.shotsHit += 1;
+        this.eventBus.emit('enemy:hit', { boss });
+        this.combatSystem.handleProjectileHitBoss(projectile, boss, this.state);
+      },
+      onEnemyProjectileHitPlayer: (player, projectile) => {
+        this.combatSystem.handlePlayerDamaged(player, projectile.damage, onGameOver);
+      },
+      onPlayerHitEnemy: (player, enemy) => {
+        this.combatSystem.handlePlayerDamaged(player, enemy.contactDamage, onGameOver);
+      },
+      onPlayerHitBoss: (player, boss) => {
+        this.combatSystem.handlePlayerDamaged(player, boss.contactDamage, onGameOver);
+      },
+      onPlayerCollectPowerUp: (player, powerUp) => {
+        this.combatSystem.applyPowerUp(player, powerUp);
+      },
+    });
+
+    // 8. Cleanup inactive entities
+    this.entities.cleanup();
+
+    this.eventBus.emit('engine:tick', {
+      fps: this.loop.fps,
+      entities: this.entities.getTotalCount(),
+      hits: this.state.hits,
+      score: this.scoreSystem.score,
+      combo: this.scoreSystem.combo,
+      state: this.state.current,
+      collisionResult,
+    });
+  }
+
+  render() {
+    if (this.renderer) {
+      this.renderer.render(this.entities, this.state, {
+        scoreSystem: this.scoreSystem,
+        combatSystem: this.combatSystem,
+        levelSystem: this.levelSystem,
+        bestScore: this.bestScoreForSession,
+        bossPhaseNotice: this.bossPhaseNotice,
+        pickupNotice: this.pickupNotice,
+      });
+    }
+  }
+
+  getDebugStats() {
+    return {
+      fps: this.loop.fps,
+      entities: this.entities.getTotalCount(),
+      enemies: this.entities.enemies.length,
+      projectiles: this.entities.projectiles.length,
+      powerUps: this.entities.powerUps.length,
+      hits: this.state.hits,
+      score: this.scoreSystem.score,
+      combo: this.scoreSystem.combo,
+      lives: this.player.lives,
+      hp: this.player.hp,
+      weapon: this.player.getWeapon().label,
+      bombs: this.player.bombs,
+      state: this.state.current,
+    };
+  }
+}

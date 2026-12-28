@@ -1,0 +1,520 @@
+import { GAME_CONFIG } from './config/game.config.js';
+import { getAllModernAssetPaths } from './config/assets.config.js';
+import { GameEngine } from './core/GameEngine.js';
+import { GAME_STATES } from './core/GameState.js';
+import { InputSystem } from './systems/InputSystem.js';
+import { StorageSystem } from './systems/StorageSystem.js';
+import { AudioSystem } from './systems/AudioSystem.js';
+import { HapticSystem } from './systems/HapticSystem.js';
+import { AssetManager } from './systems/AssetManager.js';
+import { AchievementSystem } from './systems/AchievementSystem.js';
+import { BaseRenderer } from './renderers/BaseRenderer.js';
+import { ClassicRenderer } from './renderers/ClassicRenderer.js';
+import { ModernRenderer } from './renderers/ModernRenderer.js';
+import { MenuController } from './ui/MenuController.js';
+
+const canvas = document.getElementById('game-canvas');
+const btnMenu = document.getElementById('btn-menu');
+const btnPause = document.getElementById('btn-pause');
+const btnRestart = document.getElementById('btn-restart');
+const touchControlsEl = document.getElementById('touch-controls');
+const dpadControlEl = document.getElementById('dpad-control');
+const joystickBaseEl = document.getElementById('joystick-base');
+const joystickKnobEl = document.getElementById('joystick-knob');
+const btnBomb = document.getElementById('btn-bomb');
+const bombCountBadge = document.getElementById('bomb-count-badge');
+const versionBadge = document.getElementById('version-badge');
+const menuVersion = document.getElementById('menu-version');
+const statScore = document.getElementById('stat-score');
+const statFps = document.getElementById('stat-fps');
+const statEntities = document.getElementById('stat-entities');
+const statHits = document.getElementById('stat-hits');
+const updateBanner = document.getElementById('update-banner');
+const btnApplyUpdate = document.getElementById('btn-apply-update');
+
+if (versionBadge) versionBadge.textContent = `v${GAME_CONFIG.version}`;
+if (menuVersion) menuVersion.textContent = `Versi v${GAME_CONFIG.version}`;
+
+const storage = new StorageSystem();
+const initialSettings = storage.getSettings();
+let engine = null;
+let waitingWorker = null;
+
+const audioSystem = new AudioSystem({
+  enabled: initialSettings.audioEnabled,
+  sfxEnabled: initialSettings.sfxEnabled ?? initialSettings.audioEnabled,
+  musicEnabled: initialSettings.musicEnabled ?? true,
+  volume: initialSettings.sfxVolume,
+});
+
+const hapticSystem = new HapticSystem({
+  enabled: initialSettings.hapticEnabled ?? true,
+  intensity: initialSettings.hapticIntensity || 'normal',
+});
+
+const btnTestHaptic = document.getElementById('btn-test-haptic');
+const hapticStatusEl = document.getElementById('haptic-support-status');
+if (btnTestHaptic && hapticStatusEl) {
+  if (!hapticSystem.isSupported()) {
+    btnTestHaptic.disabled = true;
+    hapticStatusEl.textContent = 'Getaran tidak didukung pada perangkat/browser ini.';
+  } else {
+    hapticStatusEl.textContent = 'Getaran didukung.';
+    btnTestHaptic.addEventListener('click', () => hapticSystem.test());
+  }
+}
+
+const assetManager = new AssetManager();
+assetManager.preload(getAllModernAssetPaths());
+
+const classicRenderer = new ClassicRenderer(canvas, GAME_CONFIG, {
+  theme: initialSettings.lcdTheme,
+  lcdGrid: initialSettings.lcdGrid ?? true,
+});
+const modernRenderer = new ModernRenderer(canvas, GAME_CONFIG, {
+  quality: initialSettings.graphicsQuality || 'medium',
+  screenShake: initialSettings.screenShake ?? true,
+  assetManager,
+});
+
+function getRendererForMode(visualMode) {
+  return visualMode === 'modern' ? modernRenderer : classicRenderer;
+}
+
+const inputSystem = new InputSystem({
+  onPauseToggle: () => {
+    if (engine) {
+      engine.togglePause();
+    }
+  },
+});
+
+engine = new GameEngine({
+  config: GAME_CONFIG,
+  renderer: getRendererForMode(initialSettings.visualMode),
+  inputSystem,
+});
+engine.setAutoFire(initialSettings.autoFire ?? false);
+
+function applyMobileControlSettings(settings) {
+  if (!touchControlsEl) return;
+  touchControlsEl.classList.remove(
+    'force-show',
+    'force-hide',
+    'layout-left-handed',
+    'size-small',
+    'size-normal',
+    'size-large'
+  );
+  if (settings.touchControls === 'always') touchControlsEl.classList.add('force-show');
+  if (settings.touchControls === 'hidden') touchControlsEl.classList.add('force-hide');
+  if (settings.mobileControlLayout === 'left-handed') {
+    touchControlsEl.classList.add('layout-left-handed');
+  }
+  const sz = settings.mobileButtonSize || 'normal';
+  touchControlsEl.classList.add(`size-${sz}`);
+  touchControlsEl.style.setProperty('--touch-opacity', String(settings.mobileButtonOpacity ?? 0.9));
+
+  const scheme = settings.mobileControlScheme || 'dpad';
+  dpadControlEl?.classList.toggle('is-hidden', scheme !== 'dpad');
+  joystickBaseEl?.classList.toggle('is-hidden', scheme !== 'joystick');
+  inputSystem.setDragEnabled(scheme === 'drag');
+  inputSystem.setSensitivity(settings.mobileSensitivity ?? 1.0);
+}
+
+applyMobileControlSettings(initialSettings);
+
+// Unlock Web Audio API synchronously on first user interaction (browser autoplay policy)
+const unlockAudioOnce = () => {
+  audioSystem.unlock();
+};
+window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+
+const achievementSystem = new AchievementSystem({ storage });
+
+const menu = new MenuController({
+  storage,
+  achievementSystem,
+  onStartGame: (sessionOptions) => {
+    audioSystem.unlock();
+    const bestScore = storage.getBestScore(
+      sessionOptions.visualMode,
+      sessionOptions.gameType,
+      sessionOptions.difficulty
+    );
+    engine.setRenderer(getRendererForMode(sessionOptions.visualMode));
+    engine.startGame({ ...sessionOptions, bestScore });
+    const musicTheme =
+      sessionOptions.visualMode === 'modern'
+        ? engine.levelSystem.currentLevel?.audioTheme || 'jotunheim'
+        : 'classic';
+    audioSystem.startMusic(musicTheme);
+    canvas.focus?.();
+  },
+  onSettingsChanged: (settings) => {
+    applyMobileControlSettings(settings);
+    classicRenderer.setTheme(settings.lcdTheme);
+    classicRenderer.setLcdGrid(settings.lcdGrid ?? true);
+    modernRenderer.setQuality(settings.graphicsQuality || 'medium');
+    modernRenderer.setScreenShake(settings.screenShake ?? true);
+    audioSystem.setEnabled(settings.audioEnabled);
+    audioSystem.setSfxEnabled(settings.sfxEnabled ?? settings.audioEnabled);
+    audioSystem.setMusicEnabled(settings.musicEnabled ?? true);
+    audioSystem.setVolume(settings.sfxVolume);
+    hapticSystem.setEnabled(settings.hapticEnabled ?? true);
+    hapticSystem.setIntensity(settings.hapticIntensity || 'normal');
+    if (settings.musicEnabled && engine.state.is(GAME_STATES.PLAYING)) {
+      const musicTheme =
+        engine.session.visualMode === 'modern'
+          ? engine.levelSystem.currentLevel?.audioTheme || 'jotunheim'
+          : 'classic';
+      audioSystem.startMusic(musicTheme);
+    }
+    engine.setAutoFire(settings.autoFire ?? false);
+    engine.setRenderer(getRendererForMode(settings.visualMode));
+    engine.render();
+  },
+});
+
+// Wire 8-bit/Modern AudioSystem & Renderer VFX to engine events
+engine.eventBus.on('player:shoot', () => {
+  audioSystem.playShoot();
+  if (engine.renderer === modernRenderer) {
+    modernRenderer.triggerMuzzleFlash();
+  }
+});
+engine.eventBus.on('enemy:hit', () => audioSystem.playHit());
+engine.eventBus.on('enemy:destroyed', ({ enemy }) => {
+  audioSystem.playExplosion();
+  if (enemy) {
+    if (engine.renderer === classicRenderer) {
+      classicRenderer.spawnExplosion(enemy.x, enemy.y, 1);
+    } else if (engine.renderer === modernRenderer) {
+      modernRenderer.spawnExplosion(enemy.x, enemy.y, '#f97316', 14);
+      modernRenderer.triggerShake(4, 0.14);
+    }
+  }
+});
+engine.eventBus.on('boss:warning', () => {
+  audioSystem.stopMusic();
+  audioSystem.playBossWarning();
+  hapticSystem.trigger('bossWarning');
+});
+engine.eventBus.on('boss:spawned', () => {
+  const bossTheme = engine.session.visualMode === 'modern' ? 'modern_boss' : 'classic_boss';
+  audioSystem.startMusic(bossTheme);
+  hapticSystem.trigger('bossEntrance');
+});
+engine.eventBus.on('boss:phase', () => {
+  audioSystem.playPhaseTransition();
+  hapticSystem.trigger('bossPhase');
+  if (engine.renderer === modernRenderer) {
+    modernRenderer.triggerShake(8, 0.25);
+  }
+});
+engine.eventBus.on('boss:defeated', ({ boss }) => {
+  audioSystem.stopMusic();
+  audioSystem.playExplosion();
+  hapticSystem.trigger('bossDefeated');
+  achievementSystem.unlock('first_blood');
+  if (boss?.id === 'modern_14') achievementSystem.unlock('master_of_time');
+  if (boss?.id === 'modern_15') achievementSystem.unlock('god_slayer');
+  if (boss) {
+    if (engine.renderer === classicRenderer) {
+      classicRenderer.spawnExplosion(boss.x, boss.y, 2);
+    } else if (engine.renderer === modernRenderer) {
+      modernRenderer.spawnExplosion(boss.x, boss.y, '#facc15', 32);
+      modernRenderer.triggerShake(10, 0.35);
+    }
+  }
+});
+engine.eventBus.on('powerup:collected', ({ definition }) => {
+  if (definition?.kind === 'life') {
+    audioSystem.playExtraLife();
+    hapticSystem.trigger('extraLife');
+  } else if (definition?.kind === 'heal') {
+    audioSystem.playHeal();
+    hapticSystem.trigger('health');
+  } else if (definition?.kind === 'shield') {
+    audioSystem.playShieldUp();
+    hapticSystem.trigger('powerup');
+  } else {
+    audioSystem.playPowerUp();
+    hapticSystem.trigger('powerup');
+  }
+});
+engine.eventBus.on('shield:broken', () => {
+  audioSystem.playShieldBroken();
+  hapticSystem.trigger('shieldBroken');
+});
+engine.eventBus.on('player:hp_critical', () => {
+  hapticSystem.trigger('hpCritical');
+});
+engine.eventBus.on('player:damaged', (res) => {
+  if (res.damaged) {
+    audioSystem.playDamage();
+    hapticSystem.trigger('playerDamaged');
+    if (engine.renderer === modernRenderer) {
+      modernRenderer.triggerShake(7, 0.22);
+    }
+  } else if (res.absorbedByShield) {
+    hapticSystem.trigger('shieldHit');
+  }
+});
+engine.eventBus.on('weapon:megabomb', () => {
+  audioSystem.playMegaBomb();
+  hapticSystem.trigger('megaBomb');
+  if (engine.renderer === modernRenderer) {
+    modernRenderer.triggerShake(12, 0.35);
+  }
+});
+
+engine.eventBus.on('level:intro', ({ mode, level }) => {
+  if (mode === 'modern' && level?.audioTheme) {
+    audioSystem.startMusic(level.audioTheme);
+  }
+});
+
+engine.eventBus.on('escape:start', () => {
+  audioSystem.startMusic('escape');
+  hapticSystem.trigger('bossDefeated');
+});
+
+engine.eventBus.on('ending:start', () => {
+  audioSystem.startMusic('ending');
+  hapticSystem.trigger('chapterComplete');
+});
+
+engine.eventBus.on('level:completed', ({ mode, levelNumber }) => {
+  audioSystem.playLevelClear();
+  const totalLevels = mode === 'modern' ? 15 : 8;
+  storage.completeCampaignLevel(mode, engine.session.difficulty, levelNumber, totalLevels);
+  menu.refreshAll();
+});
+
+function finalizeRun(summary, completed) {
+  if (engine.runMetrics.runRecorded) return;
+  engine.runMetrics.runRecorded = true;
+  audioSystem.stopMusic();
+
+  const result = storage.recordRun(summary);
+  achievementSystem.evaluateRunSummary(summary);
+  if (result.isNewHighScore) {
+    audioSystem.playNewRecord();
+  } else if (completed) {
+    audioSystem.playLevelClear();
+  } else {
+    audioSystem.playGameOver();
+  }
+
+  menu.refreshAll();
+  const canRetryEscape = !completed && Boolean(engine.escapeSnapshot);
+  menu.showResult({
+    completed,
+    summary,
+    isNewHighScore: result.isNewHighScore,
+    highScore: result.highScore,
+    onReplay: () => {
+      if (canRetryEscape) {
+        engine.retryEscape();
+      } else {
+        engine.restartGame();
+      }
+    },
+  });
+}
+
+engine.eventBus.on('campaign:victory', (summary) => finalizeRun(summary, true));
+engine.eventBus.on('player:gameover', (summary) => finalizeRun(summary, false));
+
+// Attach keyboard & touch controls
+inputSystem.attachKeyboard(window, document);
+
+const touchButtons = document.querySelectorAll('.touch-btn[data-action]');
+touchButtons.forEach((button) => {
+  const action = button.dataset.action;
+  if (action) {
+    inputSystem.bindTouchButton(button, action);
+  }
+});
+inputSystem.bindJoystick(joystickBaseEl, joystickKnobEl);
+inputSystem.bindTouchDrag(canvas);
+
+// Sync UI buttons with game state
+function syncControls(state) {
+  if (btnPause) {
+    btnPause.disabled = state !== GAME_STATES.PLAYING && state !== GAME_STATES.PAUSED;
+    btnPause.textContent = state === GAME_STATES.PAUSED ? 'Lanjutkan' : 'Jeda';
+  }
+}
+
+engine.eventBus.on('state:change', ({ current }) => {
+  syncControls(current);
+  if (current === GAME_STATES.PAUSED || current === GAME_STATES.IDLE) {
+    audioSystem.stopMusic();
+    hapticSystem.stop();
+  } else if (current === GAME_STATES.PLAYING) {
+    const theme = engine.entities.boss
+      ? engine.session.visualMode === 'modern'
+        ? 'modern_boss'
+        : 'classic_boss'
+      : engine.session.visualMode === 'modern'
+        ? engine.levelSystem.currentLevel?.audioTheme || 'jotunheim'
+        : 'classic';
+    audioSystem.startMusic(theme);
+  }
+});
+
+// Throttled debug HUD updates
+let lastHudUpdate = 0;
+function updateDebugHud() {
+  const now = performance.now();
+  if (now - lastHudUpdate < 200) return;
+  lastHudUpdate = now;
+
+  const stats = engine.getDebugStats();
+  if (statScore) statScore.textContent = String(stats.score);
+  if (statFps) statFps.textContent = String(stats.fps);
+  if (statEntities) statEntities.textContent = String(stats.entities);
+  if (statHits) statHits.textContent = String(stats.hits);
+  if (bombCountBadge) bombCountBadge.textContent = `×${stats.bombs}`;
+  if (btnBomb) {
+    const empty = stats.bombs <= 0;
+    btnBomb.disabled = empty;
+    btnBomb.classList.toggle('is-empty', empty);
+  }
+}
+
+engine.eventBus.on('engine:tick', updateDebugHud);
+
+if (btnMenu) {
+  btnMenu.addEventListener('click', () => {
+    if (engine.state.is(GAME_STATES.PLAYING)) {
+      engine.pauseGame();
+    }
+    menu.show('home');
+  });
+}
+
+if (btnPause) {
+  btnPause.addEventListener('click', () => {
+    engine.togglePause();
+  });
+}
+
+if (btnRestart) {
+  btnRestart.addEventListener('click', () => {
+    menu.hide();
+    engine.restartGame();
+  });
+}
+
+// Responsive resize handling
+function handleResize() {
+  if (engine.renderer) {
+    engine.renderer.resize();
+  }
+  engine.render();
+}
+
+window.addEventListener('resize', handleResize);
+window.addEventListener('orientationchange', handleResize);
+
+// Auto-pause & suspend audio when tab becomes inactive
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (engine.state.is(GAME_STATES.PLAYING)) {
+      engine.pauseGame();
+    }
+    audioSystem.suspend();
+    hapticSystem.stop();
+  } else {
+    audioSystem.resume();
+  }
+});
+
+// PWA Service Worker registration with safe update flow
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) {
+    menu.setOfflineStatus('Offline tidak didukung browser ini');
+    return;
+  }
+
+  navigator.serviceWorker
+    .register('./sw.js', { scope: './' })
+    .then((registration) => {
+      if (registration.waiting) {
+        waitingWorker = registration.waiting;
+        updateBanner?.classList.remove('is-hidden');
+      }
+
+      registration.addEventListener('updatefound', () => {
+        const nextWorker = registration.installing;
+        if (!nextWorker) return;
+        nextWorker.addEventListener('statechange', () => {
+          if (nextWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            waitingWorker = nextWorker;
+            updateBanner?.classList.remove('is-hidden');
+          }
+        });
+      });
+
+      return navigator.serviceWorker.ready;
+    })
+    .then(() => {
+      menu.setOfflineStatus('Siap Offline (PWA)');
+    })
+    .catch(() => {
+      menu.setOfflineStatus('Mode Online');
+    });
+
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+}
+
+if (btnApplyUpdate) {
+  btnApplyUpdate.addEventListener('click', () => {
+    if (engine.state.is(GAME_STATES.PLAYING)) {
+      engine.pauseGame();
+    }
+    if (waitingWorker) {
+      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+    }
+  });
+}
+
+const btnExitApp = document.getElementById('btn-exit-app');
+if (btnExitApp) {
+  btnExitApp.addEventListener('click', () => {
+    if (engine.state.is(GAME_STATES.PLAYING)) {
+      const ok = globalThis.confirm('Keluar dari permainan saat ini? Audio dan simulasi akan dihentikan.');
+      if (!ok) return;
+      engine.pauseGame();
+    }
+    audioSystem.stopMusic();
+    hapticSystem.stop();
+    inputSystem.reset();
+    globalThis.alert('Progres lokal Anda aman. Anda dapat menutup tab atau aplikasi PWA ini dari browser/perangkat.');
+  });
+}
+
+syncControls(engine.state.current);
+handleResize();
+engine.startLoop();
+registerServiceWorker();
+
+window.__SPACE_IMPACT__ = {
+  engine,
+  inputSystem,
+  classicRenderer,
+  modernRenderer,
+  audioSystem,
+  storage,
+  menu,
+  GAME_CONFIG,
+};

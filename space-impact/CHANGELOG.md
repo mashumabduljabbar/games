@@ -1,0 +1,284 @@
+# Changelog
+
+Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
+
+## [1.0.0] - 2026-12-28
+
+### Added
+- **PWA Icon Suite (12 ukuran)**: `assets/icons/icon-16.png` hingga `icon-512.png` dengan maskable safe zone, terhubung ke `manifest.webmanifest` (`id: "./"`), favicon, dan `apple-touch-icon`.
+- **Halaman Tentang Game Final**: informasi versi `v1.0.0 (Stable)`, Kebijakan Privasi (100% lokal), pernyataan non-afiliasi, serta tombol `🚪 Keluar Aplikasi`.
+- **Release Testing (`tests/v100-release.test.mjs`)**: verifikasi konsistensi versi `1.0.0`, validasi manifest & ikon, serta uji rollback `StorageSystem.importJSON()`.
+- **Dokumentasi Rilis Final**: `docs/RELEASE_NOTES_v1.0.0.md`, `docs/PRIVACY.md`, `docs/UAT_CHECKLIST.md`, dan `docs/MAINTENANCE_GUIDE.md`.
+
+### Changed
+- **Hardening Save Data (`src/systems/StorageSystem.js`)**: `importJSON()` kini memvalidasi ukuran payload, struktur objek, serta melakukan rollback otomatis jika data korup/tidak valid.
+- **Hardening UI (`src/ui/MenuController.js`)**: sanitasi `escapeHtml()` pada input nama pemain dan nama file ekspor bertanggal (`space-impact-backup-YYYY-MM-DD.json`).
+- **Version Sync**: `version.json` (`1.0.0`, `status: "stable"`), `src/config/game.config.js` (`1.0.0`), dan `sw.js` (`space-impact-cache-v1.0.0`).
+
+### Known Issues
+- Pengujian perangkat fisik (Android, iOS, Desktop PWA) berstatus `PENDING USER VERIFICATION` (lihat `docs/UAT_CHECKLIST.md`).
+- Kesiapan distribusi publik terkait nama karakter/lokasi referensi non-canon memerlukan review IP berdasarkan `docs/ASSET_LICENSES.md`.
+
+## [0.9.5] - 2026-12-28
+
+### Added
+- **Modern Survival (`Multiverse Survivor`)**: gelombang tak terbatas lintas 15 lokasi Modern (Planetary → Galactic → Cosmic → Universal → Multiverse → Infinite), boss berkala tiap 5 gelombang (tanpa Battleworld Escape Sequence).
+- **Modern Boss Rush (`Multiverse Conqueror`)**: pertarungan 15 boss Modern berurutan (`1/15`–`15/15` hingga 5-fase God Emperor Doom) dengan pemulihan HP antarboss sesuai kesulitan (`30%` Mudah, `20%` Normal, `10%` Sulit).
+- **Achievement System (`src/config/achievements.config.js` & `src/systems/AchievementSystem.js`)**: 40 pencapaian dalam 5 kategori & 5 tier (`Bronze`, `Silver`, `Gold`, `Platinum`, `Legendary`), idempotent, retroactive unlock, serta meta-achievement `Space Impact Legend`.
+- **Halaman Pencapaian** (filter kategori & persentase), **Profil Pemain & Hall of Fame** lokal, dan **Ensiklopedia 23 Boss** (8 Classic + 15 Modern).
+- Dokumentasi `docs/RC_TEST_REPORT.md`, `docs/KNOWN_ISSUES.md`, dan suite pengujian `tests/v095-rc.test.mjs`.
+
+### Changed
+- Seluruh 18 kombinasi `(Classic | Modern) × (Campaign | Survival | Boss Rush) × (Mudah | Normal | Sulit)` kini aktif dan dapat dimainkan.
+- `sw.js` diperbarui ke `space-impact-cache-v0.9.5` dan `version.json` ke `0.9.5` (`status: "release-candidate"`).
+
+### Known Issues
+- Lihat `docs/KNOWN_ISSUES.md`.
+
+## [0.9.0] - 2026-12-28
+
+### Added
+- **Chapter IV — Ancaman Universal (`src/levels/modern/chapter4.levels.js`)**: Level 10 Celestial Realm (`Arishem the Judge`, 4 fase, 160–210s), Level 11 Titan (`Thanos`, 4 fase, 170–225s), Level 12 Dark Dimension (`Dormammu`, 4 fase, 180–240s).
+- **Chapter V — Ancaman Multiverse (`src/levels/modern/chapter5.levels.js`)**: Level 13 Shattered Universe (`Infinity Ultron`, 4 fase, 180–240s), Level 14 TVA & Citadel (`Kang the Conqueror`, 4 fase, 200–270s), Level 15 Battleworld (`God Emperor Doom`, **5 fase**, 225–300s).
+- **Battleworld Escape Sequence & Snapshot Retry**: pelarian berbatas waktu (`25s`/`35s`/`45s`) setelah Doom dikalahkan, dengan `retryEscape()` yang mengembalikan snapshot tanpa mengulang pertarungan Doom.
+- **Cinematic Ending**: sekuens penutup berbahasa Indonesia (dapat dilewati) + tema musik `ending` & `escape` + 6 tema musik Chapter IV–V.
+- **Interactive Galaxy Map (`Peta Galaksi`)**: peta pemilihan seluruh 5 Chapter & 15 Lokasi Modern terhubung ke `StorageSystem` per tingkat kesulitan.
+- 12 PNG boss baru + 18 PNG musuh tematik baru (total **88 file PNG Modern lokal**).
+- Dokumentasi `docs/GALAXY_MAP.md`, `docs/FINAL_BOSS_DESIGN.md`, `docs/CINEMATIC_ENDING.md`, serta suite pengujian `tests/modern-ch4-ch5.test.mjs`.
+
+### Changed
+- `StorageSystem.js` otomatis membuka Level 10 bagi pemain `v0.8.1` yang sudah menyelesaikan Level 09.
+- `sw.js` diperbarui ke `space-impact-cache-v0.9.0`.
+
+### Known Issues
+- 6 boss Chapter IV–V dan 18 musuh baru menggunakan ilustrasi PNG prosedural lokal karena kuota Nano Banana sedang `HTTP 429 (RESOURCE_EXHAUSTED)`.
+- Pengujian visual & perangkat fisik tercatat sebagai *pending manual verification*.
+
+## [0.8.1] - 2026-12-28
+
+### Added
+- 27 sprite PNG musuh tematik Modern (`assets/modern/enemies/<theme>/{scout,striker,heavy}.png`) untuk seluruh 9 lokasi Modern (Jotunheim s.d. Knowhere), terintegrasi melalui `AssetManager` dan `ModernRenderer._drawModernEnemy()`.
+- **Virtual Joystick** (analog, dead zone, radius, sensitivitas) dan **Touch Drag** (geser relatif tanpa teleportasi) melengkapi **D-Pad** pada `InputSystem.js`.
+- **Edge-Triggered Mega Bomb** (`consumeSpecialPress()`), badge jumlah amunisi langsung (`×1`, `×0`) dan auto-disable visual pada tombol `BOM`.
+- **Kustomisasi Kontrol Mobile** di menu Pengaturan: Metode Kontrol (`D-Pad`/`Virtual Joystick`/`Touch Drag`), Tukar Posisi Kiri-Kanan (`left-handed`), Sensitivitas (`0.5–2.0`), Ukuran Tombol (`Kecil`/`Normal`/`Besar`), Opasitas (`30–100%`), serta `Reset Pengaturan Kontrol` tanpa menghapus skor/progres.
+- Dokumentasi `docs/ENEMY_DESIGN.md`, `docs/MOBILE_CONTROLS.md`, dan suite pengujian `tests/v081-enhancements.test.mjs`.
+
+### Fixed
+- `Auto-Fire` kini otomatis berhenti saat `LEVEL_INTRO`, `BOSS_WARNING`, `WARP_JUMP`, dan `LEVEL_COMPLETE`.
+- Menahan tombol `BOM` atau `X` tidak lagi menghabiskan seluruh amunisi bom sekaligus.
+
+### Known Issues
+- 27 sprite musuh Modern dan sprite Galactus menggunakan ilustrasi PNG prosedural lokal karena kuota Nano Banana sedang `HTTP 429 (RESOURCE_EXHAUSTED)`.
+- Pengujian visual pada emulator 8 viewport dan perangkat smartphone fisik tercatat sebagai *pending manual verification*.
+
+## [0.8.0] - 2026-12-28
+
+### Added
+- **Chapter II — Ancaman Galaksi (`src/levels/modern/chapter2.levels.js`)**: Level 04 Xandar (`Ronan the Accuser`, 110–150s), Level 05 Asgard (`Hela`, 120–165s), Level 06 Muspelheim (`Surtur`, 135–180s).
+- **Chapter III — Ancaman Kosmik (`src/levels/modern/chapter3.levels.js`)**: Level 07 Ego's Planet (`Ego`, 135–180s), Level 08 Shadow Realm (`Gorr the God Butcher`, 145–195s, atmosfer monokrom kontras tinggi), Level 09 Knowhere (`Galactus`, 160–210s, **4 fase**, latar Kepala Celestial).
+- **Aset Boss & Power-Up**: 5 boss baru dihasilkan langsung via Nano Banana (`ronan`, `hela`, `surtur`, `ego`, `gorr`), 12 ikon PNG lokal Modern Power-Ups (`assets/modern/powerups/*.png`), serta fallback PNG lokal untuk `galactus` (karena kuota Nano Banana HTTP 429 habis).
+- **Warp Jump Transition**: animasi star-streak antarlokasi Modern (`WARP_JUMP`, dapat dilewati, tidak dihitung travel duration).
+- **Haptic Feedback System (`src/systems/HapticSystem.js`)**: Vibration API dengan 13 pola getaran, intensitas (`Rendah`/`Normal`/`Tinggi`), cooldown & prioritas, tombol `Uji Getaran`, dan stop otomatis saat pause/background.
+- **Active Power-Up HUD, Pickup Notification & Power-Up Guide**: indikator countdown buff dengan warna peringatan ≤5 dtk, notifikasi nilai HP aktual (`+10 HP` / `HP SUDAH PENUH`), dan panduan Power-Up dinamis di menu `Cara Bermain`.
+- **6 Tema Audio Modern Baru** (`xandar`, `asgard`, `muspelheim`, `ego`, `shadow_realm`, `knowhere`) + SFX `playHeal`, `playShieldUp`, `playShieldBroken`, `playBuffExpiring`.
+- Dokumentasi `docs/POWER_UP_DESIGN.md`, `docs/HAPTIC_FEEDBACK.md`, serta suite pengujian `tests/modern-ch2-ch3.test.mjs` dan `tests/haptic-powerups.test.mjs`.
+
+### Changed
+- `StorageSystem.js` otomatis membuka Level 04 bagi pemain `v0.7.2` yang sudah menyelesaikan Level 03 tanpa menghapus data lama.
+- `sw.js` diperbarui ke `space-impact-cache-v0.8.0` mencakup seluruh 31 aset PNG Modern dan modul baru.
+
+### Known Issues
+- Sprite & portrait **Galactus** saat ini menggunakan fallback PNG lokal terstruktur karena kuota model Nano Banana mencapai batas `HTTP 429 (RESOURCE_EXHAUSTED)` setelah 12+ generasi gambar; dapat diganti dengan hasil Nano Banana setelah kuota reset (~4 jam 45 menit).
+- Pengujian visual screenshot interaktif dan getaran fisik pada smartphone belum dilakukan secara langsung.
+
+## [0.7.2] - 2026-12-28
+
+### Added
+- 7 aset karakter & pesawat Modern berkualitas tinggi dihasilkan langsung dengan native AI Image Generation (**Nano Banana**), diproses menjadi PNG transparan teroptimasi:
+  - `assets/modern/bosses/laufey/sprite.png` & `portrait.png`
+  - `assets/modern/bosses/grandmaster/sprite.png` & `portrait.png`
+  - `assets/modern/bosses/high-evolutionary/sprite.png` & `portrait.png`
+  - `assets/modern/ships/starfighter.png`
+- `src/config/assets.config.js` (manifest aset lokal), `src/systems/AssetManager.js` (preloading lokal tanpa loading per frame), dan `src/systems/CharacterAnimator.js` (reusable animation state machine: `entrance`, `idle`, `attack`, `damage`, `phase_transition`, `defeat`).
+- Portrait karakter boss pada layar `BOSS_WARNING` countdown (`LAUFEY — RAJA FROST GIANT`, `GRANDMASTER — PENGUASA ARENA SAKAAR`, `HIGH EVOLUTIONARY — SANG MANIPULATOR EVOLUSI`).
+- Dokumentasi pipeline produksi aset AI: `docs/ASSET_GENERATION.md`.
+- Suite pengujian `tests/modern-assets.test.mjs`.
+
+### Changed
+- `ModernRenderer.js` merender sprite asli Nano Banana untuk 3 boss Chapter I dan pesawat Modern Starfighter dengan animasi berlapis, aura fase, dan damage flash sambil mempertahankan hitbox yang adil.
+- `sw.js` diperbarui ke `space-impact-cache-v0.7.2` dengan precache seluruh 7 aset PNG Modern serta modul baru.
+
+### Fixed
+- Mengganti representasi geometris sementara pada 3 boss Chapter I dan pesawat Modern menjadi sprite karakter ilustrasi 2D semi-realistis.
+
+### Known Issues
+- Screenshot gameplay interaktif langsung dari browser belum diambil secara otomatis pada sesi ini; verifikasi visual langsung di browser desktop & perangkat mobile sangat disarankan.
+
+## [0.7.1] - 2026-12-28
+
+### Added
+- **Hybrid Boss Spawn Mechanism**: `elapsedTravelTime >= maxTravelDuration || (elapsedTravelTime >= minTravelDuration && levelKills >= killTarget)` pada 8 level Classic (`45–120s`) dan 3 level Modern (`90–150s`), sehingga pemain pasif tanpa kill tetap bertemu boss.
+- **Boss Encounter State Machine (`ENCOUNTER_STATES`)** pada `LevelSystem.js`: `LEVEL_INTRO` → `TRAVEL` → `BOSS_APPROACH` → `BOSS_WARNING` → `BOSS_ENTERING` → `BOSS_FIGHT` → `BOSS_DEFEATED` → `LEVEL_COMPLETE`.
+- **Travel Progress Bar** monotonik & anti-NaN pada Classic HUD dan Modern HUD (menampilkan level, durasi, `%`, dan status `BOSS MENDEKAT!` saat ≥80%).
+- **Boss Warning & Countdown 3-2-1** visual + pembersihan musuh/proyektil musuh + perlindungan sementara pemain di Classic & Modern Mode.
+- **Boss Health Bar Lengkap**: menampilkan Nama Boss, HP Bar, `HP XX%`, dan `FASE X/Y` + notifikasi transisi fase tunggal (`FASE 2/3 — BOSS SEMAKIN KUAT!`).
+- **Boss Battle Music**: tema `classic_boss` (chiptune cepat) dan `modern_boss` (synthwave intens) serta SFX `playPhaseTransition()` di `AudioSystem.js`.
+- Suite pengujian `tests/boss-encounter.test.mjs` (6 skenario).
+
+### Fixed
+- Memperbaiki dead code `warningTimer` di `LevelSystem.js` sehingga visual peringatan boss di `ModernRenderer` dan `ClassicRenderer` aktif sesuai countdown.
+- Mencegah boss menerima damage sebelum selesai memasuki arena (`!boss.entered`).
+
+### Known Issues
+- Verifikasi visual & audio langsung di browser desktop serta perangkat mobile fisik tercatat sebagai *pending manual verification*.
+
+## [0.7.0] - 2026-12-28
+
+### Added
+- `src/renderers/ModernRenderer.js`: Renderer penuh warna berbasis Canvas 2D dengan pesawat modern original (oranye/biru/metalik, sayap aerodinamis, thruster plasma ganda, banking, muzzle flash, shield dome), 6-layer parallax background unik per level, particle pool & shockwave dengan batas kualitas grafis (`low`/`medium`/`high`), screen shake opsional, 3 desain boss unik, Modern HUD, Cinematic Level Intro (dapat dilewati), Boss Warning, dan layar penyelesaian Chapter I.
+- `src/levels/modern/chapter1.levels.js`: Chapter I — Ancaman Planet terdiri dari 3 level (`Jotunheim`, `Sakaar`, `Counter-Earth`) dengan environmental hazards (`frost_wave`, `scrap_portal`, `gravity_well`) dan 3 boss 3-fase (`Frost Sovereign`, `Gladiator Mech`, `Apex Geneticist`).
+- Musik sintetis Web Audio API per tema Modern (`jotunheim`, `sakaar`, `counter_earth`) tanpa BGM ganda, tetap mempertahankan `AudioSystem.unlock()`.
+- Pengaturan `Kualitas Grafis Modern` (`Rendah`, `Sedang`, `Tinggi`), filter Mode Visual pada `Skor Tertinggi`, serta tombol `Periksa Pembaruan` di Pengaturan (menggunakan `version.json` `cache: 'no-store'` + deteksi offline).
+- Suite pengujian `tests/modern-chapter1.test.mjs`.
+
+### Changed
+- Mode Modern (Petualangan Chapter I) diaktifkan di Menu Utama; Survival & Boss Rush Modern tetap nonaktif (Dalam Pengembangan).
+- `LevelSystem.js`, `GameEngine.js`, `Boss.js`, `StorageSystem.js`, dan `main.js` mendukung progres & skor Mode Modern terpisah dari Mode Klasik.
+- `sw.js` diperbarui ke `space-impact-cache-v0.7.0` dengan precache `ModernRenderer.js` dan `chapter1.levels.js`.
+
+### Fixed
+- Tidak ada regresi pada pengujian Mode Klasik (`v0.1.0`–`v0.6.0`).
+
+### Known Issues
+- Chapter II–V (Level 4–15), Modern Survival, Modern Boss Rush, dan Galaxy Map belum diimplementasikan (dijadwalkan di `v0.8.0`–`v0.9.0`).
+- Verifikasi visual parallax, partikel, dan audio Modern di browser desktop & perangkat mobile fisik perlu diuji manual.
+
+## [0.6.0] - 2026-12-28
+
+### Added
+- **Classic Survival Mode (Bertahan Hidup)**: gelombang musuh tanpa batas dengan eskalasi bertahap, boss klasik berkala tiap 3 gelombang, HUD gelombang/durasi/skor tertinggi, serta batas maksimum entity/proyektil (`maxActiveEnemies: 16`, `maxActiveProjectiles: 48`) untuk stabilitas performa.
+- **Classic Boss Rush Mode (Tantangan Boss)**: pertarungan berurutan 8 boss klasik (`1/8`–`8/8`) dengan balancing HP 90%, pemulihan terbatas `+30 HP` + power-up antarboss (tanpa mengisi ulang nyawa), HUD urutan boss & waktu, serta pencatatan rekor tercepat.
+- **High Score 9 Kategori Top 10** (`StorageSystem.js` `schemaVersion: 3`): `(Petualangan | Bertahan Hidup | Tantangan Boss) × (Mudah | Normal | Sulit)` dengan migrasi aman dari schema v1/v2 dan notifikasi Rekor Baru.
+- **Statistik Mode Klasik Lengkap**: total permainan, durasi, skor kumulatif, skor tertinggi, musuh/boss dikalahkan, akurasi tembakan, power-up, menang/kalah, level tertinggi, gelombang Survival tertinggi, dan rekor Boss Rush tercepat (dengan proteksi anti pencatatan ganda).
+- **Layar Hasil Game Over & Victory** dengan ringkasan statistik, badge Rekor Baru, tombol `Main Lagi`, dan `Kembali ke Menu`.
+- **Polishing Visual, Audio & Kontrol**: toggle `Efek Grid LCD`, efek suara 8-bit tambahan (`hit`, `extraLife`, `levelClear`, `newRecord`), kontrol SFX/Musik terpisah + slider volume + auto-suspend saat tab background, serta opsi `Tembak Otomatis (Auto-Fire)`.
+- Suite pengujian `tests/classic-complete.test.mjs`.
+
+### Changed
+- Mode Modern ditandai secara jelas sebagai `Modern (Dalam Pengembangan)` (disabled) pada menu pemilihan mode.
+- `sw.js` diperbarui ke `space-impact-cache-v0.6.0`.
+
+### Fixed
+- Tidak ada regresi pada pengujian `v0.1.0`–`v0.5.0`.
+
+### Known Issues
+- Mode Modern (Modern Renderer & 15 level Modern Campaign) belum diimplementasikan (dimulai pada `v0.7.0`).
+- Verifikasi interaktif browser desktop & perangkat mobile fisik (portrait/landscape, multitouch, offline PWA) tetap tercatat untuk pengujian manual.
+
+## [0.5.0] - 2026-12-28
+
+### Added
+- Lima file dokumentasi proyek lengkap: `docs/GAME_DESIGN.md`, `docs/LEVEL_DESIGN.md`, `docs/BOSS_DESIGN.md`, `docs/UI_UX.md`, dan `docs/DEPLOYMENT.md`.
+- `src/levels/classic/classic.levels.js`: 8 level Classic Campaign (`Level 01`–`Level 07`, `Level Final`) dengan 8 variasi background retro, variasi pola gerak musuh, eskalasi kesulitan, dan 8 boss klasik unik (`Dreadnought Mk-I`, `Twin Claw`, `Iron Jelly`, `Sentry Turret`, `Viper Wyrm`, `Pulsar Core`, `Siege Carrier`, `Omega Hive`).
+- `src/systems/LevelSystem.js`: manajemen Level Introduction, target gelombang musuh, kemunculan boss level, transisi `Misi Selesai` antarlevel, dan `Ending Klasik` (`GAME_STATES.VICTORY`).
+- 8 siluet pixel boss monokrom unik, 8 background retro, serta overlay Level Intro, Misi Selesai, dan Ending Klasik pada `ClassicRenderer.js`.
+- Pilihan level terbuka (level unlocking & replay) pada menu Setup Permainan (`MenuController.js`, `index.html`).
+- Suite pengujian `tests/classic-campaign.test.mjs`.
+
+### Changed
+- `StorageSystem.js` ditingkatkan ke `schemaVersion: 2` dengan penyimpanan progres campaign per tingkat kesulitan (`byDifficulty`) serta migrasi aman tanpa menghapus skor atau pengaturan lama.
+- `Enemy.js` mendukung pola gerak `straight`, `sine`, `zigzag`, dan `swoop`.
+- `Boss.js` mendukung `spriteId`, pola gerak `vertical`, `figure8`, `hover_fast`, `charge`, dan pola tembakan `burst`, `wave`, `aimed`, `spread3`, `spread5`.
+- `sw.js` diperbarui ke `space-impact-cache-v0.5.0` dengan precache `LevelSystem.js` dan `classic.levels.js`.
+
+### Fixed
+- Tidak ada regresi pada pengujian `v0.1.0`–`v0.4.0`.
+
+### Known Issues
+- Mode Survival Klasik dan Boss Rush Klasik belum diimplementasikan (dijadwalkan di `v0.6.0`).
+- Pengujian interaktif langsung di browser desktop & perangkat mobile fisik (playthrough visual 8 level, 3 tema LCD, multitouch, dan offline PWA) perlu diverifikasi manual.
+
+## [0.4.0] - 2026-12-28
+
+### Added
+- `src/renderers/ClassicRenderer.js` menghadirkan tampilan nostalgia Nokia 3310 monokrom dengan 3 tema LCD (`LCD Hijau`, `Hitam Putih`, `LCD Biru`), grid piksel tajam (`imageSmoothingEnabled = false`), sprite pixel art original (pemain, 3 tipe musuh, boss, power-up, ikon nyawa), animasi ledakan pixel, dan HUD bergaya Nokia.
+- `src/systems/AudioSystem.js` berbasis Web Audio API (single `AudioContext`, tanpa file audio eksternal) dengan efek suara 8-bit untuk tembakan, ledakan, power-up, damage, Mega Bomb, peringatan boss, dan game over.
+- Suite pengujian `tests/classic.test.mjs`.
+
+### Changed
+- `GameEngine.js` mendukung `setRenderer()` dan memancarkan event `player:shoot`.
+- `src/main.js` mengintegrasikan `ClassicRenderer`, `AudioSystem`, serta perpindahan tema LCD & pengaturan audio secara langsung.
+- `sw.js` diperbarui ke `space-impact-cache-v0.4.0` dengan precache modul baru.
+
+### Fixed
+- Tidak ada regresi pada pengujian `v0.1.0`–`v0.3.0`.
+
+### Known Issues
+- 8 level & 8 boss Classic Campaign belum diimplementasikan (dijadwalkan di `v0.5.0`).
+- Verifikasi visual LCD dan pemutaran suara Web Audio API di browser fisik perlu diuji manual.
+
+## [0.3.0] - 2026-12-28
+
+### Added
+- `src/config/difficulty.config.js` dengan 3 tingkat kesulitan (`Mudah`, `Normal`, `Sulit`) yang memengaruhi nyawa awal, kecepatan & HP musuh, peluang power-up, dan pengali skor.
+- `src/systems/StorageSystem.js` berbasis `localStorage` dengan `schemaVersion`, mekanisme migrasi data, penanganan JSON rusak, penyimpanan skor tertinggi per `(mode, jenis, kesulitan)`, statistik, pengaturan, reset progres dengan konfirmasi, serta ekspor/impor JSON.
+- Menu Utama lengkap berbahasa Indonesia (`src/ui/MenuController.js` + overlay pada `index.html`): Mulai Permainan (pilih mode, jenis, kesulitan), Lanjutkan Permainan, Skor Tertinggi, Pencapaian, Statistik, Pengaturan, Cara Bermain (termasuk panduan instalasi PWA iOS), dan Tentang Game.
+- Fondasi PWA: `manifest.webmanifest` (relative path `./`), ikon lokal original (`assets/icons/icon-192.png`, `assets/icons/icon-512.png`), `sw.js` dengan cache prefix khusus `space-impact-cache-v0.3.0`, pembersihan cache lama yang aman, serta banner notifikasi pembaruan yang tidak mengganggu pertempuran.
+- Dokumentasi lisensi aset `docs/ASSET_LICENSES.md` dan suite pengujian `tests/storage.test.mjs`.
+
+### Changed
+- `GameEngine`, `ScoreSystem`, `CombatSystem`, `main.js`, `index.html`, dan `main.css` diintegrasikan dengan tingkat kesulitan, penyimpanan otomatis saat Game Over, menu utama, serta registrasi Service Worker.
+
+### Fixed
+- Tidak ada regresi pada pengujian `v0.1.0` dan `v0.2.0`.
+
+### Known Issues
+- Classic Renderer, tema LCD visual, sprite retro, dan audio 8-bit belum diimplementasikan (dijadwalkan di `v0.4.0`).
+- Verifikasi instalasi PWA & mode offline penuh di browser fisik/HTTPS perlu diuji manual.
+
+## [0.2.0] - 2026-12-28
+
+### Added
+- Konfigurasi data-driven pertempuran: `src/config/weapons.config.js`, `src/config/enemies.config.js`, `src/config/bosses.config.js`.
+- Sistem Nyawa (Lives), Kesehatan (HP), damage, invulnerability frames, Energy Shield, dan respawn pada `Player`.
+- Senjata lengkap: Blaster, Double Shot, Triple Shot, Plasma Cannon, Homing Missile, Laser Beam (piercing), dan senjata khusus Mega Bomb (tombol `X` / tombol sentuh `BOM`).
+- Sistem Power-Up (`PowerUp.js`): upgrade senjata, Mega Bomb, Energy Shield, Pemulihan HP, Nyawa Tambahan, Rapid Fire, Speed Boost, dan Pengali Skor 2×.
+- Variasi musuh dasar (`Scout`, `Striker`, `Heavy Cruiser`) dengan HP, damage, skor, dan proyektil musuh.
+- Boss Engine dasar (`Boss.js`) dengan multi-phase berdasarkan rasio HP, pola tembakan bertingkat (`single`, `spread3`, `spread5`), dan Boss Health Bar.
+- `ScoreSystem` (skor, combo, decay timer, pengali skor) dan `CombatSystem`.
+- HUD pertempuran di canvas (Nyawa, HP bar, Bom, Skor, Combo, Senjata Aktif, Boss HP bar) dan efek visual Mega Bomb flash / aura perisai / kedipan i-frames.
+- Suite pengujian baru `tests/combat.test.mjs` (6 skenario).
+
+### Changed
+- `GameEngine`, `EntityManager`, `CollisionSystem`, `InputSystem`, `BaseRenderer`, dan halaman pratinjau `index.html` diperbarui untuk mendukung mekanisme tempur `v0.2.0`.
+- `tests/engine.test.mjs` disesuaikan pada skenario tabrakan fatal agar mencerminkan sistem Nyawa & HP `v0.2.0`.
+
+### Fixed
+- Tidak ada bug kritis yang ditemukan pada regresi `v0.1.0`.
+
+### Known Issues
+- Menu utama final, penyimpanan lokal (LocalStorage/IndexedDB), pengaturan, dan PWA belum tersedia (dijadwalkan di `v0.3.0`).
+- Audio 8-bit/Web Audio API dan Classic/Modern Renderer khusus belum tersedia (dijadwalkan di `v0.4.0` dan `v0.7.0`).
+
+## [0.1.0] - 2026-12-28
+
+### Added
+- Inisialisasi struktur proyek `space-impact/` beserta dokumentasi utama (`README.md`, `AGENTS.md`, `ROADMAP.md`, `TODO.md`, `version.json`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`).
+- Core game engine modular (`GameEngine`, `GameLoop`, `GameState`, `EventBus`, `EntityManager`) dengan proteksi double loop, delta time clamping, dan auto-pause saat tab tidak aktif.
+- Entitas `Player` dengan pergerakan 8 arah ternormalisasi, batas area permainan, dan senjata Blaster standar dengan fire cooldown berbasis waktu (`Projectile`).
+- Entitas `Enemy` dasar dengan spawner otomatis, pergerakan kanan-ke-kiri, dan pembersihan otomatis saat keluar viewport.
+- `CollisionSystem` AABB untuk deteksi tabrakan proyektil vs musuh dan pemain vs musuh.
+- `InputSystem` mendukung keyboard (Arrow, WASD, Space, P/Escape) dan kontrol sentuh mobile (virtual D-pad & tombol tembak) dengan multitouch serta reset input saat window kehilangan fokus.
+- `BaseRenderer` dengan logical resolution `960 × 540`, scaling proporsional, dan scrolling starfield.
+- Halaman preview pengembangan berbahasa Indonesia dengan layout responsif (desktop, mobile portrait, mobile landscape).
+- Suite pengujian otomatis `tests/engine.test.mjs`.
+
+### Changed
+- Tidak ada (rilis awal).
+
+### Fixed
+- Tidak ada (rilis awal).
+
+### Known Issues
+- Sistem nyawa, HP, damage, combo, power-up, dan boss belum tersedia (dijadwalkan di `v0.2.0`).
+- Audio, penyimpanan lokal, menu utama final, dan PWA belum tersedia (dijadwalkan di `v0.3.0`–`v0.4.0`).

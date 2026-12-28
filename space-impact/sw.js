@@ -1,0 +1,129 @@
+const CACHE_PREFIX = 'space-impact-cache-';
+const CACHE_NAME = `${CACHE_PREFIX}v1.0.0`;
+
+const PRECACHE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './version.json',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/modern/ships/starfighter.png',
+  './assets/modern/bosses/laufey/sprite.png',
+  './assets/modern/bosses/laufey/portrait.png',
+  './assets/modern/bosses/grandmaster/sprite.png',
+  './assets/modern/bosses/grandmaster/portrait.png',
+  './assets/modern/bosses/high-evolutionary/sprite.png',
+  './assets/modern/bosses/high-evolutionary/portrait.png',
+  './assets/modern/bosses/ronan/sprite.png',
+  './assets/modern/bosses/ronan/portrait.png',
+  './assets/modern/bosses/hela/sprite.png',
+  './assets/modern/bosses/hela/portrait.png',
+  './assets/modern/bosses/surtur/sprite.png',
+  './assets/modern/bosses/surtur/portrait.png',
+  './assets/modern/bosses/ego/sprite.png',
+  './assets/modern/bosses/ego/portrait.png',
+  './assets/modern/bosses/gorr/sprite.png',
+  './assets/modern/bosses/gorr/portrait.png',
+  './assets/modern/bosses/galactus/sprite.png',
+  './assets/modern/bosses/galactus/portrait.png',
+  './assets/modern/powerups/shield.png',
+  './assets/modern/powerups/health.png',
+  './assets/modern/powerups/extra-life.png',
+  './assets/modern/powerups/mega-bomb.png',
+  './assets/modern/powerups/double-shot.png',
+  './assets/modern/powerups/triple-shot.png',
+  './assets/modern/powerups/plasma-cannon.png',
+  './assets/modern/powerups/homing-missile.png',
+  './assets/modern/powerups/laser-beam.png',
+  './assets/modern/powerups/rapid-fire.png',
+  './assets/modern/powerups/speed-boost.png',
+  './assets/modern/powerups/score-multiplier.png',
+  './src/main.js',
+  './src/styles/main.css',
+  './src/config/game.config.js',
+  './src/config/weapons.config.js',
+  './src/config/enemies.config.js',
+  './src/config/bosses.config.js',
+  './src/config/difficulty.config.js',
+  './src/config/assets.config.js',
+  './src/config/achievements.config.js',
+  './src/core/EventBus.js',
+  './src/core/GameState.js',
+  './src/core/GameLoop.js',
+  './src/core/EntityManager.js',
+  './src/core/GameEngine.js',
+  './src/entities/Player.js',
+  './src/entities/Enemy.js',
+  './src/entities/Projectile.js',
+  './src/entities/PowerUp.js',
+  './src/entities/Boss.js',
+  './src/systems/InputSystem.js',
+  './src/systems/CollisionSystem.js',
+  './src/systems/ScoreSystem.js',
+  './src/systems/CombatSystem.js',
+  './src/systems/StorageSystem.js',
+  './src/systems/AudioSystem.js',
+  './src/systems/HapticSystem.js',
+  './src/systems/AssetManager.js',
+  './src/systems/AchievementSystem.js',
+  './src/systems/CharacterAnimator.js',
+  './src/systems/LevelSystem.js',
+  './src/levels/classic/classic.levels.js',
+  './src/levels/modern/chapter1.levels.js',
+  './src/levels/modern/chapter2.levels.js',
+  './src/levels/modern/chapter3.levels.js',
+  './src/levels/modern/chapter4.levels.js',
+  './src/levels/modern/chapter5.levels.js',
+  './src/levels/modern/modern.levels.js',
+  './src/renderers/BaseRenderer.js',
+  './src/renderers/ClassicRenderer.js',
+  './src/renderers/ModernRenderer.js',
+  './src/ui/MenuController.js',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  // Never cache external origins
+  if (url.origin !== self.location.origin) return;
+
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        }
+        return response;
+      });
+    })
+  );
+});

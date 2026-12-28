@@ -1,0 +1,793 @@
+import { BaseRenderer } from './BaseRenderer.js';
+import { GAME_STATES } from '../core/GameState.js';
+import { MODERN_ASSETS_MANIFEST } from '../config/assets.config.js';
+
+const QUALITY_LIMITS = Object.freeze({
+  low: { maxParticles: 36, glow: false, layers: 3 },
+  medium: { maxParticles: 85, glow: true, layers: 6 },
+  high: { maxParticles: 150, glow: true, layers: 6 },
+});
+
+export class ModernRenderer extends BaseRenderer {
+  constructor(canvas, config, { quality = 'medium', screenShake = true, assetManager = null } = {}) {
+    super(canvas, config);
+    this.quality = QUALITY_LIMITS[quality] ? quality : 'medium';
+    this.screenShakeEnabled = Boolean(screenShake);
+    this.assetManager = assetManager;
+    this.particles = [];
+    this.shockwaves = [];
+    this.shakeTimer = 0;
+    this.shakeIntensity = 0;
+    this.scrollOffset = 0;
+    this.muzzleFlashTimer = 0;
+    this.lastPlayerY = config.player.startY;
+    this.playerTilt = 0;
+  }
+
+  setQuality(quality) {
+    this.quality = QUALITY_LIMITS[quality] ? quality : 'medium';
+    const limit = QUALITY_LIMITS[this.quality].maxParticles;
+    if (this.particles.length > limit) {
+      this.particles.length = limit;
+    }
+  }
+
+  setScreenShake(enabled) {
+    this.screenShakeEnabled = Boolean(enabled);
+    if (!this.screenShakeEnabled) {
+      this.shakeTimer = 0;
+    }
+  }
+
+  triggerShake(intensity = 6, duration = 0.2) {
+    if (!this.screenShakeEnabled) return;
+    if (this.quality === 'low') intensity *= 0.4;
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+    this.shakeTimer = Math.max(this.shakeTimer, duration);
+  }
+
+  triggerMuzzleFlash() {
+    this.muzzleFlashTimer = 0.06;
+  }
+
+  spawnExplosion(x, y, color = '#f97316', count = 14) {
+    const limit = QUALITY_LIMITS[this.quality].maxParticles;
+    const toSpawn = this.quality === 'low' ? Math.ceil(count * 0.4) : count;
+
+    for (let i = 0; i < toSpawn && this.particles.length < limit; i += 1) {
+      const angle = (Math.PI * 2 * i) / toSpawn + Math.random() * 0.4;
+      const speed = 60 + Math.random() * 190;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 2 + Math.random() * 3.5,
+        color,
+        life: 0.35 + Math.random() * 0.25,
+        maxLife: 0.6,
+      });
+    }
+
+    if (this.quality !== 'low') {
+      this.shockwaves.push({ x, y, radius: 6, maxRadius: 48, color, life: 0.28, maxLife: 0.28 });
+    }
+  }
+
+  updateBackground(dt) {
+    super.updateBackground(dt);
+    this.scrollOffset += dt * 70;
+    if (this.muzzleFlashTimer > 0) {
+      this.muzzleFlashTimer = Math.max(0, this.muzzleFlashTimer - dt);
+    }
+    if (this.shakeTimer > 0) {
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      if (this.shakeTimer === 0) this.shakeIntensity = 0;
+    }
+
+    for (let i = this.particles.length - 1; i >= 0; i -= 1) {
+      const p = this.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) this.particles.splice(i, 1);
+    }
+
+    for (let i = this.shockwaves.length - 1; i >= 0; i -= 1) {
+      const sw = this.shockwaves[i];
+      sw.life -= dt;
+      sw.radius = sw.maxRadius * (1 - sw.life / sw.maxLife);
+      if (sw.life <= 0) this.shockwaves.splice(i, 1);
+    }
+  }
+
+  render(entityManager, gameState, systems = {}) {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const { scoreSystem, combatSystem, levelSystem } = systems;
+    const level = levelSystem?.currentLevel;
+    const palette = level?.palette || {
+      spaceTop: '#050b18',
+      spaceBottom: '#0f1c36',
+      nebulaA: 'rgba(56, 189, 248, 0.16)',
+      nebulaB: 'rgba(249, 115, 22, 0.14)',
+      planet: '#38bdf8',
+      planetRim: '#e0f2fe',
+      structure: '#1e293b',
+      particle: '#cbd5e1',
+      accent: '#38bdf8',
+    };
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.save();
+
+    if (this.shakeTimer > 0 && this.screenShakeEnabled) {
+      const dx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      const dy = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      ctx.translate(dx, dy);
+    }
+
+    // 6-layer cosmic parallax background
+    this._drawParallaxBackground(ctx, palette, level?.theme || 'jotunheim');
+
+    // Environmental hazard indicator tint
+    if (levelSystem?.hazardActiveTimer > 0) {
+      ctx.fillStyle =
+        level?.hazardType === 'frost_wave'
+          ? 'rgba(125, 211, 252, 0.14)'
+          : 'rgba(168, 85, 247, 0.14)';
+      ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    }
+
+    // Power-ups (using Modern PNG icons)
+    for (let i = 0; i < entityManager.powerUps.length; i += 1) {
+      this._drawModernPowerUp(ctx, entityManager.powerUps[i]);
+    }
+
+    // Projectiles with modern glow
+    for (let i = 0; i < entityManager.projectiles.length; i += 1) {
+      this._drawModernProjectile(ctx, entityManager.projectiles[i]);
+    }
+
+    // Enemies (using themed Modern enemy PNG sprites)
+    const activeTheme = level?.theme || 'jotunheim';
+    for (let i = 0; i < entityManager.enemies.length; i += 1) {
+      this._drawModernEnemy(ctx, entityManager.enemies[i], palette, activeTheme);
+    }
+
+    // Boss
+    if (entityManager.boss && entityManager.boss.active) {
+      this._drawModernBoss(ctx, entityManager.boss);
+    }
+
+    // Original Milano/Benatar-inspired Modern Spaceship
+    if (entityManager.player && entityManager.player.active) {
+      const dy = entityManager.player.y - this.lastPlayerY;
+      this.playerTilt = Math.max(-0.22, Math.min(0.22, dy * 0.035));
+      this.lastPlayerY = entityManager.player.y;
+      this._drawModernPlayer(ctx, entityManager.player);
+    }
+
+    // Shockwaves & Particles
+    for (let i = 0; i < this.shockwaves.length; i += 1) {
+      const sw = this.shockwaves[i];
+      ctx.strokeStyle = sw.color;
+      ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    for (let i = 0; i < this.particles.length; i += 1) {
+      const p = this.particles[i];
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+
+    // Mega Bomb shockwave flash
+    if (combatSystem && combatSystem.megaBombFlashTimer > 0) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.6, combatSystem.megaBombFlashTimer * 1.6).toFixed(2)})`;
+      ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    }
+
+    ctx.restore();
+
+    // Modern HUD + Active Power-Up HUD + Pickup Notification
+    if (!gameState.is(GAME_STATES.IDLE) && entityManager.player) {
+      this._drawModernHud(
+        ctx,
+        entityManager.player,
+        entityManager.boss,
+        scoreSystem,
+        levelSystem,
+        systems.bestScore || 0,
+        systems.bossPhaseNotice || null,
+        systems.pickupNotice || null
+      );
+    }
+
+    // Cinematic overlays
+    if (gameState.is(GAME_STATES.IDLE)) {
+      this._drawOverlay(ctx, 'SPACE IMPACT: REBORN', 'MODE MODERN — GALACTIC & COSMIC CAMPAIGN');
+    } else if (gameState.is(GAME_STATES.PAUSED)) {
+      this._drawOverlay(ctx, 'JEDA', 'Tekan P, Escape, atau Lanjutkan');
+    } else if (gameState.is(GAME_STATES.VICTORY)) {
+      const score = scoreSystem ? scoreSystem.score : 0;
+      this._drawOverlay(
+        ctx,
+        'MODERN CAMPAIGN SELESAI!',
+        `Multiverse Terselamatkan! Skor Akhir: ${score}`
+      );
+    } else if (levelSystem && levelSystem.isEndingActive()) {
+      this._drawCinematicEnding(ctx);
+    } else if (levelSystem && levelSystem.isWarpActive()) {
+      this._drawWarpJump(ctx, levelSystem);
+    } else if (levelSystem && levelSystem.isIntroActive() && level) {
+      this._drawCinematicIntro(ctx, level);
+    } else if (levelSystem && levelSystem.isWarningActive() && level) {
+      const count = Math.max(1, Math.ceil(levelSystem.warningTimer));
+      this._drawBossWarning(ctx, level.boss, count);
+    } else if (levelSystem && levelSystem.isClearActive() && level) {
+      this._drawOverlay(ctx, 'MISI SELESAI', `${level.location} diamankan — Menuju sektor berikutnya`);
+    }
+  }
+
+  _drawParallaxBackground(ctx, palette, theme) {
+    const q = QUALITY_LIMITS[this.quality];
+
+    // Layer 1: Deep space gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, this.logicalHeight);
+    grad.addColorStop(0, palette.spaceTop);
+    grad.addColorStop(1, palette.spaceBottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+
+    // Layer 2: Distant stars
+    for (let i = 0; i < this.stars.length; i += 1) {
+      const s = this.stars[i];
+      ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha.toFixed(2)})`;
+      ctx.fillRect(s.x, s.y, s.size, s.size);
+    }
+
+    // Layer 3: Nebula clouds
+    if (q.layers >= 3) {
+      const nx = (this.scrollOffset * 0.15) % (this.logicalWidth + 320);
+      ctx.fillStyle = palette.nebulaA;
+      ctx.beginPath();
+      ctx.ellipse(this.logicalWidth + 160 - nx, 160, 220, 90, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = palette.nebulaB;
+      ctx.beginPath();
+      ctx.ellipse((this.logicalWidth * 1.4 - nx * 0.7) % (this.logicalWidth + 240), 390, 200, 80, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (q.layers < 6) return;
+
+    // Layer 4: Planet / Wormhole / Knowhere Celestial Head
+    const px = this.logicalWidth - ((this.scrollOffset * 0.08) % (this.logicalWidth + 240)) + 80;
+    ctx.save();
+    if (theme === 'knowhere') {
+      // Colossal severed Celestial Head silhouette for Knowhere
+      ctx.fillStyle = '#475569';
+      ctx.globalAlpha = 0.4;
+      ctx.beginPath();
+      ctx.arc(px, 165, 86, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c084fc';
+      ctx.fillRect(px - 44, 148, 28, 14);
+      ctx.fillRect(px + 10, 148, 28, 14);
+    } else {
+      ctx.fillStyle = palette.planet;
+      ctx.globalAlpha = 0.28;
+      ctx.beginPath();
+      ctx.arc(px, 145, 76, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = palette.planetRim;
+      ctx.lineWidth = theme === 'sakaar' ? 5 : 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Layer 5: Environmental structures (parallax mid-foreground)
+    ctx.fillStyle = palette.structure;
+    ctx.globalAlpha = 0.55;
+    const step = 120;
+    const offset = (this.scrollOffset * 0.55) % step;
+    for (let x = -step; x < this.logicalWidth + step; x += step) {
+      const sx = x - offset;
+      if (theme === 'jotunheim') {
+        // Ice crystal peaks
+        ctx.beginPath();
+        ctx.moveTo(sx, this.logicalHeight);
+        ctx.lineTo(sx + 55, this.logicalHeight - 62);
+        ctx.lineTo(sx + 110, this.logicalHeight);
+        ctx.closePath();
+        ctx.fill();
+      } else if (theme === 'sakaar') {
+        // Junkyard towers & arena silhouette
+        ctx.fillRect(sx + 10, this.logicalHeight - 54, 34, 54);
+        ctx.fillRect(sx + 56, this.logicalHeight - 36, 42, 36);
+      } else {
+        // Counter-Earth bio-lab domes
+        ctx.beginPath();
+        ctx.arc(sx + 60, this.logicalHeight, 44, Math.PI, 0);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Layer 6: Foreground atmospheric particles
+    ctx.fillStyle = palette.particle;
+    ctx.globalAlpha = 0.45;
+    for (let i = 0; i < 18; i += 1) {
+      const fx = (this.logicalWidth - ((this.scrollOffset * 2.2 + i * 73) % (this.logicalWidth + 40)));
+      const fy = ((i * 97 + this.scrollOffset * 0.4) % this.logicalHeight);
+      ctx.fillRect(fx, fy, 2.5, 2.5);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  _drawModernPlayer(ctx, player) {
+    if (player.invulnerableTimer > 0 && Math.floor(player.invulnerableTimer * 16) % 2 === 0) {
+      return;
+    }
+
+    const { x, y, width, height } = player;
+    const hw = width / 2;
+    const hh = height / 2;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(this.playerTilt);
+
+    // Dual plasma thrusters
+    const flameLen = player.speedBoostTimer > 0 ? 22 : 14;
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(-hw + 2, -9);
+    ctx.lineTo(-hw - flameLen, -6);
+    ctx.lineTo(-hw + 2, -3);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(-hw + 2, 3);
+    ctx.lineTo(-hw - flameLen, 6);
+    ctx.lineTo(-hw + 2, 9);
+    ctx.closePath();
+    ctx.fill();
+
+    const starfighterImg = this.assetManager?.get(MODERN_ASSETS_MANIFEST.starfighter);
+    if (starfighterImg) {
+      // Draw Nano Banana retro-futuristic starfighter sprite aligned to player hitbox
+      const drawW = width + 24;
+      const drawH = height + 14;
+      ctx.drawImage(starfighterImg, -drawW / 2, -drawH / 2, drawW, drawH);
+    } else {
+      // Fallback aerodynamic hull when running headless / before image loads
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(6, -6);
+      ctx.lineTo(-hw + 2, -hh - 6);
+      ctx.lineTo(-hw + 12, -4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(6, 6);
+      ctx.lineTo(-hw + 2, hh + 6);
+      ctx.lineTo(-hw + 12, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#1d4ed8';
+      ctx.beginPath();
+      ctx.moveTo(hw + 4, 0);
+      ctx.lineTo(hw - 12, -9);
+      ctx.lineTo(-hw + 4, -10);
+      ctx.lineTo(-hw, 0);
+      ctx.lineTo(-hw + 4, 10);
+      ctx.lineTo(hw - 12, 9);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-hw + 8, -3, width - 20, 6);
+
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.ellipse(6, 0, 9, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Muzzle flash
+    if (this.muzzleFlashTimer > 0) {
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(hw + 7, 0, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Energy shield dome
+    if (player.shieldTimer > 0) {
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hw + 12, hh + 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  _drawModernEnemy(ctx, enemy, palette, theme = 'jotunheim') {
+    const { x, y, width, height } = enemy;
+    const hw = width / 2;
+    const hh = height / 2;
+    const bob = Math.sin((enemy.age || 0) * 5) * 2.5;
+
+    ctx.save();
+    ctx.translate(x, y + bob);
+
+    const enemyGroup = MODERN_ASSETS_MANIFEST.enemies?.[theme] || MODERN_ASSETS_MANIFEST.enemies?.jotunheim;
+    const spritePath = enemyGroup?.[enemy.type] || enemyGroup?.scout;
+    const enemyImg = spritePath ? this.assetManager?.get(spritePath) : null;
+
+    if (enemyImg) {
+      const drawW = width + 14;
+      const drawH = height + 12;
+      ctx.drawImage(enemyImg, -drawW / 2, -drawH / 2, drawW, drawH);
+    } else {
+      ctx.fillStyle = enemy.type === 'heavy' ? '#7c3aed' : enemy.type === 'striker' ? palette.accent : '#e11d48';
+      ctx.beginPath();
+      ctx.moveTo(-hw, 0);
+      ctx.lineTo(-hw + 12, -hh);
+      ctx.lineTo(hw, -hh * 0.6);
+      ctx.lineTo(hw - 6, 0);
+      ctx.lineTo(hw, hh * 0.6);
+      ctx.lineTo(-hw + 12, hh);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  _drawModernBoss(ctx, boss) {
+    const { x, y, width, height } = boss;
+    const hw = width / 2;
+    const hh = height / 2;
+    const anim = boss.animator ? boss.animator.getTransform(boss.currentPhaseIndex || 0) : {
+      offsetX: 0, offsetY: 0, scale: 1, rotation: 0, damageFlash: false, phasePulse: false, auraIntensity: 0.35,
+    };
+
+    ctx.save();
+    ctx.translate(x + anim.offsetX, y + anim.offsetY);
+    ctx.rotate(anim.rotation);
+    ctx.scale(anim.scale, anim.scale);
+
+    // Phase-scaled cosmic aura behind boss (never part of hitbox)
+    const auraColor =
+      boss.bossStyle === 'jotunheim_boss'
+        ? '#38bdf8'
+        : boss.bossStyle === 'sakaar_boss'
+          ? '#f97316'
+          : '#a855f7';
+
+    if (QUALITY_LIMITS[this.quality].glow) {
+      ctx.save();
+      ctx.strokeStyle = auraColor;
+      ctx.globalAlpha = anim.phasePulse ? 0.85 : anim.auraIntensity;
+      ctx.lineWidth = anim.phasePulse ? 5 : 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hw + 28, hh + 34, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const assetEntry = MODERN_ASSETS_MANIFEST.bosses[boss.bossStyle];
+    const bossImg = assetEntry ? this.assetManager?.get(assetEntry.sprite) : null;
+
+    if (bossImg) {
+      // Imposing 42-48% arena height (~240px) while keeping fair inner hitbox
+      const targetH = 240;
+      const aspect = bossImg.naturalWidth && bossImg.naturalHeight
+        ? bossImg.naturalWidth / bossImg.naturalHeight
+        : 0.85;
+      const targetW = targetH * aspect;
+      ctx.drawImage(bossImg, -targetW / 2, -targetH / 2, targetW, targetH);
+
+      if (anim.damageFlash) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, targetW * 0.42, targetH * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = auraColor;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hw, hh, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  _drawModernProjectile(ctx, proj) {
+    ctx.save();
+    if (QUALITY_LIMITS[this.quality].glow) {
+      ctx.shadowColor = proj.color || '#38bdf8';
+      ctx.shadowBlur = 8;
+    }
+    ctx.fillStyle = proj.color || '#38bdf8';
+    ctx.fillRect(
+      proj.x - proj.width / 2,
+      proj.y - proj.height / 2,
+      proj.width,
+      proj.height
+    );
+    ctx.restore();
+  }
+
+  _drawModernPowerUp(ctx, item) {
+    const iconPath = MODERN_ASSETS_MANIFEST.powerups[item.definition.id];
+    const iconImg = iconPath ? this.assetManager?.get(iconPath) : null;
+    if (iconImg) {
+      const sz = 32;
+      ctx.drawImage(iconImg, item.x - sz / 2, item.y - sz / 2, sz, sz);
+    } else {
+      this._drawPowerUp(ctx, item);
+    }
+  }
+
+  _drawCinematicEnding(ctx) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(5, 8, 17, 0.92)';
+    ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#facc15';
+    ctx.font = '800 30px system-ui, sans-serif';
+    ctx.fillText('SPACE IMPACT: REBORN — THE MULTIVERSE WAR', this.logicalWidth / 2, 165);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '500 18px system-ui, sans-serif';
+    ctx.fillText('Battleworld telah runtuh. Sang penguasa multiverse telah dikalahkan.', this.logicalWidth / 2, 230);
+    ctx.fillText('Di antara retakan ruang dan waktu, sebuah harapan baru muncul.', this.logicalWidth / 2, 264);
+    ctx.fillText('Timeline multiverse kembali stabil. Perjalanan antariksa terus berlanjut.', this.logicalWidth / 2, 298);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '500 14px system-ui, sans-serif';
+    ctx.fillText('Tekan Spasi untuk melewati Cinematic Ending', this.logicalWidth / 2, 370);
+    ctx.restore();
+  }
+
+  _drawWarpJump(ctx, levelSystem) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(4, 10, 26, 0.82)';
+    ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 26; i += 1) {
+      const y = (i * 23 + this.scrollOffset * 0.5) % this.logicalHeight;
+      const x = ((i * 137 + this.scrollOffset * 14) % (this.logicalWidth + 120)) - 60;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 90, y);
+      ctx.stroke();
+    }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = '800 32px system-ui, sans-serif';
+    ctx.fillText('WARP JUMP...', this.logicalWidth / 2, this.logicalHeight / 2 - 10);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '500 14px system-ui, sans-serif';
+    ctx.fillText('Menuju sektor berikutnya — Tekan Spasi untuk melewati', this.logicalWidth / 2, this.logicalHeight / 2 + 26);
+    ctx.restore();
+  }
+
+  _drawModernHud(
+    ctx,
+    player,
+    boss,
+    scoreSystem,
+    levelSystem,
+    bestScore,
+    bossPhaseNotice = null,
+    pickupNotice = null
+  ) {
+    ctx.save();
+    // Top-left panel
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.76)';
+    ctx.fillRect(14, 12, 250, 56);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Nyawa: ${player.lives}  |  Bom: ${player.bombs}`, 22, 30);
+
+    const hpRatio = Math.max(0, player.hp / player.maxHp);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(22, 40, 160, 12);
+    ctx.fillStyle = hpRatio > 0.35 ? '#34d399' : '#f43f5e';
+    ctx.fillRect(22, 40, 160 * hpRatio, 12);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.fillText(`${Math.ceil(player.hp)}/${player.maxHp}`, 188, 50);
+
+    // Top-right panel
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.76)';
+    ctx.fillRect(this.logicalWidth - 264, 12, 250, 56);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 14px system-ui, sans-serif';
+    const score = scoreSystem ? scoreSystem.score : 0;
+    ctx.fillText(`Skor: ${score}  (HI: ${bestScore})`, this.logicalWidth - 22, 30);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '600 12px system-ui, sans-serif';
+    const lvLabel = levelSystem?.currentLevel ? `${levelSystem.currentLevel.location} • ` : '';
+    ctx.fillText(`${lvLabel}${player.getWeapon().label}`, this.logicalWidth - 22, 50);
+
+    // Center: Boss HP Bar (Name, HP %, Phase) OR Travel Progress Bar
+    const barW = 340;
+    const barX = (this.logicalWidth - barW) / 2;
+    if (boss && boss.active) {
+      const info = boss.getPhaseInfo();
+      ctx.fillStyle = 'rgba(7, 11, 20, 0.86)';
+      ctx.fillRect(barX - 8, 12, barW + 16, 48);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fb923c';
+      ctx.font = '700 12px system-ui, sans-serif';
+      ctx.fillText(
+        `${boss.name}  •  HP ${info.hpPercent}%  •  FASE ${info.current}/${info.total}`,
+        this.logicalWidth / 2,
+        26
+      );
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(barX, 36, barW, 12);
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(barX, 36, barW * (info.hpPercent / 100), 12);
+
+      if (bossPhaseNotice) {
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '700 14px system-ui, sans-serif';
+        ctx.fillText(bossPhaseNotice.text, this.logicalWidth / 2, 78);
+      }
+    } else if (levelSystem && levelSystem.isEscapeActive()) {
+      const prog = levelSystem.getEscapeProgress();
+      const pct = Math.round(prog * 100);
+      const left = Math.ceil(levelSystem.escapeTimer);
+      ctx.fillStyle = 'rgba(127, 29, 29, 0.85)';
+      ctx.fillRect(barX - 8, 12, barW + 16, 44);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '800 12px system-ui, sans-serif';
+      ctx.fillText(`PELARIAN BATTLEWORLD • PORTAL ${pct}% (${left} dtk)`, this.logicalWidth / 2, 26);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(barX, 35, barW, 10);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(barX, 35, barW * prog, 10);
+    } else if (levelSystem && levelSystem.active && levelSystem.gameType === 'campaign') {
+      const prog = levelSystem.getTravelProgress();
+      const pct = Math.round(prog * 100);
+      const secs = Math.floor(levelSystem.elapsedTravelTime);
+      const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+      const ss = String(secs % 60).padStart(2, '0');
+      const statusText =
+        pct >= 80 ? 'BOSS MENDEKAT!' : `${levelSystem.currentLevel?.name || 'Level'} • ${mm}:${ss}`;
+
+      ctx.fillStyle = 'rgba(7, 11, 20, 0.78)';
+      ctx.fillRect(barX - 8, 12, barW + 16, 44);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = pct >= 80 ? '#fbbf24' : '#e2e8f0';
+      ctx.font = '700 12px system-ui, sans-serif';
+      ctx.fillText(`${statusText}  (${pct}%)`, this.logicalWidth / 2, 26);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(barX, 35, barW, 10);
+      ctx.fillStyle = pct >= 80 ? '#f59e0b' : '#38bdf8';
+      ctx.fillRect(barX, 35, barW * prog, 10);
+    }
+
+    // Active Timed Power-Ups (bottom-left pills with countdown & 5s warning color)
+    const activeBuffs = [];
+    if (player.shieldTimer > 0) activeBuffs.push({ label: 'SHIELD', sec: player.shieldTimer, color: '#22d3ee' });
+    if (player.rapidFireTimer > 0) activeBuffs.push({ label: 'RAPID', sec: player.rapidFireTimer, color: '#fbbf24' });
+    if (player.speedBoostTimer > 0) activeBuffs.push({ label: 'SPEED', sec: player.speedBoostTimer, color: '#60a5fa' });
+    if (scoreSystem && scoreSystem.multiplierTimer > 0) {
+      activeBuffs.push({ label: 'SKOR 2X', sec: scoreSystem.multiplierTimer, color: '#c084fc' });
+    }
+    let bx = 14;
+    for (let i = 0; i < activeBuffs.length; i += 1) {
+      const b = activeBuffs[i];
+      const warn = b.sec <= 5;
+      ctx.fillStyle = warn ? 'rgba(180, 83, 9, 0.88)' : 'rgba(15, 23, 42, 0.82)';
+      ctx.fillRect(bx, this.logicalHeight - 36, 102, 24);
+      ctx.strokeStyle = warn ? '#fbbf24' : b.color;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, this.logicalHeight - 36, 102, 24);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${b.label} ${Math.ceil(b.sec)}s`, bx + 51, this.logicalHeight - 20);
+      bx += 108;
+    }
+
+    // Pickup Notification toast (non-blocking)
+    if (pickupNotice) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.fillRect(this.logicalWidth / 2 - 150, 66, 300, 38);
+      ctx.strokeStyle = pickupNotice.color || '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(this.logicalWidth / 2 - 150, 66, 300, 38);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = pickupNotice.color || '#38bdf8';
+      ctx.font = '700 12px system-ui, sans-serif';
+      ctx.fillText(`${pickupNotice.title} — ${pickupNotice.detail}`, this.logicalWidth / 2, 89);
+    }
+    ctx.restore();
+  }
+
+  _drawCinematicIntro(ctx, level) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(5, 8, 17, 0.76)';
+    ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = level.palette.accent;
+    ctx.font = '700 16px system-ui, sans-serif';
+    ctx.fillText(`${level.chapter} — ${level.chapterTitle}`, this.logicalWidth / 2, 210);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 40px system-ui, sans-serif';
+    ctx.fillText(`${level.name.toUpperCase()} — ${level.location.toUpperCase()}`, this.logicalWidth / 2, 258);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '500 16px system-ui, sans-serif';
+    ctx.fillText(level.description, this.logicalWidth / 2, 298);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '500 13px system-ui, sans-serif';
+    ctx.fillText('Tekan Spasi / Ketuk untuk melewati intro', this.logicalWidth / 2, 336);
+    ctx.restore();
+  }
+
+  _drawBossWarning(ctx, bossCfg, countdown = 3) {
+    const assetEntry = bossCfg ? MODERN_ASSETS_MANIFEST.bosses[bossCfg.bossStyle] : null;
+    const portraitImg = assetEntry ? this.assetManager?.get(assetEntry.portrait) : null;
+    const displayName = assetEntry?.displayName || bossCfg?.name || 'BOSS';
+    const title = assetEntry?.title || 'MUSUH RAKSASA TERDETEKSI';
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.fillRect(140, 145, 680, 240);
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(140, 145, 680, 240);
+
+    if (portraitImg) {
+      ctx.drawImage(portraitImg, 170, 175, 160, 160);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(170, 175, 160, 160);
+    }
+
+    const textX = portraitImg ? 560 : this.logicalWidth / 2;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ef4444';
+    ctx.font = '800 26px system-ui, sans-serif';
+    ctx.fillText('PERINGATAN! MUSUH RAKSASA TERDETEKSI', textX, 198);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 30px system-ui, sans-serif';
+    ctx.fillText(displayName, textX, 242);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '700 16px system-ui, sans-serif';
+    ctx.fillText(title, textX, 272);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '800 42px system-ui, sans-serif';
+    ctx.fillText(`${countdown}`, textX, 336);
+    ctx.restore();
+  }
+}

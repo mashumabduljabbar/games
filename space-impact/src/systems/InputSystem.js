@@ -1,0 +1,359 @@
+const KEY_BINDINGS = {
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+  Space: 'fire',
+  KeyX: 'special',
+};
+
+const PREVENT_DEFAULT_CODES = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Space',
+]);
+
+export class InputSystem {
+  constructor({ onPauseToggle = null } = {}) {
+    this.onPauseToggle = onPauseToggle;
+
+    this.keyboardState = {
+      up: false,
+      down: false,
+      left: false,
+      right: false,
+      fire: false,
+      special: false,
+    };
+
+    // Map<pointerId, actionName> for reliable multitouch tracking
+    this.pointerActions = new Map();
+    this.sensitivity = 1.0;
+    this.joystickPointerId = null;
+    this.joystickVector = { x: 0, y: 0 };
+    this.dragPointerId = null;
+    this.dragLastPos = null;
+    this.dragVector = { x: 0, y: 0 };
+    this.dragEnabled = false;
+    this._specialLatch = false;
+    this._specialJustPressed = false;
+    this._boundCleanups = [];
+
+    this._handleKeyDown = this._handleKeyDown.bind(this);
+    this._handleKeyUp = this._handleKeyUp.bind(this);
+    this._handleBlur = this._handleBlur.bind(this);
+    this._handleVisibilityChange = this._handleVisibilityChange.bind(this);
+  }
+
+  attachKeyboard(targetWindow = globalThis.window, targetDocument = globalThis.document) {
+    if (!targetWindow) return;
+    targetWindow.addEventListener('keydown', this._handleKeyDown);
+    targetWindow.addEventListener('keyup', this._handleKeyUp);
+    targetWindow.addEventListener('blur', this._handleBlur);
+    targetWindow.addEventListener('orientationchange', this._handleBlur);
+
+    if (targetDocument) {
+      targetDocument.addEventListener('visibilitychange', this._handleVisibilityChange);
+    }
+
+    this._boundCleanups.push(() => {
+      targetWindow.removeEventListener('keydown', this._handleKeyDown);
+      targetWindow.removeEventListener('keyup', this._handleKeyUp);
+      targetWindow.removeEventListener('blur', this._handleBlur);
+      targetWindow.removeEventListener('orientationchange', this._handleBlur);
+      if (targetDocument) {
+        targetDocument.removeEventListener('visibilitychange', this._handleVisibilityChange);
+      }
+    });
+  }
+
+  bindTouchButton(element, action) {
+    if (!element) return;
+
+    const onPointerDown = (event) => {
+      event.preventDefault();
+      if (element.setPointerCapture) {
+        try {
+          element.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore capture errors on synthetic events
+        }
+      }
+      this.pointerActions.set(event.pointerId, action);
+      element.classList.add('is-pressed');
+    };
+
+    const releasePointer = (event) => {
+      if (this.pointerActions.has(event.pointerId)) {
+        this.pointerActions.delete(event.pointerId);
+      }
+      if (!this._hasActionPointer(action)) {
+        element.classList.remove('is-pressed');
+      }
+    };
+
+    element.addEventListener('pointerdown', onPointerDown);
+    element.addEventListener('pointerup', releasePointer);
+    element.addEventListener('pointercancel', releasePointer);
+    element.addEventListener('lostpointercapture', releasePointer);
+
+    this._boundCleanups.push(() => {
+      element.removeEventListener('pointerdown', onPointerDown);
+      element.removeEventListener('pointerup', releasePointer);
+      element.removeEventListener('pointercancel', releasePointer);
+      element.removeEventListener('lostpointercapture', releasePointer);
+    });
+  }
+
+  _hasActionPointer(action) {
+    for (const activeAction of this.pointerActions.values()) {
+      if (activeAction === action) return true;
+    }
+    return false;
+  }
+
+  _handleKeyDown(event) {
+    if (event.code === 'KeyP' || event.code === 'Escape') {
+      if (!event.repeat && this.onPauseToggle) {
+        this.onPauseToggle();
+      }
+      return;
+    }
+
+    const action = KEY_BINDINGS[event.code];
+    if (!action) return;
+
+    if (PREVENT_DEFAULT_CODES.has(event.code)) {
+      event.preventDefault();
+    }
+    this.keyboardState[action] = true;
+  }
+
+  _handleKeyUp(event) {
+    const action = KEY_BINDINGS[event.code];
+    if (!action) return;
+    this.keyboardState[action] = false;
+  }
+
+  _handleBlur() {
+    this.reset();
+  }
+
+  _handleVisibilityChange() {
+    if (globalThis.document && globalThis.document.hidden) {
+      this.reset();
+    }
+  }
+
+  setSensitivity(value) {
+    this.sensitivity = Math.max(0.5, Math.min(2.0, Number(value) || 1.0));
+  }
+
+  setDragEnabled(enabled) {
+    this.dragEnabled = Boolean(enabled);
+    if (!this.dragEnabled) {
+      this.dragPointerId = null;
+      this.dragLastPos = null;
+      this.dragVector.x = 0;
+      this.dragVector.y = 0;
+    }
+  }
+
+  bindJoystick(baseEl, knobEl) {
+    if (!baseEl || !knobEl) return;
+    const maxRadius = 42;
+    const deadZone = 0.15;
+
+    const updateKnob = (clientX, clientY) => {
+      const rect = baseEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = clientX - cx;
+      const dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      const clamped = Math.min(dist, maxRadius);
+      const angle = Math.atan2(dy, dx);
+      const nx = dist > 0 ? (Math.cos(angle) * clamped) / maxRadius : 0;
+      const ny = dist > 0 ? (Math.sin(angle) * clamped) / maxRadius : 0;
+
+      const mag = Math.hypot(nx, ny);
+      if (mag < deadZone) {
+        this.joystickVector.x = 0;
+        this.joystickVector.y = 0;
+      } else {
+        this.joystickVector.x = Math.max(-1, Math.min(1, nx * this.sensitivity));
+        this.joystickVector.y = Math.max(-1, Math.min(1, ny * this.sensitivity));
+      }
+
+      knobEl.style.transform = `translate(${Math.cos(angle) * clamped}px, ${Math.sin(angle) * clamped}px)`;
+    };
+
+    const onDown = (e) => {
+      e.preventDefault();
+      if (this.joystickPointerId !== null) return;
+      this.joystickPointerId = e.pointerId;
+      try { baseEl.setPointerCapture?.(e.pointerId); } catch {}
+      updateKnob(e.clientX, e.clientY);
+    };
+
+    const onMove = (e) => {
+      if (e.pointerId !== this.joystickPointerId) return;
+      e.preventDefault();
+      updateKnob(e.clientX, e.clientY);
+    };
+
+    const onUp = (e) => {
+      if (e.pointerId !== this.joystickPointerId) return;
+      this.joystickPointerId = null;
+      this.joystickVector.x = 0;
+      this.joystickVector.y = 0;
+      knobEl.style.transform = 'translate(0px, 0px)';
+    };
+
+    baseEl.addEventListener('pointerdown', onDown);
+    baseEl.addEventListener('pointermove', onMove);
+    baseEl.addEventListener('pointerup', onUp);
+    baseEl.addEventListener('pointercancel', onUp);
+    baseEl.addEventListener('lostpointercapture', onUp);
+    this._boundCleanups.push(() => {
+      baseEl.removeEventListener('pointerdown', onDown);
+      baseEl.removeEventListener('pointermove', onMove);
+      baseEl.removeEventListener('pointerup', onUp);
+      baseEl.removeEventListener('pointercancel', onUp);
+      baseEl.removeEventListener('lostpointercapture', onUp);
+    });
+  }
+
+  bindTouchDrag(canvasEl) {
+    if (!canvasEl) return;
+
+    const onDown = (e) => {
+      if (!this.dragEnabled || this.dragPointerId !== null) return;
+      e.preventDefault();
+      this.dragPointerId = e.pointerId;
+      this.dragLastPos = { x: e.clientX, y: e.clientY };
+      this.dragVector.x = 0;
+      this.dragVector.y = 0;
+      try { canvasEl.setPointerCapture?.(e.pointerId); } catch {}
+    };
+
+    const onMove = (e) => {
+      if (!this.dragEnabled || e.pointerId !== this.dragPointerId || !this.dragLastPos) return;
+      e.preventDefault();
+      const dx = e.clientX - this.dragLastPos.x;
+      const dy = e.clientY - this.dragLastPos.y;
+      this.dragLastPos = { x: e.clientX, y: e.clientY };
+      // Relative velocity vector (no teleportation)
+      const scale = 0.08 * this.sensitivity;
+      this.dragVector.x = Math.max(-1, Math.min(1, dx * scale));
+      this.dragVector.y = Math.max(-1, Math.min(1, dy * scale));
+    };
+
+    const onUp = (e) => {
+      if (e.pointerId !== this.dragPointerId) return;
+      this.dragPointerId = null;
+      this.dragLastPos = null;
+      this.dragVector.x = 0;
+      this.dragVector.y = 0;
+    };
+
+    canvasEl.addEventListener('pointerdown', onDown);
+    canvasEl.addEventListener('pointermove', onMove);
+    canvasEl.addEventListener('pointerup', onUp);
+    canvasEl.addEventListener('pointercancel', onUp);
+    canvasEl.addEventListener('lostpointercapture', onUp);
+    this._boundCleanups.push(() => {
+      canvasEl.removeEventListener('pointerdown', onDown);
+      canvasEl.removeEventListener('pointermove', onMove);
+      canvasEl.removeEventListener('pointerup', onUp);
+      canvasEl.removeEventListener('pointercancel', onUp);
+      canvasEl.removeEventListener('lostpointercapture', onUp);
+    });
+  }
+
+  reset() {
+    this.keyboardState.up = false;
+    this.keyboardState.down = false;
+    this.keyboardState.left = false;
+    this.keyboardState.right = false;
+    this.keyboardState.fire = false;
+    this.keyboardState.special = false;
+    this.pointerActions.clear();
+    this.joystickPointerId = null;
+    this.joystickVector.x = 0;
+    this.joystickVector.y = 0;
+    this.dragPointerId = null;
+    this.dragLastPos = null;
+    this.dragVector.x = 0;
+    this.dragVector.y = 0;
+    this._specialLatch = false;
+    this._specialJustPressed = false;
+
+    if (globalThis.document) {
+      const pressed = globalThis.document.querySelectorAll('.touch-btn.is-pressed');
+      pressed.forEach((el) => el.classList.remove('is-pressed'));
+      const knob = globalThis.document.getElementById('joystick-knob');
+      if (knob) knob.style.transform = 'translate(0px, 0px)';
+    }
+  }
+
+  consumeSpecialPress() {
+    const specialHeld = this.keyboardState.special || this._hasActionPointer('special');
+    if (specialHeld && !this._specialLatch) {
+      this._specialLatch = true;
+      return true;
+    }
+    if (!specialHeld) {
+      this._specialLatch = false;
+    }
+    return false;
+  }
+
+  getState() {
+    const up = this.keyboardState.up || this._hasActionPointer('up');
+    const down = this.keyboardState.down || this._hasActionPointer('down');
+    const left = this.keyboardState.left || this._hasActionPointer('left');
+    const right = this.keyboardState.right || this._hasActionPointer('right');
+    const fire = this.keyboardState.fire || this._hasActionPointer('fire');
+    const special = this.keyboardState.special || this._hasActionPointer('special');
+
+    let moveX = (right ? 1 : 0) - (left ? 1 : 0);
+    let moveY = (down ? 1 : 0) - (up ? 1 : 0);
+
+    if (moveX === 0 && moveY === 0) {
+      if (this.joystickVector.x !== 0 || this.joystickVector.y !== 0) {
+        moveX = this.joystickVector.x;
+        moveY = this.joystickVector.y;
+      } else if (this.dragEnabled && (this.dragVector.x !== 0 || this.dragVector.y !== 0)) {
+        moveX = this.dragVector.x;
+        moveY = this.dragVector.y;
+        // Decay relative drag vector smoothly each read
+        this.dragVector.x *= 0.65;
+        this.dragVector.y *= 0.65;
+        if (Math.abs(this.dragVector.x) < 0.02) this.dragVector.x = 0;
+        if (Math.abs(this.dragVector.y) < 0.02) this.dragVector.y = 0;
+      }
+    }
+
+    return {
+      moveX,
+      moveY,
+      fire,
+      special,
+    };
+  }
+
+  destroy() {
+    this.reset();
+    for (const cleanup of this._boundCleanups) {
+      cleanup();
+    }
+    this._boundCleanups = [];
+  }
+}

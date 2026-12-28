@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Space Impact: Reborn</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/icon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/icon-180.png" />
+  <link rel="stylesheet" href="./src/styles/main.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div class="update-banner is-hidden" id="update-banner" role="status">
+      <span>Versi baru Space Impact: Reborn tersedia.</span>
+      <button type="button" class="btn btn-primary" id="btn-apply-update">Perbarui</button>
+    </div>
+
+    <header class="app-header">
+      <div class="brand">
+        <h1>SPACE IMPACT: REBORN</h1>
+        <span class="version-badge" id="version-badge">v1.0.0</span>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" class="btn" id="btn-menu">Menu Utama</button>
+        <button type="button" class="btn" id="btn-pause" disabled>Jeda</button>
+        <button type="button" class="btn" id="btn-restart">Ulangi</button>
+      </div>
+
+      <div class="debug-bar" aria-label="Indikator Permainan">
+        <span>Skor: <strong id="stat-score">0</strong></span>
+        <span>FPS: <strong id="stat-fps">0</strong></span>
+        <span>Entitas: <strong id="stat-entities">0</strong></span>
+        <span>Hancur: <strong id="stat-hits">0</strong></span>
+      </div>
+    </header>
+
+    <main class="stage-area">
+      <div class="canvas-frame" id="canvas-frame">
+        <canvas
+          id="game-canvas"
+          width="960"
+          height="540"
+          aria-label="Area Permainan Space Impact: Reborn"
+        ></canvas>
+      </div>
+    </main>
+
+    <section class="touch-controls" id="touch-controls" aria-label="Kontrol Sentuh">
+      <div class="move-pad">
+        <div class="dpad" id="dpad-control" aria-label="Tombol Arah">
+          <button type="button" class="touch-btn dpad-up" data-action="up" aria-label="Atas">▲</button>
+          <button type="button" class="touch-btn dpad-left" data-action="left" aria-label="Kiri">◀</button>
+          <div class="dpad-center" aria-hidden="true"></div>
+          <button type="button" class="touch-btn dpad-right" data-action="right" aria-label="Kanan">▶</button>
+          <button type="button" class="touch-btn dpad-down" data-action="down" aria-label="Bawah">▼</button>
+        </div>
+
+        <div class="joystick-base is-hidden" id="joystick-base" aria-label="Virtual Joystick">
+          <div class="joystick-knob" id="joystick-knob"></div>
+        </div>
+      </div>
+
+      <div class="fire-pad">
+        <button type="button" class="touch-btn btn-special" id="btn-bomb" data-action="special" aria-label="Mega Bomb">
+          <span>BOM</span>
+          <small id="bomb-count-badge">×1</small>
+        </button>
+        <button type="button" class="touch-btn btn-fire" data-action="fire" aria-label="Tembak">
+          TEMBAK
+        </button>
+      </div>
+    </section>
+
+    <footer class="control-info">
+      <p>
+        <strong>Desktop:</strong> Panah / WASD (Gerak) • Spasi (Tembak) • X (Mega Bomb) • P / Esc (Jeda)
+        <span class="sep">|</span>
+        <strong>Mobile:</strong> D-Pad Kiri &amp; Tombol Tembak/Bom Kanan
+      </p>
+    </footer>
+  </div>
+
+  <!-- Main Menu Overlay -->
+  <div class="menu-overlay" id="menu-overlay" role="dialog" aria-modal="true" aria-label="Menu Utama">
+    <div class="menu-card">
+      <!-- Home Panel -->
+      <section class="menu-panel is-active" data-panel="home">
+        <div class="menu-hero">
+          <h2>SPACE IMPACT: REBORN</h2>
+          <p class="menu-subtitle">The Multiverse War — Two Eras. One Galaxy.</p>
+        </div>
+
+        <nav class="menu-nav" aria-label="Navigasi Menu Utama">
+          <button type="button" class="btn btn-primary btn-lg" data-open-panel="setup">Mulai Permainan</button>
+          <button type="button" class="btn btn-lg" id="menu-btn-continue">Lanjutkan Permainan</button>
+          <button type="button" class="btn" data-open-panel="galaxymap">Peta Galaksi</button>
+          <button type="button" class="btn" data-open-panel="profile">Profil &amp; Hall of Fame</button>
+          <button type="button" class="btn" data-open-panel="highscores">Skor Tertinggi</button>
+          <button type="button" class="btn" data-open-panel="achievements">Pencapaian</button>
+          <button type="button" class="btn" data-open-panel="stats">Statistik</button>
+          <button type="button" class="btn" data-open-panel="encyclopedia">Ensiklopedia</button>
+          <button type="button" class="btn" data-open-panel="settings">Pengaturan</button>
+          <button type="button" class="btn" data-open-panel="howto">Cara Bermain</button>
+          <button type="button" class="btn" data-open-panel="about">Tentang Game</button>
+          <button type="button" class="btn" id="btn-exit-app">🚪 Keluar Aplikasi</button>
+        </nav>
+
+        <div class="menu-footer">
+          <span id="menu-version">Versi v1.0.0 • Stable</span>
+          <span id="offline-status">Memeriksa dukungan offline...</span>
+        </div>
+      </section>
+
+      <!-- Game Setup Panel -->
+      <section class="menu-panel" data-panel="setup">
+        <h3>Mulai Permainan</h3>
+        <div class="form-grid">
+          <label class="field">
+            <span>Mode Visual</span>
+            <select id="setup-mode">
+              <option value="classic" selected>Klasik (Nokia Retro)</option>
+              <option value="modern">Modern (Kosmik — 15 Level / 5 Chapter)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Jenis Permainan</span>
+            <select id="setup-type">
+              <option value="campaign">Petualangan (Campaign)</option>
+              <option value="survival">Bertahan Hidup (Survival)</option>
+              <option value="bossRush">Tantangan Boss (Boss Rush)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Tingkat Kesulitan</span>
+            <select id="setup-difficulty">
+              <option value="easy">Mudah (5 Nyawa • Skor 1×)</option>
+              <option value="normal" selected>Normal (3 Nyawa • Skor 1,5×)</option>
+              <option value="hard">Sulit (2 Nyawa • Skor 2×)</option>
+            </select>
+          </label>
+          <label class="field" id="setup-level-field">
+            <span>Pilih Level (Terbuka)</span>
+            <select id="setup-level">
+              <option value="1">Level 01 — Orbit Awal</option>
+            </select>
+          </label>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali</button>
+          <button type="button" class="btn btn-primary" id="btn-launch-game">Mainkan</button>
+        </div>
+      </section>
+
+      <!-- Galaxy Map Panel (5 Chapters, 15 Locations) -->
+      <section class="menu-panel" data-panel="galaxymap">
+        <h3>Peta Galaksi — Modern Campaign (15 Level)</h3>
+        <label class="field">
+          <span>Tingkat Kesulitan</span>
+          <select id="gmap-difficulty">
+            <option value="easy">Mudah</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Sulit</option>
+          </select>
+        </label>
+        <div id="galaxy-map-grid" class="galaxy-map-grid"></div>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali</button>
+        </div>
+      </section>
+
+      <!-- High Scores Panel -->
+      <section class="menu-panel" data-panel="highscores">
+        <h3>Skor Tertinggi (Top 10)</h3>
+        <div class="form-grid">
+          <label class="field">
+            <span>Mode Visual</span>
+            <select id="hs-filter-mode">
+              <option value="classic" selected>Klasik</option>
+              <option value="modern">Modern</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Jenis Permainan</span>
+            <select id="hs-filter-type">
+              <option value="campaign">Petualangan</option>
+              <option value="survival">Bertahan Hidup</option>
+              <option value="bossRush">Tantangan Boss</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Tingkat Kesulitan</span>
+            <select id="hs-filter-diff">
+              <option value="easy">Mudah</option>
+              <option value="normal" selected>Normal</option>
+              <option value="hard">Sulit</option>
+            </select>
+          </label>
+        </div>
+        <div id="highscores-list" class="score-list"></div>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali</button>
+        </div>
+      </section>
+
+      <!-- Achievements Panel (40 Achievements, 5 Tiers) -->
+      <section class="menu-panel" data-panel="achievements">
+        <h3>Pencapaian (<span id="ach-summary">0/40 • 0%</span>)</h3>
+        <label class="field">
+          <span>Filter Kategori</span>
+          <select id="ach-filter-cat">
+            <option value="all">Semua</option>
+            <option value="campaign">Campaign</option>
+            <option value="combat">Combat</option>
+            <option value="survival">Survival</option>
+            <option value="bossRush">Boss Rush</option>
+            <option value="mastery">Mastery</option>
+          </select>
+        </label>
+        <div id="achievements-list" class="score-list" style="max-height:42dvh;overflow-y:auto;"></div>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali</button>
+        </div>
+      </section>
+
+      <!-- Local Profile & Hall of Fame Panel -->
+      <section class="menu-panel" data-panel="profile">
+        <h3>Profil Pemain &amp; Hall of Fame</h3>
+        <div id="profile-hof-list" class="stats-grid"></div>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali</button>
+        </div>
+      </section>
+
+      <!-- Encyclopedia Panel (23 Bosses) -->
+      <section class="menu-panel" data-panel="encyclopedia">
+        <h3>Ensiklopedia 23 Boss</h3>
+        <div id="encyclopedia-list" class="score-list" style="max-height:46dvh;overflow-y:auto;"></div>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali</button>
+        </div>
+      </section>
+
+      <!-- Stats Panel -->
+      <section class="menu-panel" data-panel="stats">
+        <h3>Statistik Mode Klasik</h3>
+        <div class="stats-grid">
+          <div class="stat-item"><span>Total Permainan</span><strong id="stat-total-games">0</strong></div>
+          <div class="stat-item"><span>Total Durasi Bermain</span><strong id="stat-total-duration">0 dtk</strong></div>
+          <div class="stat-item"><span>Skor Tertinggi</span><strong id="stat-highest-score">0</strong></div>
+          <div class="stat-item"><span>Total Skor Kumulatif</span><strong id="stat-total-score">0</strong></div>
+          <div class="stat-item"><span>Musuh / Boss Dikalahkan</span><strong id="stat-total-enemies">0 / 0</strong></div>
+          <div class="stat-item"><span>Akurasi Tembakan</span><strong id="stat-accuracy">0%</strong></div>
+          <div class="stat-item"><span>Power-Up Diperoleh</span><strong id="stat-total-powerups">0</strong></div>
+          <div class="stat-item"><span>Menang / Kalah</span><strong id="stat-win-loss">0 / 0</strong></div>
+          <div class="stat-item"><span>Level Tertinggi / Gelombang Survival</span><strong id="stat-highest-progress">Lv 1 / Glb 0</strong></div>
+          <div class="stat-item"><span>Rekor Boss Rush Tercepat</span><strong id="stat-fastest-bossrush">-</strong></div>
+          <div class="stat-item"><span>Combo Terbaik</span><strong id="stat-best-combo">x0</strong></div>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali</button>
+        </div>
+      </section>
+
+      <!-- Settings Panel -->
+      <section class="menu-panel" data-panel="settings">
+        <h3>Pengaturan</h3>
+        <div class="form-grid">
+          <label class="field">
+            <span>Nama Pilot</span>
+            <input type="text" id="set-player-name" maxlength="16" value="Pilot" />
+          </label>
+          <label class="field">
+            <span>Tema LCD Klasik</span>
+            <select id="set-lcd-theme">
+              <option value="green">LCD Hijau</option>
+              <option value="bw">Hitam Putih</option>
+              <option value="blue">LCD Biru</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Tingkat Kesulitan</span>
+            <select id="set-difficulty">
+              <option value="easy">Mudah</option>
+              <option value="normal">Normal</option>
+              <option value="hard">Sulit</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Kualitas Grafis Modern</span>
+            <select id="set-graphics-quality">
+              <option value="low">Rendah</option>
+              <option value="medium" selected>Sedang</option>
+              <option value="high">Tinggi</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Kontrol Sentuh</span>
+            <select id="set-touch-controls">
+              <option value="auto">Otomatis</option>
+              <option value="always">Selalu Tampilkan</option>
+              <option value="hidden">Sembunyikan</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Metode Kontrol Mobile</span>
+            <select id="set-mobile-scheme">
+              <option value="dpad">D-Pad</option>
+              <option value="joystick">Virtual Joystick</option>
+              <option value="drag">Touch Drag (Geser Layar)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Posisi Kontrol Mobile</span>
+            <select id="set-mobile-layout">
+              <option value="right-handed">Gerak Kiri • Aksi Kanan (Normal)</option>
+              <option value="left-handed">Gerak Kanan • Aksi Kiri (Tukar)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Sensitivitas Kontrol</span>
+            <input type="range" id="set-mobile-sensitivity" min="0.5" max="2.0" step="0.1" value="1.0" />
+          </label>
+          <label class="field">
+            <span>Ukuran Tombol Mobile</span>
+            <select id="set-mobile-size">
+              <option value="small">Kecil</option>
+              <option value="normal" selected>Normal</option>
+              <option value="large">Besar</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Opasitas Tombol Mobile</span>
+            <input type="range" id="set-mobile-opacity" min="0.3" max="1.0" step="0.1" value="0.9" />
+          </label>
+          <div class="save-tools">
+            <button type="button" class="btn" id="btn-reset-controls">Reset Pengaturan Kontrol</button>
+          </div>
+          <label class="field">
+            <span>Volume SFX</span>
+            <input type="range" id="set-sfx-volume" min="0" max="1" step="0.1" value="0.8" />
+          </label>
+          <label class="field-check">
+            <input type="checkbox" id="set-audio" checked />
+            <span>Aktifkan Efek Suara (SFX)</span>
+          </label>
+          <label class="field-check">
+            <input type="checkbox" id="set-music" checked />
+            <span>Aktifkan Musik Retro</span>
+          </label>
+          <label class="field-check">
+            <input type="checkbox" id="set-lcd-grid" checked />
+            <span>Efek Grid Layar LCD</span>
+          </label>
+          <label class="field-check">
+            <input type="checkbox" id="set-autofire" />
+            <span>Tembak Otomatis (Auto-Fire)</span>
+          </label>
+          <label class="field-check">
+            <input type="checkbox" id="set-shake" checked />
+            <span>Aktifkan Screen Shake</span>
+          </label>
+          <label class="field-check">
+            <input type="checkbox" id="set-haptic" checked />
+            <span>Getaran Perangkat (Haptic)</span>
+          </label>
+          <label class="field">
+            <span>Intensitas Getaran</span>
+            <select id="set-haptic-intensity">
+              <option value="low">Rendah</option>
+              <option value="normal" selected>Normal</option>
+              <option value="high">Tinggi</option>
+            </select>
+          </label>
+          <div class="save-tools">
+            <button type="button" class="btn" id="btn-test-haptic">Uji Getaran</button>
+            <span id="haptic-support-status" class="muted-text"></span>
+          </div>
+        </div>
+
+        <div class="save-tools">
+          <button type="button" class="btn" id="btn-check-update">Periksa Pembaruan</button>
+          <span id="update-check-status" class="muted-text"></span>
+        </div>
+
+        <div class="save-tools">
+          <button type="button" class="btn" id="btn-export-save">Ekspor Save JSON</button>
+          <label class="btn file-btn">
+            Impor Save JSON
+            <input type="file" id="input-import-save" accept="application/json" hidden />
+          </label>
+          <button type="button" class="btn btn-danger" id="btn-reset-progress">Reset Progres</button>
+        </div>
+
+        <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali</button>
+        </div>
+      </section>
+
+      <!-- How To Play Panel -->
+      <section class="menu-panel" data-panel="howto">
+        <h3>Cara Bermain</h3>
+        <ul class="info-list">
+          <li><strong>Desktop:</strong> Gunakan tombol Panah atau WASD untuk bergerak, Spasi untuk menembak, X untuk Mega Bomb, dan P / Escape untuk jeda.</li>
+          <li><strong>Mobile &amp; Tablet:</strong> Gunakan D-Pad di kiri untuk bergerak serta tombol TEMBAK dan BOM di kanan secara bersamaan (multitouch).</li>
+          <li><strong>Power-Up:</strong> Kumpulkan item dari musuh yang hancur untuk upgrade senjata, perisai, pemulihan HP, nyawa tambahan, atau pengali skor.</li>
+          <li><strong>Instalasi PWA (iOS):</strong> Buka di Safari → ketuk tombol Bagikan (Share) → pilih <em>Tambahkan ke Layar Utama</em>.</li>
+        </ul>
+        <h4>Panduan Power-Up &amp; Senjata</h4>
+        <div id="powerup-guide-list" class="score-list"></div>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali</button>
+        </div>
+      </section>
+
+      <!-- Result Panel (Game Over / Victory) -->
+      <section class="menu-panel" data-panel="result">
+        <h3 id="result-title">PERMAINAN BERAKHIR</h3>
+        <p id="result-badge" class="muted-text"></p>
+        <div id="result-details" class="stats-grid"></div>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali ke Menu</button>
+          <button type="button" class="btn btn-primary" id="btn-result-replay">Main Lagi</button>
+        </div>
+      </section>
+
+      <!-- About Panel -->
+      <section class="menu-panel" data-panel="about">
+        <h3>Tentang Game — v1.0.0 Stable</h3>
+        <p class="muted-text">
+          <strong>Space Impact: Reborn — The Multiverse War</strong> (<em>Two Eras. One Galaxy.</em>) adalah game 2D horizontal side-scrolling space shooter berbasis HTML5 Canvas, Vanilla JS, dan PWA dengan 8 Level Klasik dan 15 Level Modern (23 Boss, 40 Pencapaian).
+        </p>
+        <p class="muted-text">
+          <strong>Privasi &amp; Data Lokal:</strong> Tidak ada akun online, tidak ada backend, dan tidak ada pelacakan/analytics. Seluruh skor, progres, dan pengaturan tersimpan secara lokal di perangkat Anda serta dapat diekspor/diimpor sebagai JSON.
+        </p>
+        <p class="muted-text">
+          <strong>Disclaimer:</strong> Proyek ini bukan produk resmi dan tidak berafiliasi dengan Nokia, Marvel, Disney, atau pihak ketiga lainnya. Referensi desain digunakan untuk prototipe kreatif non-canon.
+        </p>
+        <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

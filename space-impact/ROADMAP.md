@@ -1,0 +1,20 @@
+# ROADMAP — Space Impact: Reborn
+
+Target rilis stabil: `v1.0.0`
+
+| Versi | Nama | Ruang Lingkup | Status |
+|---|---|---|---|
+| `v0.1.0` | Core Game Engine | Engine dasar, game loop, delta time, movement, input (keyboard & touch), collision, musuh dasar, responsive canvas, dev preview | Selesai |
+| `v0.2.0` | Combat System | Sistem nyawa, kesehatan (HP), damage, senjata standar & khusus, power-up, combo, boss engine dasar | Selesai |
+| `v0.3.0` | Application Foundation | Menu utama, sistem penyimpanan (LocalStorage/IndexedDB + migrasi), pengaturan, PWA (manifest, service worker, offline cache) | Selesai |
+| `v0.4.0` | Classic Visual Engine | ClassicRenderer, mode LCD (Hijau/Hitam Putih/Biru), pixel-preserving scaling, sprite retro original, audio 8-bit Web Audio API | Selesai |
+| `v0.5.0` | Classic Campaign | 8 level campaign klasik, 8 boss unik klasik, level intro & completion, ending klasik | Selesai |
+| `v0.6.0` | Classic Complete | Mode Bertahan Hidup (Survival), Mode Tantangan Boss (Boss Rush), balancing klasik | Selesai |
+| `v0.7.0` | Modern Planetary Campaign | ModernRenderer (full-color, parallax, particle, screen shake), Chapter I (Level 1–3: Jotunheim, Sakaar, Counter-Earth) | Selesai |
+| `v0.7.1` | Boss Encounter & Gameplay Improvement | Hybrid duration OR kill boss spawn, Boss Encounter State Machine, Travel Progress Bar, Boss Warning & Countdown 3-2-1, Boss HP % & Phase Indicator, Boss Battle BGM | Selesai |
+| `v0.7.2` | Modern Character & Boss Visual Enhancement | Native AI Image Generation (Nano Banana) untuk Laufey, Grandmaster + Mech, High Evolutionary (sprite & portrait) + Modern Starfighter, AssetManager, CharacterAnimator | Selesai |
+| `v0.8.0` | Galactic & Cosmic Campaign | Chapter II & III (Level 4–9: Xandar, Asgard, Muspelheim, Ego's Planet, Shadow Realm, Knowhere), Warp Jump, HapticSystem, 12 Power-Up PNG icons & Active HUD | Selesai |
+| `v0.8.1` | Enemy Visual & Mobile Control Enhancement | 27 sprite musuh Modern tematik (9 lokasi × 3 arketipe), Virtual Joystick, Touch Drag, Edge-Triggered BOM + badge amunisi & auto-disable, Kustomisasi Kontrol Mobile | Selesai |
+| `v0.9.0` | Universal & Multiverse Campaign | Chapter IV & V (Level 10–15: Celestial Realm, Titan, Dark Dimension, Shattered Universe, TVA, Battleworld 5-phase boss), Battleworld Escape Sequence, Galaxy Map, Cinematic Ending | Selesai |
+| `v0.9.5` | Release Candidate | Modern Survival, Modern Boss Rush (15 Boss), 40 Achievements (5 Tiers), Profil & Hall of Fame, Ensiklopedia 23 Boss, RC Testing | Selesai |
+| `v1.0.0` | Stable Release | Rilis stabil produksi kompatibel GitHub Pages (`/games/space-impact/`), 12 ukuran ikon PWA, hardening save data & XSS, dokumentasi rilis final | Selesai |
