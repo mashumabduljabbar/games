@@ -101,6 +101,7 @@
           <button type="button" class="btn" data-open-panel="galaxymap">Peta Galaksi</button>
           <button type="button" class="btn" data-open-panel="profile">Profil &amp; Hall of Fame</button>
           <button type="button" class="btn" data-open-panel="highscores">Skor Tertinggi</button>
+          <button type="button" class="btn" data-open-panel="history">Riwayat Permainan</button>
           <button type="button" class="btn" data-open-panel="achievements">Pencapaian</button>
           <button type="button" class="btn" data-open-panel="stats">Statistik</button>
           <button type="button" class="btn" data-open-panel="encyclopedia">Ensiklopedia</button>
@@ -111,7 +112,7 @@
         </nav>
 
         <div class="menu-footer">
-          <span id="menu-version">Versi v1.0.0 • Stable</span>
+          <span id="menu-version">Versi v1.0.1 • Stable</span>
           <span id="offline-status">Memeriksa dukungan offline...</span>
         </div>
       </section>
@@ -417,20 +418,82 @@
         </div>
       </section>
 
+      <!-- Score History Panel -->
+      <section class="menu-panel" data-panel="history">
+        <h3>Riwayat Permainan</h3>
+        <div class="form-grid">
+          <label class="field">
+            <span>Cari Nama Pemain</span>
+            <input type="text" id="hist-search" placeholder="Cari nama/alias..." maxlength="24">
+          </label>
+          <label class="field">
+            <span>Mode Visual</span>
+            <select id="hist-mode">
+              <option value="all">Semua Mode</option>
+              <option value="classic">Klasik</option>
+              <option value="modern">Modern</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Kesulitan</span>
+            <select id="hist-diff">
+              <option value="all">Semua Kesulitan</option>
+              <option value="easy">Mudah</option>
+              <option value="normal">Normal</option>
+              <option value="hard">Sulit</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Tanggal</span>
+            <input type="date" id="hist-date">
+          </label>
+          <label class="field">
+            <span>Urutkan</span>
+            <select id="hist-sort">
+              <option value="newest">Permainan Terbaru</option>
+              <option value="score">Skor Tertinggi</option>
+            </select>
+          </label>
+        </div>
+        <div id="history-list" class="score-list"></div>
+        <div class="panel-actions">
+          <button type="button" class="btn" id="btn-hist-prev">◀ Sebelumnya</button>
+          <span id="hist-page-info" class="muted-text">Hal 1/1</span>
+          <button type="button" class="btn" id="btn-hist-next">Berikutnya ▶</button>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn" id="btn-clear-history">Hapus Riwayat</button>
+          <button type="button" class="btn btn-primary" data-open-panel="home">Kembali</button>
+        </div>
+      </section>
+
       <!-- Result Panel (Game Over / Victory) -->
       <section class="menu-panel" data-panel="result">
         <h3 id="result-title">PERMAINAN BERAKHIR</h3>
         <p id="result-badge" class="muted-text"></p>
         <div id="result-details" class="stats-grid"></div>
+        <div id="result-achievements" class="muted-text" style="margin:8px 0;"></div>
+        <div class="form-grid" style="margin-top:10px;">
+          <label class="field">
+            <span>Nama Pemain / Alias</span>
+            <input type="text" id="result-player-name" maxlength="24" placeholder="Masukkan nama/alias...">
+          </label>
+        </div>
+        <p id="result-save-status" class="muted-text" aria-live="polite"></p>
         <div class="panel-actions">
-          <button type="button" class="btn" data-open-panel="home">Kembali ke Menu</button>
-          <button type="button" class="btn btn-primary" id="btn-result-replay">Main Lagi</button>
+          <button type="button" class="btn btn-primary" id="btn-result-save">💾 Simpan Skor</button>
+          <button type="button" class="btn" id="btn-result-replay">Main Lagi</button>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn" id="btn-result-highscores">Lihat Skor Tertinggi</button>
+          <button type="button" class="btn" id="btn-result-history">Lihat Riwayat</button>
+          <button type="button" class="btn" id="btn-result-home">Menu Utama</button>
         </div>
       </section>
 
       <!-- About Panel -->
       <section class="menu-panel" data-panel="about">
-        <h3>Tentang Game — v1.0.0 Stable</h3>
+        <h3>Tentang Game — v1.0.1 Stable</h3>
         <p class="muted-text">
           <strong>Space Impact: Reborn — The Multiverse War</strong> (<em>Two Eras. One Galaxy.</em>) adalah game 2D horizontal side-scrolling space shooter berbasis HTML5 Canvas, Vanilla JS, dan PWA dengan 8 Level Klasik dan 15 Level Modern (23 Boss, 40 Pencapaian).
         </p>

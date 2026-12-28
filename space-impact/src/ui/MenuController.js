@@ -32,18 +32,49 @@ export class MenuController {
     this.btnContinue = document.getElementById('menu-btn-continue');
     this.offlineStatusEl = document.getElementById('offline-status');
 
+    this._historyPage = 1;
     this._bindNavigation();
     this._bindSetupForm();
     this._bindHighScoreFilters();
+    this._bindHistoryControls();
     this._bindSettingsForm();
     this.refreshAll();
   }
 
-  showResult({ completed, summary, isNewHighScore, highScore, onReplay }) {
+  showResult({
+    completed,
+    summary,
+    isNewHighScore,
+    highScore,
+    newAchievements = [],
+    onSaveScore,
+    onReplay,
+  }) {
     const titleEl = document.getElementById('result-title');
     const badgeEl = document.getElementById('result-badge');
     const detailsEl = document.getElementById('result-details');
+    const achEl = document.getElementById('result-achievements');
+    const nameInput = document.getElementById('result-player-name');
+    const saveStatusEl = document.getElementById('result-save-status');
+    const saveBtn = document.getElementById('btn-result-save');
     const replayBtn = document.getElementById('btn-result-replay');
+    const hsBtn = document.getElementById('btn-result-highscores');
+    const histBtn = document.getElementById('btn-result-history');
+    const homeBtn = document.getElementById('btn-result-home');
+
+    const modeLabel = MODE_LABELS[summary.visualMode] || 'Klasik';
+    const typeLabel = TYPE_LABELS[summary.gameType] || 'Petualangan';
+    const diffLabel =
+      summary.difficulty === 'easy' ? 'Mudah' : summary.difficulty === 'hard' ? 'Sulit' : 'Normal';
+    const totalBosses = summary.visualMode === 'modern' ? 15 : 8;
+    const reachedLabel =
+      summary.gameType === 'survival'
+        ? `Gelombang ${summary.reached}`
+        : summary.gameType === 'bossRush'
+          ? `${summary.bossesDefeated}/${totalBosses} Boss`
+          : `Level ${summary.reached}`;
+    const accuracy =
+      summary.shotsFired > 0 ? Math.round((summary.shotsHit / summary.shotsFired) * 100) : 0;
 
     if (titleEl) {
       titleEl.textContent = completed ? 'MISI SELESAI!' : 'PERMAINAN BERAKHIR';
@@ -54,24 +85,76 @@ export class MenuController {
         : `Skor Tertinggi Kategori: ${highScore}`;
     }
     if (detailsEl) {
-      const reachedLabel =
-        summary.gameType === 'survival'
-          ? `Gelombang ${summary.reached}`
-          : summary.gameType === 'bossRush'
-            ? `${summary.bossesDefeated}/8 Boss`
-            : `Level ${summary.reached}`;
       detailsEl.innerHTML = `
         <div class="stat-item"><span>Skor Akhir</span><strong>${summary.score}</strong></div>
-        <div class="stat-item"><span>Skor Tertinggi</span><strong>${highScore}</strong></div>
+        <div class="stat-item"><span>Mode &amp; Jenis</span><strong>${modeLabel} • ${typeLabel}</strong></div>
+        <div class="stat-item"><span>Kesulitan</span><strong>${diffLabel}</strong></div>
         <div class="stat-item"><span>Capaian</span><strong>${reachedLabel}</strong></div>
+        <div class="stat-item"><span>Musuh / Boss</span><strong>${summary.enemiesDestroyed} / ${summary.bossesDefeated}</strong></div>
         <div class="stat-item"><span>Durasi</span><strong>${Math.round(summary.durationSeconds)} dtk</strong></div>
-        <div class="stat-item"><span>Musuh / Boss Dikalahkan</span><strong>${summary.enemiesDestroyed} / ${summary.bossesDefeated}</strong></div>
+        <div class="stat-item"><span>Akurasi / Combo</span><strong>${accuracy}% • x${summary.bestCombo || 1}</strong></div>
       `;
     }
+    if (achEl) {
+      achEl.innerHTML =
+        newAchievements.length > 0
+          ? `<strong>🏆 Pencapaian Baru:</strong> ${newAchievements.map((a) => escapeHtml(a.title || a)).join(', ')}`
+          : '';
+    }
+
+    const lastName = this.storage.getSettings().playerName || 'Pilot';
+    if (nameInput) nameInput.value = lastName;
+    if (saveStatusEl) saveStatusEl.textContent = '';
+
+    let isSaved = this.storage.hasRunInHistory(summary.runId);
+    if (saveBtn) {
+      saveBtn.disabled = isSaved;
+      saveBtn.textContent = isSaved ? '✓ Skor Tersimpan' : '💾 Simpan Skor';
+      saveBtn.onclick = () => {
+        if (isSaved || !onSaveScore) return;
+        const playerName = nameInput ? nameInput.value : lastName;
+        const res = onSaveScore(playerName);
+        if (res && res.ok) {
+          isSaved = true;
+          saveBtn.disabled = true;
+          saveBtn.textContent = '✓ Skor Tersimpan';
+          if (saveStatusEl) saveStatusEl.textContent = res.message || 'Skor berhasil disimpan';
+        } else if (saveStatusEl) {
+          saveStatusEl.textContent = res?.message || 'Gagal menyimpan skor. Silakan coba lagi.';
+        }
+      };
+    }
+
+    const confirmLeaveIfUnsaved = () => {
+      if (isSaved || (summary.score <= 0 && !completed)) return true;
+      return globalThis.confirm
+        ? globalThis.confirm('Skor sesi ini belum disimpan. Keluar tanpa menyimpan skor?')
+        : true;
+    };
+
     if (replayBtn) {
       replayBtn.onclick = () => {
+        if (!confirmLeaveIfUnsaved()) return;
         this.hide();
         if (onReplay) onReplay();
+      };
+    }
+    if (hsBtn) {
+      hsBtn.onclick = () => {
+        if (!confirmLeaveIfUnsaved()) return;
+        this.openPanel('highscores');
+      };
+    }
+    if (histBtn) {
+      histBtn.onclick = () => {
+        if (!confirmLeaveIfUnsaved()) return;
+        this.openPanel('history');
+      };
+    }
+    if (homeBtn) {
+      homeBtn.onclick = () => {
+        if (!confirmLeaveIfUnsaved()) return;
+        this.openPanel('home');
       };
     }
 
@@ -97,6 +180,7 @@ export class MenuController {
       panel.classList.toggle('is-active', panel.dataset.panel === panelName);
     });
     if (panelName === 'highscores') this._renderHighScores();
+    if (panelName === 'history') this._renderScoreHistory();
     if (panelName === 'stats') this._renderStats();
     if (panelName === 'settings') this._syncSettingsInputs();
     if (panelName === 'howto') this._renderPowerUpGuide();
@@ -523,5 +607,104 @@ export class MenuController {
       stats.fastestBossRushSeconds !== null ? `${stats.fastestBossRushSeconds} dtk` : '-'
     );
     setTxt('stat-best-combo', `x${stats.bestCombo}`);
+  }
+
+  _bindHistoryControls() {
+    const ids = ['hist-search', 'hist-mode', 'hist-diff', 'hist-date', 'hist-sort'];
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const evt = id === 'hist-search' ? 'input' : 'change';
+      el.addEventListener(evt, () => {
+        this._historyPage = 1;
+        this._renderScoreHistory();
+      });
+    });
+
+    const prevBtn = document.getElementById('btn-hist-prev');
+    const nextBtn = document.getElementById('btn-hist-next');
+    const clearBtn = document.getElementById('btn-clear-history');
+
+    prevBtn?.addEventListener('click', () => {
+      if (this._historyPage > 1) {
+        this._historyPage -= 1;
+        this._renderScoreHistory();
+      }
+    });
+    nextBtn?.addEventListener('click', () => {
+      this._historyPage += 1;
+      this._renderScoreHistory();
+    });
+    clearBtn?.addEventListener('click', () => {
+      const ok = globalThis.confirm
+        ? globalThis.confirm(
+            'Hapus seluruh Riwayat Permainan? Progres Campaign, Pencapaian, dan Skor Tertinggi TIDAK akan terhapus.'
+          )
+        : true;
+      if (!ok) return;
+      this.storage.clearScoreHistory();
+      this._historyPage = 1;
+      this._renderScoreHistory();
+    });
+  }
+
+  _renderScoreHistory() {
+    const listEl = document.getElementById('history-list');
+    if (!listEl) return;
+
+    const search = document.getElementById('hist-search')?.value || '';
+    const visualMode = document.getElementById('hist-mode')?.value || 'all';
+    const difficulty = document.getElementById('hist-diff')?.value || 'all';
+    const date = document.getElementById('hist-date')?.value || '';
+    const sortBy = document.getElementById('hist-sort')?.value || 'newest';
+
+    const pageRes = this.storage.getScoreHistory({
+      search,
+      visualMode,
+      difficulty,
+      date,
+      sortBy,
+      page: this._historyPage,
+      pageSize: 10,
+    });
+    this._historyPage = pageRes.page;
+
+    const pageInfo = document.getElementById('hist-page-info');
+    const prevBtn = document.getElementById('btn-hist-prev');
+    const nextBtn = document.getElementById('btn-hist-next');
+    if (pageInfo) pageInfo.textContent = `Hal ${pageRes.page}/${pageRes.totalPages} (${pageRes.total})`;
+    if (prevBtn) prevBtn.disabled = pageRes.page <= 1;
+    if (nextBtn) nextBtn.disabled = pageRes.page >= pageRes.totalPages;
+
+    if (pageRes.items.length === 0) {
+      listEl.innerHTML = '<p class="muted-text">Belum ada riwayat permainan yang cocok.</p>';
+      return;
+    }
+
+    const UNIT_LABELS = {
+      starfighter_default: 'Starfighter',
+      classic_nokia_ship: 'Classic Fighter',
+    };
+
+    listEl.innerHTML = pageRes.items
+      .map((item) => {
+        const mode = MODE_LABELS[item.visualMode] || item.visualMode;
+        const type = TYPE_LABELS[item.gameType] || item.gameType;
+        const diff =
+          item.difficulty === 'easy' ? 'Mudah' : item.difficulty === 'hard' ? 'Sulit' : 'Normal';
+        const stage =
+          item.gameType === 'survival' ? `Glb ${item.wave || item.reached}` : `Lv ${item.level || item.reached}`;
+        const unit = UNIT_LABELS[item.selectedUnitId] || escapeHtml(item.selectedUnitId || 'Default');
+        const status = item.completed ? '✓ Selesai' : '✗ Gagal';
+        const ts = String(item.timestamp || item.date || '').replace('T', ' ').slice(0, 16);
+        return `<div class="score-row">
+          <span>
+            <strong>${escapeHtml(item.playerName || 'Pilot')}</strong> • ${mode} ${type} (${diff}) • ${stage} • ${unit}
+            <br><small>${ts} • ${Math.round(item.durationSeconds || 0)} dtk • ${status}</small>
+          </span>
+          <strong>${item.score}</strong>
+        </div>`;
+      })
+      .join('');
   }
 }

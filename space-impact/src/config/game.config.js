@@ -1,5 +1,5 @@
 export const GAME_CONFIG = Object.freeze({
-  version: '1.0.0',
+  version: '1.0.1',
   logicalWidth: 960,
   logicalHeight: 540,
   maxDeltaSeconds: 0.05,

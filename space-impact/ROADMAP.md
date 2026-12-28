@@ -18,3 +18,9 @@ Target rilis stabil: `v1.0.0`
 | `v0.9.0` | Universal & Multiverse Campaign | Chapter IV & V (Level 10–15: Celestial Realm, Titan, Dark Dimension, Shattered Universe, TVA, Battleworld 5-phase boss), Battleworld Escape Sequence, Galaxy Map, Cinematic Ending | Selesai |
 | `v0.9.5` | Release Candidate | Modern Survival, Modern Boss Rush (15 Boss), 40 Achievements (5 Tiers), Profil & Hall of Fame, Ensiklopedia 23 Boss, RC Testing | Selesai |
 | `v1.0.0` | Stable Release | Rilis stabil produksi kompatibel GitHub Pages (`/games/space-impact/`), 12 ukuran ikon PWA, hardening save data & XSS, dokumentasi rilis final | Selesai |
+| `v1.0.1` | Game Over & Player Score History | Input Nama Pemain/Alias di Result Screen, Simpan Skor anti-duplikasi (`runId`), pemisahan pencatatan statistik vs skor, halaman Riwayat Permainan (cari, filter, urutkan, pagination) | Selesai |
+| `v1.1.0` | Hangar & Ship Collection | Koleksi pesawat & sistem Hangar | PLANNED |
+| `v1.1.1` | Playable Character Expansion | Ekspansi karakter yang dapat dimainkan | PLANNED |
+| `v1.1.2` | Character Combat Enhancement | Penyempurnaan kemampuan & combat karakter | PLANNED |
+| `v1.1.3` | Progression & Balancing | Progres unlock & balancing koleksi unit | PLANNED |
+| `v1.2.0` | Multiverse Collection Stable | Rilis stabil Multiverse Collection | PLANNED |

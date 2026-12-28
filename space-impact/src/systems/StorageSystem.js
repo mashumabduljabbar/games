@@ -1,6 +1,20 @@
 export const STORAGE_KEY = 'space_impact_reborn_save';
-export const STORAGE_SCHEMA_VERSION = 3;
+export const STORAGE_SCHEMA_VERSION = 4;
 export const MAX_HIGH_SCORES_PER_CATEGORY = 10;
+export const MAX_SCORE_HISTORY = 200;
+
+export function sanitizePlayerName(raw) {
+  const cleaned = String(raw ?? '')
+    .replace(/[\r\n\t<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 24);
+  return cleaned || 'Pilot';
+}
+
+export function generateRunId() {
+  return `run_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
 
 function createDifficultyProgress() {
   return {
@@ -37,6 +51,7 @@ export function createDefaultSaveData() {
       mobileButtonOpacity: 0.9,
     },
     highScores: {},
+    scoreHistory: [],
     campaign: {
       classic: {
         unlockedLevel: 1,
@@ -178,6 +193,16 @@ export class StorageSystem {
       this.storage.setItem(this.key, JSON.stringify(this.data));
       return true;
     } catch {
+      // Handle storage quota exceeded safely by trimming oldest scoreHistory entries
+      if (Array.isArray(this.data.scoreHistory) && this.data.scoreHistory.length > 20) {
+        this.data.scoreHistory = this.data.scoreHistory.slice(0, Math.floor(this.data.scoreHistory.length / 2));
+        try {
+          this.storage.setItem(this.key, JSON.stringify(this.data));
+          return true;
+        } catch {
+          return false;
+        }
+      }
       return false;
     }
   }
@@ -207,7 +232,7 @@ export class StorageSystem {
     return list.length > 0 ? list[0].score : 0;
   }
 
-  recordRun({
+  recordGameplayStats({
     visualMode = 'classic',
     gameType = 'campaign',
     difficulty = 'normal',
@@ -221,31 +246,9 @@ export class StorageSystem {
     reached = 1,
     completed = false,
     bestCombo = 0,
-    playerName = null,
   }) {
-    const key = StorageSystem.makeHighScoreKey(visualMode, gameType, difficulty);
-    const currentList = this.getCategoryHighScores(visualMode, gameType, difficulty);
-    const previousBest = currentList.length > 0 ? currentList[0].score : 0;
+    const previousBest = this.getBestScore(visualMode, gameType, difficulty);
     const isNewHighScore = score > 0 && score > previousBest;
-
-    const record = {
-      playerName: playerName || this.data.settings.playerName || 'Pilot',
-      score,
-      visualMode,
-      gameType,
-      difficulty,
-      reached,
-      bossesDefeated,
-      durationSeconds: Math.round(durationSeconds * 10) / 10,
-      date: new Date().toISOString(),
-      completed: Boolean(completed),
-    };
-
-    if (score > 0 || completed) {
-      currentList.push(record);
-      currentList.sort((a, b) => b.score - a.score);
-      this.data.highScores[key] = currentList.slice(0, MAX_HIGH_SCORES_PER_CATEGORY);
-    }
 
     const s = this.data.stats;
     s.gamesPlayed += 1;
@@ -276,8 +279,170 @@ export class StorageSystem {
     this.save();
     return {
       isNewHighScore,
+      highScore: Math.max(previousBest, score),
+      previousBest,
+    };
+  }
+
+  hasRunInHistory(runId) {
+    if (!runId || !Array.isArray(this.data.scoreHistory)) return false;
+    return this.data.scoreHistory.some((r) => r && r.runId === runId);
+  }
+
+  saveScoreEntry({
+    runId = null,
+    playerName = null,
+    score = 0,
+    visualMode = 'classic',
+    gameType = 'campaign',
+    difficulty = 'normal',
+    reached = 1,
+    level = null,
+    wave = null,
+    bossesDefeated = 0,
+    enemiesDestroyed = 0,
+    durationSeconds = 0,
+    completed = false,
+    selectedUnitId = null,
+    timestamp = null,
+  }) {
+    const safeRunId = runId || generateRunId();
+    if (this.hasRunInHistory(safeRunId)) {
+      return {
+        ok: false,
+        duplicate: true,
+        message: 'Skor untuk sesi ini sudah tersimpan.',
+      };
+    }
+
+    const safeName = sanitizePlayerName(playerName ?? this.data.settings.playerName);
+    this.data.settings.playerName = safeName;
+
+    const key = StorageSystem.makeHighScoreKey(visualMode, gameType, difficulty);
+    const currentList = this.getCategoryHighScores(visualMode, gameType, difficulty);
+    const previousBest = currentList.length > 0 ? currentList[0].score : 0;
+    const isNewHighScore = score > 0 && score > previousBest;
+
+    const nowIso = timestamp || new Date().toISOString();
+    const record = {
+      runId: safeRunId,
+      playerName: safeName,
+      score: Number(score) || 0,
+      visualMode,
+      gameType,
+      difficulty,
+      reached: reached ?? level ?? 1,
+      level: level ?? (gameType === 'survival' ? 0 : reached ?? 1),
+      wave: wave ?? (gameType === 'survival' ? reached ?? 1 : 0),
+      bossesDefeated: Number(bossesDefeated) || 0,
+      enemiesDestroyed: Number(enemiesDestroyed) || 0,
+      durationSeconds: Math.round((Number(durationSeconds) || 0) * 10) / 10,
+      completed: Boolean(completed),
+      timestamp: nowIso,
+      date: nowIso,
+      selectedUnitId:
+        selectedUnitId || (visualMode === 'modern' ? 'starfighter_default' : 'classic_nokia_ship'),
+    };
+
+    if (!Array.isArray(this.data.scoreHistory)) {
+      this.data.scoreHistory = [];
+    }
+    this.data.scoreHistory.unshift(record);
+    if (this.data.scoreHistory.length > MAX_SCORE_HISTORY) {
+      this.data.scoreHistory = this.data.scoreHistory.slice(0, MAX_SCORE_HISTORY);
+    }
+
+    if (record.score > 0 || record.completed) {
+      currentList.push(record);
+      currentList.sort((a, b) => b.score - a.score);
+      this.data.highScores[key] = currentList.slice(0, MAX_HIGH_SCORES_PER_CATEGORY);
+    }
+
+    const saved = this.save();
+    if (!saved && this.storage) {
+      // Roll back in-memory push on storage failure so user can retry cleanly
+      this.data.scoreHistory = this.data.scoreHistory.filter((r) => r.runId !== safeRunId);
+      return {
+        ok: false,
+        duplicate: false,
+        message: 'Gagal menyimpan skor ke penyimpanan lokal. Silakan coba lagi.',
+      };
+    }
+
+    return {
+      ok: true,
+      duplicate: false,
+      isNewHighScore,
       highScore: this.getBestScore(visualMode, gameType, difficulty),
       record,
+      message: 'Skor berhasil disimpan',
+    };
+  }
+
+  getScoreHistory({
+    search = '',
+    visualMode = 'all',
+    gameType = 'all',
+    difficulty = 'all',
+    date = '',
+    sortBy = 'newest',
+    page = 1,
+    pageSize = 10,
+  } = {}) {
+    const all = Array.isArray(this.data.scoreHistory) ? [...this.data.scoreHistory] : [];
+    const q = String(search || '').trim().toLowerCase();
+    const dateFilter = String(date || '').trim();
+
+    let filtered = all.filter((item) => {
+      if (q && !String(item.playerName || '').toLowerCase().includes(q)) return false;
+      if (visualMode !== 'all' && item.visualMode !== visualMode) return false;
+      if (gameType !== 'all' && item.gameType !== gameType) return false;
+      if (difficulty !== 'all' && item.difficulty !== difficulty) return false;
+      if (dateFilter) {
+        const itemDate = String(item.timestamp || item.date || '').slice(0, 10);
+        if (itemDate !== dateFilter) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === 'score') {
+      filtered.sort((a, b) => (b.score || 0) - (a.score || 0));
+    } else {
+      filtered.sort((a, b) =>
+        String(b.timestamp || b.date || '').localeCompare(String(a.timestamp || a.date || ''))
+      );
+    }
+
+    const safeSize = Math.max(1, Number(pageSize) || 10);
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / safeSize));
+    const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages);
+    const start = (safePage - 1) * safeSize;
+
+    return {
+      items: filtered.slice(start, start + safeSize),
+      total,
+      page: safePage,
+      totalPages,
+    };
+  }
+
+  clearScoreHistory() {
+    this.data.scoreHistory = [];
+    this.save();
+  }
+
+  recordRun(summary) {
+    const statRes = this.recordGameplayStats(summary);
+    const saveRes = this.saveScoreEntry(summary);
+    return {
+      isNewHighScore: statRes.isNewHighScore,
+      highScore: this.getBestScore(
+        summary.visualMode || 'classic',
+        summary.gameType || 'campaign',
+        summary.difficulty || 'normal'
+      ),
+      record: saveRes.record,
     };
   }
 

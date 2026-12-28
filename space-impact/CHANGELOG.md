@@ -2,6 +2,19 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.0.1] - 2026-12-28
+
+### Added
+- **Game Over & Result Screen Enhancement**: input Nama Pemain / Alias (default nama terakhir), tombol **Simpan Skor**, konfirmasi jika keluar sebelum menyimpan, notifikasi status penyimpanan, tampilan mode/kesulitan/capaian/akurasi/combo/pencapaian baru, serta tombol cepat ke Skor Tertinggi dan Riwayat Permainan.
+- **Riwayat Permainan (`data-panel="history"`)**: daftar riwayat sesi lengkap (termasuk skor di luar Top 10) dengan pencarian nama, filter Mode/Kesulitan/Tanggal, pengurutan (Terbaru / Skor Tertinggi), pagination (10/halaman), dan hapus riwayat dengan konfirmasi tanpa menghapus Campaign/Achievement/High Score.
+- **StorageSystem Schema v4**: `scoreHistory` (maks 200 entri dengan penanganan quota aman), `runId` unik anti-duplikasi, `selectedUnitId`, serta pemisahan `recordGameplayStats()` dan `saveScoreEntry()` agar statistik tidak terhitung dua kali.
+- **Bugfix `restartGame()`**: memperbaiki fallback ke `Vanguard Core` saat menekan *Ulangi / Main Lagi* di Campaign.
+- **Test Suite `tests/v101-score-history.test.mjs`**.
+
+### Changed
+- `ROADMAP.md` diperbarui dengan milestone `v1.0.1` (Selesai) dan `v1.1.0`–`v1.2.0` (`PLANNED`).
+- Versi disinkronkan ke `1.0.1` pada `version.json`, `src/config/game.config.js`, `sw.js` (`space-impact-cache-v1.0.1`), dan `index.html`.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added

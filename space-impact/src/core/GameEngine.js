@@ -122,6 +122,7 @@ export class GameEngine {
     this.pickupNotice = null;
     this.escapeSnapshot = null;
     this.runMetrics = {
+      runId: `run_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
       shotsFired: 0,
       shotsHit: 0,
       powerUpsCollected: 0,
@@ -188,6 +189,7 @@ export class GameEngine {
     this.state.resetSession();
     this.state.bossesDefeated = 0;
     this.runMetrics = {
+      runId: `run_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
       shotsFired: 0,
       shotsHit: 0,
       powerUpsCollected: 0,
@@ -229,6 +231,7 @@ export class GameEngine {
           ? this.state.bossesDefeated || 0
           : this.levelSystem.currentLevelNumber || 1;
     return {
+      runId: this.runMetrics.runId || `run_${Date.now().toString(36)}`,
       visualMode: this.session.visualMode,
       gameType: this.session.gameType,
       difficulty: this.session.difficulty,
@@ -243,6 +246,8 @@ export class GameEngine {
       completed,
       bestCombo: this.scoreSystem.maxComboReached,
       livesRemaining: this.player.lives,
+      selectedUnitId:
+        this.session.visualMode === 'modern' ? 'starfighter_default' : 'classic_nokia_ship',
     };
   }
 

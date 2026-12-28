@@ -298,9 +298,10 @@ function finalizeRun(summary, completed) {
   engine.runMetrics.runRecorded = true;
   audioSystem.stopMusic();
 
-  const result = storage.recordRun(summary);
-  achievementSystem.evaluateRunSummary(summary);
-  if (result.isNewHighScore) {
+  // Record gameplay stats once (separated from player name/score saving)
+  const statResult = storage.recordGameplayStats(summary);
+  const newAchievements = achievementSystem.evaluateRunSummary(summary) || [];
+  if (statResult.isNewHighScore) {
     audioSystem.playNewRecord();
   } else if (completed) {
     audioSystem.playLevelClear();
@@ -313,8 +314,16 @@ function finalizeRun(summary, completed) {
   menu.showResult({
     completed,
     summary,
-    isNewHighScore: result.isNewHighScore,
-    highScore: result.highScore,
+    isNewHighScore: statResult.isNewHighScore,
+    highScore: statResult.highScore,
+    newAchievements,
+    onSaveScore: (playerName) => {
+      const saveRes = storage.saveScoreEntry({ ...summary, playerName });
+      if (saveRes.ok) {
+        menu.refreshAll();
+      }
+      return saveRes;
+    },
     onReplay: () => {
       if (canRetryEscape) {
         engine.retryEscape();
