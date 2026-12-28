@@ -24,6 +24,8 @@ const joystickBaseEl = document.getElementById('joystick-base');
 const joystickKnobEl = document.getElementById('joystick-knob');
 const btnBomb = document.getElementById('btn-bomb');
 const bombCountBadge = document.getElementById('bomb-count-badge');
+const btnSkill = document.getElementById('btn-skill');
+const skillCdBadge = document.getElementById('skill-cd-badge');
 const versionBadge = document.getElementById('version-badge');
 const menuVersion = document.getElementById('menu-version');
 const statScore = document.getElementById('stat-score');
@@ -276,6 +278,23 @@ engine.eventBus.on('weapon:megabomb', () => {
     modernRenderer.triggerShake(12, 0.35);
   }
 });
+engine.eventBus.on('skill:activated', () => {
+  audioSystem.playPowerUp();
+  hapticSystem.trigger('skillActivated');
+  if (engine.renderer === modernRenderer) {
+    modernRenderer.triggerShake(6, 0.18);
+  }
+});
+engine.eventBus.on('skill:ready', () => {
+  hapticSystem.trigger('skillReady');
+});
+engine.eventBus.on('ultimate:activated', () => {
+  audioSystem.playMegaBomb();
+  hapticSystem.trigger('ultimateActivated');
+  if (engine.renderer === modernRenderer) {
+    modernRenderer.triggerShake(14, 0.4);
+  }
+});
 
 engine.eventBus.on('level:intro', ({ mode, level }) => {
   if (mode === 'modern' && level?.audioTheme) {
@@ -400,6 +419,25 @@ function updateDebugHud() {
     const empty = stats.bombs <= 0;
     btnBomb.disabled = empty;
     btnBomb.classList.toggle('is-empty', empty);
+    const lbl = btnBomb.querySelector('.btn-label');
+    if (lbl) lbl.textContent = engine.characterCombat.isCharacterActive() ? 'ULT' : 'BOM';
+  }
+  if (btnSkill) {
+    const hud = engine.characterCombat.getHudState(engine.player);
+    if (hud) {
+      btnSkill.style.display = '';
+      btnSkill.disabled = !hud.skillReady;
+      btnSkill.classList.toggle('is-empty', !hud.skillReady);
+      if (skillCdBadge) {
+        skillCdBadge.textContent = hud.skillActive > 0
+          ? `${hud.skillActive}d!`
+          : hud.skillCooldown > 0
+            ? `${hud.skillCooldown}d`
+            : 'SIAP';
+      }
+    } else {
+      btnSkill.style.display = 'none';
+    }
   }
 }
 

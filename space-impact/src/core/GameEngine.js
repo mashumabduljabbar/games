@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from '../config/game.config.js';
 import { ENEMIES_CONFIG } from '../config/enemies.config.js';
 import { BOSSES_CONFIG } from '../config/bosses.config.js';
-import { getShipConfig } from '../config/ships.config.js';
+import { getShipConfig, BALANCE_VERSION } from '../config/ships.config.js';
 import { getDifficultyConfig } from '../config/difficulty.config.js';
 import { EventBus } from './EventBus.js';
 import { GameState, GAME_STATES } from './GameState.js';
@@ -14,6 +14,7 @@ import { CollisionSystem } from '../systems/CollisionSystem.js';
 import { ScoreSystem } from '../systems/ScoreSystem.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { LevelSystem } from '../systems/LevelSystem.js';
+import { CharacterCombatSystem } from '../systems/CharacterCombatSystem.js';
 
 export class GameEngine {
   constructor({
@@ -44,6 +45,7 @@ export class GameEngine {
       random: this.random,
     });
     this.levelSystem = new LevelSystem({ eventBus: this.eventBus });
+    this.characterCombat = new CharacterCombatSystem(this.eventBus);
 
     this.eventBus.on('enemy:destroyed', () => {
       this.levelSystem.onEnemyDestroyed();
@@ -122,6 +124,7 @@ export class GameEngine {
     this.bossPhaseNotice = null;
     this.pickupNotice = null;
     this.escapeSnapshot = null;
+    this.characterCombat.configure(this.session?.selectedUnitId);
     this.runMetrics = {
       runId: `run_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
       shotsFired: 0,
@@ -181,7 +184,8 @@ export class GameEngine {
     this.difficultyConfig = getDifficultyConfig(difficulty);
     this.player.startingLives = this.difficultyConfig.startingLives;
     const shipCfg = getShipConfig(selectedUnitId);
-    this.player.applyShipConfig(shipCfg);
+    this.player.applyShipConfig(shipCfg, visualMode);
+    this.characterCombat.configure(visualMode === 'modern' ? selectedUnitId : null);
     this.combatSystem.dropChance = this.difficultyConfig.powerUpDropChance;
     this.scoreSystem.baseMultiplier =
       this.difficultyConfig.scoreMultiplier + (shipCfg.stats?.scoreMultiplierBonus ?? 0);
@@ -208,6 +212,7 @@ export class GameEngine {
     this.bossPhaseNotice = null;
     this.pickupNotice = null;
     this.escapeSnapshot = null;
+    this.characterCombat.configure(this.session?.selectedUnitId);
 
     if (options && (this.session.visualMode === 'classic' || this.session.visualMode === 'modern')) {
       const m = this.session.visualMode;
@@ -254,6 +259,15 @@ export class GameEngine {
       selectedUnitId:
         this.session.selectedUnitId ||
         (this.session.visualMode === 'modern' ? 'starfighter_default' : 'classic_nokia_ship'),
+      unitTier:
+        this.session.visualMode === 'modern'
+          ? getShipConfig(this.session.selectedUnitId).tier
+          : 'Common',
+      balanceVersion: BALANCE_VERSION,
+      skillActivations: this.characterCombat.stats.skillActivations,
+      ultimateActivations: this.characterCombat.stats.ultimateActivations,
+      abilityDamage: this.characterCombat.stats.abilityDamage,
+      abilityKills: this.characterCombat.stats.abilityKills,
     };
   }
 
@@ -440,10 +454,56 @@ export class GameEngine {
     const hazardType = this.levelSystem.currentLevel?.hazardType;
     const effectiveDt = hazardActive && hazardType === 'frost_wave' ? dt * 0.68 : dt;
 
+    const onAbilityEnemyDestroyed = (enemy) => {
+      this.state.addHit();
+      this.scoreSystem.addKill(enemy.score);
+      this.eventBus.emit('enemy:destroyed', { enemy });
+    };
+    const onAbilityBossDamaged = (boss, dmg) => {
+      const res = boss.takeDamage(dmg);
+      if (res.phaseChanged) {
+        this.eventBus.emit('boss:phase', { boss, phaseInfo: res.phaseInfo });
+      }
+      if (res.defeated) {
+        this.state.bossesDefeated = (this.state.bossesDefeated || 0) + 1;
+        this.scoreSystem.addKill(boss.score);
+        this.eventBus.emit('boss:defeated', { boss });
+      }
+    };
+
+    this.characterCombat.update(dt, {
+      player: this.player,
+      entities: this.entities,
+      onEnemyDestroyed: onAbilityEnemyDestroyed,
+      onBossDamaged: onAbilityBossDamaged,
+    });
+
+    if (
+      this.inputSystem?.consumeSkillPress &&
+      this.inputSystem.consumeSkillPress() &&
+      this.characterCombat.isCharacterActive()
+    ) {
+      this.characterCombat.activateSpecialSkill({
+        player: this.player,
+        entities: this.entities,
+        onEnemyDestroyed: onAbilityEnemyDestroyed,
+        onBossDamaged: onAbilityBossDamaged,
+      });
+    }
+
+    const buff = this.characterCombat.getPlayerBuffMultipliers();
+    const playerEffectiveDt = effectiveDt * (1 + (buff.speedBonus || 0));
+
     const maxProjectiles = this.config.maxActiveProjectiles ?? 48;
     let firedThisTick = false;
-    this.player.update(effectiveDt, inputState, this.bounds, (projectile) => {
+    this.player.update(playerEffectiveDt, inputState, this.bounds, (projectile) => {
       if (this.entities.projectiles.length < maxProjectiles) {
+        if (buff.damageBonus > 0) {
+          projectile.damage = Math.round(projectile.damage * (1 + buff.damageBonus));
+        }
+        if (this.player.shipConfig?.projectileColor && projectile.owner === 'player') {
+          projectile.color = this.player.shipConfig.projectileColor;
+        }
         this.entities.addProjectile(projectile);
         this.runMetrics.shotsFired += 1;
         firedThisTick = true;
@@ -463,7 +523,16 @@ export class GameEngine {
       ? this.inputSystem.consumeSpecialPress()
       : inputState.special;
     if (specialTriggered) {
-      this.combatSystem.triggerMegaBomb(this.player, this.entities, this.state);
+      if (this.characterCombat.isCharacterActive()) {
+        this.characterCombat.activateUltimate({
+          player: this.player,
+          entities: this.entities,
+          onEnemyDestroyed: onAbilityEnemyDestroyed,
+          onBossDamaged: onAbilityBossDamaged,
+        });
+      } else {
+        this.combatSystem.triggerMegaBomb(this.player, this.entities, this.state);
+      }
     }
 
     // 2. Spawn regular enemies or boss (using Boss Encounter State Machine)
@@ -510,13 +579,16 @@ export class GameEngine {
       ? [...this.entities.enemies, this.entities.boss]
       : this.entities.enemies;
 
+    const enemyTimeScale = this.characterCombat.getEnemyTimeScale();
     for (let i = 0; i < this.entities.projectiles.length; i += 1) {
-      this.entities.projectiles[i].update(dt, this.bounds, homingTargets);
+      const p = this.entities.projectiles[i];
+      const pDt = p.owner === 'enemy' ? dt * enemyTimeScale : dt;
+      p.update(pDt, this.bounds, homingTargets);
     }
 
-    // 4. Update enemies
+    // 4. Update enemies (bounded Time Distortion slow only on regular enemies, never global dt)
     for (let i = 0; i < this.entities.enemies.length; i += 1) {
-      this.entities.enemies[i].update(dt, (proj) => this.entities.addProjectile(proj));
+      this.entities.enemies[i].update(dt * enemyTimeScale, (proj) => this.entities.addProjectile(proj));
     }
 
     // 5. Update boss

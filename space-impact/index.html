@@ -66,8 +66,12 @@
       </div>
 
       <div class="fire-pad">
+        <button type="button" class="touch-btn btn-special" id="btn-skill" data-action="skill" aria-label="Skill Karakter" style="display:none;">
+          <span>SKILL</span>
+          <small id="skill-cd-badge">SIAP</small>
+        </button>
         <button type="button" class="touch-btn btn-special" id="btn-bomb" data-action="special" aria-label="Mega Bomb">
-          <span>BOM</span>
+          <span class="btn-label">BOM</span>
           <small id="bomb-count-badge">×1</small>
         </button>
         <button type="button" class="touch-btn btn-fire" data-action="fire" aria-label="Tembak">
@@ -78,7 +82,7 @@
 
     <footer class="control-info">
       <p>
-        <strong>Desktop:</strong> Panah / WASD (Gerak) • Spasi (Tembak) • X (Mega Bomb) • P / Esc (Jeda)
+        <strong>Desktop:</strong> Panah / WASD (Gerak) • Spasi (Tembak) • Q (Skill) • X (Bom / Ultimate) • P / Esc (Jeda)
         <span class="sep">|</span>
         <strong>Mobile:</strong> D-Pad Kiri &amp; Tombol Tembak/Bom Kanan
       </p>
@@ -113,7 +117,7 @@
         </nav>
 
         <div class="menu-footer">
-          <span id="menu-version">Versi v1.1.1 • Stable</span>
+          <span id="menu-version">Versi v1.1.3 • Stable</span>
           <span id="offline-status">Memeriksa dukungan offline...</span>
         </div>
       </section>
@@ -162,9 +166,24 @@
       <section class="menu-panel" data-panel="hangar">
         <h3>🚀 Hangar Multiverse</h3>
         <p id="hangar-summary" class="muted-text"></p>
+        <p id="hangar-next-reward" class="muted-text"></p>
         <div class="panel-actions" style="margin-bottom:10px;">
-          <button type="button" class="btn btn-primary" id="btn-hangar-tab-ships">🚀 Koleksi Pesawat (11)</button>
-          <button type="button" class="btn" id="btn-hangar-tab-chars">⚡ Koleksi Karakter (5)</button>
+          <button type="button" class="btn btn-primary" id="btn-hangar-tab-ships">🚀 Pesawat (11)</button>
+          <button type="button" class="btn" id="btn-hangar-tab-chars">⚡ Karakter (5)</button>
+          <button type="button" class="btn" id="btn-hangar-tab-compare">⚖️ Bandingkan Unit</button>
+        </div>
+        <div id="hangar-compare-box" style="display:none;margin-bottom:10px;">
+          <div class="form-grid">
+            <label class="field">
+              <span>Unit A</span>
+              <select id="cmp-unit-a"></select>
+            </label>
+            <label class="field">
+              <span>Unit B</span>
+              <select id="cmp-unit-b"></select>
+            </label>
+          </div>
+          <div id="hangar-compare-result" class="stats-grid" style="margin-top:8px;"></div>
         </div>
         <div id="hangar-grid" class="gmap-grid"></div>
         <div class="panel-actions">
@@ -508,7 +527,7 @@
 
       <!-- About Panel -->
       <section class="menu-panel" data-panel="about">
-        <h3>Tentang Game — v1.1.1 Stable</h3>
+        <h3>Tentang Game — v1.1.3 Stable</h3>
         <p class="muted-text">
           <strong>Space Impact: Reborn — The Multiverse War</strong> (<em>Two Eras. One Galaxy.</em>) adalah game 2D horizontal side-scrolling space shooter berbasis HTML5 Canvas, Vanilla JS, dan PWA dengan 8 Level Klasik dan 15 Level Modern (23 Boss, 40 Pencapaian).
         </p>

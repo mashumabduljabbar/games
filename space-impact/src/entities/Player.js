@@ -1,5 +1,6 @@
 import { Projectile } from './Projectile.js';
 import { WEAPONS_CONFIG } from '../config/weapons.config.js';
+import { ATTRIBUTE_CAPS } from '../config/ships.config.js';
 
 export class Player {
   constructor(config, projectileConfig) {
@@ -19,21 +20,50 @@ export class Player {
     this.maxBombs = config.maxBombs ?? 3;
     this.damageMultiplier = 1.0;
     this.fireRateMultiplier = 1.0;
+    this.defenseMultiplier = 1.0;
     this.shipId = 'starfighter_default';
     this.shipConfig = null;
     this.reset();
   }
 
-  applyShipConfig(shipConfig) {
-    if (!shipConfig) return;
+  applyShipConfig(shipConfig, visualMode = 'modern') {
+    if (!shipConfig || visualMode === 'classic') {
+      // Classic Mode Protection: always baseline 1.0 multipliers
+      this.shipId = 'classic_nokia_ship';
+      this.shipConfig = null;
+      this.baseSpeed = this.config.speed || 260;
+      this.speed = this.baseSpeed;
+      this.maxHp = this.config.maxHp ?? 100;
+      this.fireRateMultiplier = 1.0;
+      this.damageMultiplier = 1.0;
+      this.defenseMultiplier = 1.0;
+      this.startingBombs = this.config.startingBombs ?? 1;
+      return;
+    }
     this.shipId = shipConfig.id || 'starfighter_default';
     this.shipConfig = shipConfig;
+    const attr = shipConfig.attributes || {};
     const st = shipConfig.stats || {};
-    this.baseSpeed = Math.round((this.config.speed || 260) * (st.speedMultiplier ?? 1.0));
+    const speedMult = Math.min(
+      ATTRIBUTE_CAPS.maxSpeedMultiplier,
+      attr.movementSpeedMultiplier ?? st.speedMultiplier ?? 1.0
+    );
+    const hpMult = attr.maxHpMultiplier ?? (100 + (st.maxHpBonus ?? 0)) / 100;
+    this.baseSpeed = Math.round((this.config.speed || 260) * speedMult);
     this.speed = this.baseSpeed;
-    this.maxHp = (this.config.maxHp ?? 100) + (st.maxHpBonus ?? 0);
-    this.fireRateMultiplier = st.fireRateMultiplier ?? 1.0;
-    this.damageMultiplier = st.damageMultiplier ?? 1.0;
+    this.maxHp = Math.max(1, Math.round((this.config.maxHp ?? 100) * hpMult));
+    this.fireRateMultiplier = Math.min(
+      ATTRIBUTE_CAPS.maxFireRateMultiplier,
+      attr.fireRateMultiplier ?? st.fireRateMultiplier ?? 1.0
+    );
+    this.damageMultiplier = Math.min(
+      ATTRIBUTE_CAPS.maxDamageMultiplier,
+      attr.damageMultiplier ?? st.damageMultiplier ?? 1.0
+    );
+    this.defenseMultiplier = Math.min(
+      ATTRIBUTE_CAPS.maxDefenseMultiplier,
+      Math.max(0.5, attr.defenseMultiplier ?? 1.0)
+    );
     this.startingBombs = Math.min(
       this.maxBombs,
       (this.config.startingBombs ?? 1) + (st.startingBombsBonus ?? 0)
@@ -101,7 +131,9 @@ export class Player {
       return { damaged: false, absorbedByShield: true, lostLife: false, gameOver: false };
     }
 
-    this.hp = Math.max(0, this.hp - amount);
+    const defMult = Math.max(0.5, Math.min(ATTRIBUTE_CAPS.maxDefenseMultiplier, this.defenseMultiplier || 1.0));
+    const effectiveDamage = Math.max(1, Math.round(amount / defMult));
+    this.hp = Math.max(0, this.hp - effectiveDamage);
     if (this.hp > 0) {
       this.invulnerableTimer = this.invulnerabilityDuration * 0.6;
       return { damaged: true, absorbedByShield: false, lostLife: false, gameOver: false };

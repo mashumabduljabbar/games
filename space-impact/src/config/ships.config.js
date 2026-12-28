@@ -1,4 +1,21 @@
 export const DEFAULT_SHIP_ID = 'starfighter_default';
+export const BALANCE_VERSION = '1.1.3';
+
+export const ATTRIBUTE_CAPS = Object.freeze({
+  maxSpeedMultiplier: 1.8,
+  maxDamageMultiplier: 2.5,
+  maxFireRateMultiplier: 2.0,
+  maxDefenseMultiplier: 1.6,
+});
+
+export const UNIT_TIERS = Object.freeze({
+  Common: { label: 'Common', icon: '◆', color: '#94a3b8' },
+  Rare: { label: 'Rare', icon: '◈', color: '#38bdf8' },
+  Epic: { label: 'Epic', icon: '★', color: '#a855f7' },
+  Legendary: { label: 'Legendary', icon: '✦', color: '#f59e0b' },
+  Mythic: { label: 'Mythic', icon: '❖', color: '#ec4899' },
+  Divine: { label: 'Divine', icon: '👑', color: '#facc15' },
+});
 
 export const SHIPS_CONFIG = Object.freeze([
   {
@@ -368,9 +385,52 @@ export const CHARACTERS_CONFIG = Object.freeze([
   },
 ]);
 
+const UNIT_BALANCE_META = Object.freeze({
+  starfighter_default: { tier: 'Common', specialization: 'Balanced', defenseMultiplier: 1.0 },
+  milano_vanguard: { tier: 'Rare', specialization: 'Agile Fighter', defenseMultiplier: 0.95 },
+  sakaar_gladiator: { tier: 'Rare', specialization: 'Rapid Striker', defenseMultiplier: 1.0 },
+  nova_corps_starblaster: { tier: 'Rare', specialization: 'Interceptor', defenseMultiplier: 1.05 },
+  asgard_valkyrie: { tier: 'Rare', specialization: 'Heavy Fighter', defenseMultiplier: 1.15 },
+  muspel_phoenix: { tier: 'Rare', specialization: 'Heavy Assault', defenseMultiplier: 1.05 },
+  celestial_ark: { tier: 'Epic', specialization: 'Tactical Support', defenseMultiplier: 1.1 },
+  knowhere_mining_pod: { tier: 'Legendary', specialization: 'Score Hunter', defenseMultiplier: 1.08 },
+  titan_dreadnought: { tier: 'Legendary', specialization: 'Heavy Tank', defenseMultiplier: 1.25 },
+  tva_chronocraft: { tier: 'Legendary', specialization: 'Temporal Fighter', defenseMultiplier: 1.1 },
+  multiverse_aegis: { tier: 'Legendary', specialization: 'Ultimate Flagship', defenseMultiplier: 1.25 },
+  thor: { tier: 'Epic', specialization: 'Area Damage', defenseMultiplier: 1.15 },
+  'iron-man-mark-85': { tier: 'Epic', specialization: 'Rapid Attacker', defenseMultiplier: 1.05 },
+  'captain-marvel': { tier: 'Legendary', specialization: 'Cosmic Striker', defenseMultiplier: 1.05 },
+  'kang-conqueror': { tier: 'Mythic', specialization: 'Crowd Control', defenseMultiplier: 1.25 },
+  'god-emperor-doom': { tier: 'Divine', specialization: 'Ultimate All-Rounder', defenseMultiplier: 1.3 },
+});
+
+function enrichUnit(unit, type) {
+  const meta = UNIT_BALANCE_META[unit.id] || {
+    tier: 'Common',
+    specialization: 'Balanced',
+    defenseMultiplier: 1.0,
+  };
+  const st = unit.stats || {};
+  const maxHpMultiplier = Math.round(((100 + (st.maxHpBonus || 0)) / 100) * 100) / 100;
+  return {
+    ...unit,
+    type,
+    tier: meta.tier,
+    tierMeta: UNIT_TIERS[meta.tier] || UNIT_TIERS.Common,
+    specialization: meta.specialization,
+    attributes: {
+      maxHpMultiplier,
+      movementSpeedMultiplier: st.speedMultiplier ?? 1.0,
+      damageMultiplier: st.damageMultiplier ?? 1.0,
+      fireRateMultiplier: st.fireRateMultiplier ?? 1.0,
+      defenseMultiplier: meta.defenseMultiplier,
+    },
+  };
+}
+
 export const PLAYABLE_UNITS_CONFIG = Object.freeze([
-  ...SHIPS_CONFIG.map((s) => ({ ...s, type: 'ship' })),
-  ...CHARACTERS_CONFIG,
+  ...SHIPS_CONFIG.map((s) => enrichUnit(s, 'ship')),
+  ...CHARACTERS_CONFIG.map((c) => enrichUnit(c, 'character')),
 ]);
 
 export function getShipConfig(shipId) {

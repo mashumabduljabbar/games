@@ -2,6 +2,35 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.1.3] - 2026-12-28
+
+### Added
+- **Unit Attribute System & Caps (`src/config/ships.config.js`, `src/entities/Player.js`)**: 5 atribut resmi (`maxHpMultiplier`, `movementSpeedMultiplier`, `damageMultiplier`, `fireRateMultiplier`, `defenseMultiplier`) dengan guardrail `ATTRIBUTE_CAPS` (`Speed ≤ 1.8×`, `Damage ≤ 2.5×`, `Fire Rate ≤ 2.0×`, `Defense ≤ 1.6×`), formula defense aman (`Math.max(1, Math.round(dmg / defMult))`), serta Classic Mode baseline protection (`1.0`).
+- **Unit Tier System (6 Tier) & Specialization**: `Common`, `Rare`, `Epic`, `Legendary`, `Mythic`, `Divine` lengkap dengan ikon/simbol non-warna dan peran spesialisasi untuk seluruh 16 unit.
+- **Hangar Unit Comparison (`⚖️ Bandingkan Unit`) & Next Unlock Reward**: perbandingan dua unit berdampingan beserta selisih atribut (`+/-%`) dan indikator hadiah berikutnya.
+- **Balance Versioning (`balanceVersion: "1.1.3"` & `unitTier`)** pada `GameEngine.getRunSummary()` dan `StorageSystem.saveScoreEntry()`.
+- Dokumentasi `docs/UNIT_BALANCING.md`, `docs/BALANCE_SIMULATION_REPORT.md`, dan test suite `tests/v113-balancing.test.mjs`.
+
+### Changed
+- Versi disinkronkan ke `1.1.3` pada `version.json`, `src/config/game.config.js`, `sw.js` (`space-impact-cache-v1.1.3`), `index.html`, dan `ROADMAP.md`.
+
+## [1.1.2] - 2026-12-28
+
+### Added
+- **Character Combat Registry & System (`src/config/character-combat.config.js` & `src/systems/CharacterCombatSystem.js`)**:
+  - **Thor:** `Lightning Blast`, `Chain Lightning` (CD 12d, maks 4 target tanpa pengulangan), `Bifrost Thunderstorm` (1 Mega Bomb), `Lightning Aura`.
+  - **Iron Man Mark 85:** `Repulsor Blast`, `Micro Missile Barrage` (CD 10d, maks 6 homing missile), `Unibeam Overload` (1 Mega Bomb), `Nano Energy Shield`.
+  - **Captain Marvel:** `Photon Blast`, `Binary Charge` (CD 18d, durasi 6d, +20% damage & +15% kecepatan), `Binary Explosion` (1 Mega Bomb), `Cosmic Aura`.
+  - **Kang the Conqueror:** `Temporal Blast`, `Time Distortion` (CD 20d, durasi 5d, 60% kecepatan musuh & proyektil musuh tanpa mengubah global `dt`), `Temporal Collapse` (1 Mega Bomb), `Temporal Barrier`.
+  - **God Emperor Doom:** `Cosmic Magic Blast`, `Reality Manipulation` (CD 22d, durasi 4d, tarik musuh reguler + damage berkala + tangkis proyektil tanpa memindahkan boss), `Reality Collapse` (1 Mega Bomb), `Divine Barrier`.
+- **15 Ikon Ability SVG Lokal (`assets/modern/abilities/*.svg`)** (5 Skill + 5 Ultimate + 5 Shield).
+- **Kontrol Skill Mobile & Keyboard (`KeyQ` / `#btn-skill`)** yang hanya tampil saat menggunakan karakter Modern, serta label tombol `ULT` pada Mega Bomb.
+- **Haptic Events Baru (`HapticSystem.js`)**: `skillActivated`, `skillReady`, `ultimateActivated`, `abilityImpact`.
+- **Hangar Ability Preview dinamis**, dokumentasi `docs/CHARACTER_COMBAT_DESIGN.md` & `docs/ABILITY_REGISTRY.md`, serta test suite `tests/v112-character-combat.test.mjs`.
+
+### Changed
+- Versi disinkronkan ke `1.1.2` pada `version.json`, `src/config/game.config.js`, `sw.js` (`space-impact-cache-v1.1.2`), `index.html`, dan `ROADMAP.md`.
+
 ## [1.1.1] - 2026-12-28
 
 ### Added

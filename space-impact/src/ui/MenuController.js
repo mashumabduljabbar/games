@@ -4,6 +4,7 @@ import { POWERUPS_CONFIG } from '../config/weapons.config.js';
 import { CLASSIC_LEVELS } from '../levels/classic/classic.levels.js';
 import { MODERN_LEVELS } from '../levels/modern/modern.levels.js';
 import { getShipConfig } from '../config/ships.config.js';
+import { getCharacterCombatConfig } from '../config/character-combat.config.js';
 
 const MODE_LABELS = { classic: 'Klasik', modern: 'Modern' };
 const TYPE_LABELS = {
@@ -626,32 +627,55 @@ export class MenuController {
   _renderHangar() {
     const grid = document.getElementById('hangar-grid');
     const summaryEl = document.getElementById('hangar-summary');
+    const nextEl = document.getElementById('hangar-next-reward');
+    const compareBox = document.getElementById('hangar-compare-box');
     const tabShips = document.getElementById('btn-hangar-tab-ships');
     const tabChars = document.getElementById('btn-hangar-tab-chars');
+    const tabCompare = document.getElementById('btn-hangar-tab-compare');
     if (!grid || !this.hangarSystem) return;
 
+    const setTab = (tab) => {
+      this._hangarTab = tab;
+      this._renderHangar();
+    };
     if (tabShips) {
       tabShips.classList.toggle('btn-primary', this._hangarTab === 'ships');
-      tabShips.onclick = () => {
-        this._hangarTab = 'ships';
-        this._renderHangar();
-      };
+      tabShips.onclick = () => setTab('ships');
     }
     if (tabChars) {
       tabChars.classList.toggle('btn-primary', this._hangarTab === 'characters');
-      tabChars.onclick = () => {
-        this._hangarTab = 'characters';
-        this._renderHangar();
-      };
+      tabChars.onclick = () => setTab('characters');
+    }
+    if (tabCompare) {
+      tabCompare.classList.toggle('btn-primary', this._hangarTab === 'compare');
+      tabCompare.onclick = () => setTab('compare');
     }
 
     this.hangarSystem.syncRetroactiveUnlocks();
     const summary = this.hangarSystem.getSummary();
+    const pct = Math.round((summary.unlocked / Math.max(1, summary.total)) * 100);
     if (summaryEl) {
-      summaryEl.textContent = `${summary.unlocked}/${summary.total} Unit Terbuka (${summary.shipsUnlocked}/${summary.shipsTotal} Pesawat • ${summary.charactersUnlocked}/${summary.charactersTotal} Karakter) • Aktif: ${summary.selected.name}`;
+      summaryEl.textContent = `Koleksi: ${summary.unlocked}/${summary.total} (${pct}%) • Pesawat ${summary.shipsUnlocked}/${summary.shipsTotal} • Karakter ${summary.charactersUnlocked}/${summary.charactersTotal} • Aktif: ${summary.selected.name}`;
     }
 
-    const stars = (n) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
+    const allUnits = this.hangarSystem.getAllUnitsWithStatus();
+    const nextLocked = allUnits.find((u) => !u.unlocked);
+    if (nextEl) {
+      nextEl.textContent = nextLocked
+        ? `Hadiah berikutnya: ${nextLocked.name} (${nextLocked.tier}) — ${nextLocked.unlockLabel}`
+        : '★ Seluruh 16 Unit Multiverse telah terbuka! ★';
+    }
+
+    if (this._hangarTab === 'compare') {
+      if (compareBox) compareBox.style.display = '';
+      grid.style.display = 'none';
+      this._renderUnitComparison(allUnits);
+      return;
+    }
+
+    if (compareBox) compareBox.style.display = 'none';
+    grid.style.display = '';
+
     const units =
       this._hangarTab === 'characters'
         ? this.hangarSystem.getCharactersWithStatus()
@@ -670,17 +694,19 @@ export class MenuController {
           : unit.selected
             ? '✓ Terpilih'
             : actionLabel;
-        const badge = unit.ultimate ? '👑 ULTIMATE • ' : '';
-        const subtitle = unit.title ? `${badge}${unit.title}` : unit.role;
-        const combatLine = unit.combatIdentity
-          ? `<small>${escapeHtml(unit.combatIdentity)}</small>`
+        const tierBadge = `${unit.tierMeta?.icon || '◆'} ${unit.tier || 'Common'}`;
+        const a = unit.attributes || {};
+        const attrLine = `HP ${Math.round((a.maxHpMultiplier || 1) * 100)}% • SPD ${Math.round((a.movementSpeedMultiplier || 1) * 100)}% • ATK ${Math.round((a.damageMultiplier || 1) * 100)}% • FR ${Math.round((a.fireRateMultiplier || 1) * 100)}% • DEF ${Math.round((a.defenseMultiplier || 1) * 100)}%`;
+        const combatCfg = unit.type === 'character' ? getCharacterCombatConfig(unit.id) : null;
+        const combatLine = combatCfg
+          ? `<small>Skill: ${escapeHtml(combatCfg.specialSkill.name)} (CD ${combatCfg.specialSkill.cooldown}d) • Ult: ${escapeHtml(combatCfg.ultimate.name)}</small>`
           : '';
         return `<button type="button" class="${cls}" data-ship-id="${unit.id}" ${!unit.unlocked ? 'disabled' : ''}>
           <img src="${unit.spritePath}" alt="${escapeHtml(unit.name)}" style="width:72px;height:48px;object-fit:contain;margin:0 auto 4px;" loading="lazy">
           <strong>${escapeHtml(unit.name)}</strong>
-          <small>${escapeHtml(subtitle)}</small>
+          <small>${escapeHtml(tierBadge)} • ${escapeHtml(unit.specialization || unit.role)}</small>
+          <small>${attrLine}</small>
           ${combatLine}
-          <small>SPD ${stars(unit.ratings.speed)} | ARM ${stars(unit.ratings.armor)} | PWR ${stars(unit.ratings.firepower)}</small>
           <small>${escapeHtml(status)}</small>
         </button>`;
       })
@@ -694,6 +720,46 @@ export class MenuController {
         }
       });
     });
+  }
+
+  _renderUnitComparison(allUnits) {
+    const selA = document.getElementById('cmp-unit-a');
+    const selB = document.getElementById('cmp-unit-b');
+    const out = document.getElementById('hangar-compare-result');
+    if (!selA || !selB || !out) return;
+
+    if (selA.options.length !== allUnits.length) {
+      const opts = allUnits
+        .map((u) => `<option value="${u.id}">${escapeHtml(u.name)} (${u.tier})</option>`)
+        .join('');
+      selA.innerHTML = opts;
+      selB.innerHTML = opts;
+      selA.value = allUnits[0]?.id || '';
+      selB.value = allUnits[11]?.id || allUnits[1]?.id || '';
+      selA.onchange = () => this._renderUnitComparison(allUnits);
+      selB.onchange = () => this._renderUnitComparison(allUnits);
+    }
+
+    const uA = allUnits.find((u) => u.id === selA.value) || allUnits[0];
+    const uB = allUnits.find((u) => u.id === selB.value) || allUnits[1];
+    if (!uA || !uB) return;
+
+    const pct = (v) => Math.round((v || 1) * 100);
+    const diff = (a, b) => {
+      const d = pct(b) - pct(a);
+      return d === 0 ? '0%' : d > 0 ? `+${d}%` : `${d}%`;
+    };
+    const aA = uA.attributes || {};
+    const aB = uB.attributes || {};
+
+    out.innerHTML = `
+      <div class="stat-item"><span>Tier &amp; Role</span><strong>${escapeHtml(uA.tier)} vs ${escapeHtml(uB.tier)}</strong></div>
+      <div class="stat-item"><span>HP</span><strong>${pct(aA.maxHpMultiplier)}% vs ${pct(aB.maxHpMultiplier)}% (${diff(aA.maxHpMultiplier, aB.maxHpMultiplier)})</strong></div>
+      <div class="stat-item"><span>Speed</span><strong>${pct(aA.movementSpeedMultiplier)}% vs ${pct(aB.movementSpeedMultiplier)}% (${diff(aA.movementSpeedMultiplier, aB.movementSpeedMultiplier)})</strong></div>
+      <div class="stat-item"><span>Attack</span><strong>${pct(aA.damageMultiplier)}% vs ${pct(aB.damageMultiplier)}% (${diff(aA.damageMultiplier, aB.damageMultiplier)})</strong></div>
+      <div class="stat-item"><span>Fire Rate</span><strong>${pct(aA.fireRateMultiplier)}% vs ${pct(aB.fireRateMultiplier)}% (${diff(aA.fireRateMultiplier, aB.fireRateMultiplier)})</strong></div>
+      <div class="stat-item"><span>Defense</span><strong>${pct(aA.defenseMultiplier)}% vs ${pct(aB.defenseMultiplier)}% (${diff(aA.defenseMultiplier, aB.defenseMultiplier)})</strong></div>
+    `;
   }
 
   _bindHistoryControls() {

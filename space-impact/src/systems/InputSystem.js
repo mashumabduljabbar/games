@@ -9,6 +9,7 @@ const KEY_BINDINGS = {
   KeyD: 'right',
   Space: 'fire',
   KeyX: 'special',
+  KeyQ: 'skill',
 };
 
 const PREVENT_DEFAULT_CODES = new Set([
@@ -30,6 +31,7 @@ export class InputSystem {
       right: false,
       fire: false,
       special: false,
+      skill: false,
     };
 
     // Map<pointerId, actionName> for reliable multitouch tracking
@@ -43,6 +45,7 @@ export class InputSystem {
     this.dragEnabled = false;
     this._specialLatch = false;
     this._specialJustPressed = false;
+    this._skillLatch = false;
     this._boundCleanups = [];
 
     this._handleKeyDown = this._handleKeyDown.bind(this);
@@ -284,6 +287,7 @@ export class InputSystem {
     this.keyboardState.right = false;
     this.keyboardState.fire = false;
     this.keyboardState.special = false;
+    this.keyboardState.skill = false;
     this.pointerActions.clear();
     this.joystickPointerId = null;
     this.joystickVector.x = 0;
@@ -294,6 +298,7 @@ export class InputSystem {
     this.dragVector.y = 0;
     this._specialLatch = false;
     this._specialJustPressed = false;
+    this._skillLatch = false;
 
     if (globalThis.document) {
       const pressed = globalThis.document.querySelectorAll('.touch-btn.is-pressed');
@@ -311,6 +316,18 @@ export class InputSystem {
     }
     if (!specialHeld) {
       this._specialLatch = false;
+    }
+    return false;
+  }
+
+  consumeSkillPress() {
+    const skillHeld = this.keyboardState.skill || this._hasActionPointer('skill');
+    if (skillHeld && !this._skillLatch) {
+      this._skillLatch = true;
+      return true;
+    }
+    if (!skillHeld) {
+      this._skillLatch = false;
     }
     return false;
   }
