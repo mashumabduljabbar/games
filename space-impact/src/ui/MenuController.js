@@ -387,6 +387,7 @@ export class MenuController {
         panelName === 'galaxymap' ||
         panelName === 'codex';
       card.classList.toggle('is-wide', wide);
+      card.classList.toggle('is-codex', panelName === 'codex');
     }
     if (panelName === 'highscores') this._renderHighScores();
     if (panelName === 'history') this._renderScoreHistory();

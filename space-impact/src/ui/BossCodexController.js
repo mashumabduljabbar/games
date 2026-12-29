@@ -1,12 +1,165 @@
 import { globalDialog } from '../systems/DialogSystem.js';
 
+// 8 distinct Nokia-style 1-bit pixel art matrices (12x10) for Classic Bosses 01-08
+const CLASSIC_BOSS_SPRITES = Object.freeze([
+  // 1. Dreadnought Mk-I
+  [
+    '....1111....',
+    '..11111111..',
+    '.1110110111.',
+    '111111111111',
+    '101111111101',
+    '111111111111',
+    '.1110110111.',
+    '..11111111..',
+    '....1111....',
+    '.....11.....',
+  ],
+  // 2. Twin Claw
+  [
+    '1111....1111',
+    '11011..11011',
+    '.1111111111.',
+    '..11011011..',
+    '..11111111..',
+    '..11111111..',
+    '..11011011..',
+    '.1111111111.',
+    '11011..11011',
+    '1111....1111',
+  ],
+  // 3. Iron Jelly
+  [
+    '...111111...',
+    '..11111111..',
+    '.1101111011.',
+    '.1111111111.',
+    '.1111111111.',
+    '..11111111..',
+    '..10101010..',
+    '.10.10.10.1.',
+    '10..10.10..1',
+    '....10.10...',
+  ],
+  // 4. Sentry Turret
+  [
+    '....1111....',
+    '...111111...',
+    '111110011111',
+    '111101101111',
+    '..11111111..',
+    '..11111111..',
+    '111101101111',
+    '111110011111',
+    '...111111...',
+    '....1111....',
+  ],
+  // 5. Viper Wyrm
+  [
+    '..1111......',
+    '.110111.....',
+    '11111111....',
+    '.11111111...',
+    '...1111111..',
+    '....1111111.',
+    '...111111111',
+    '..1111110111',
+    '.1111111111.',
+    '..1111111...',
+  ],
+  // 6. Pulsar Core
+  [
+    '.....11.....',
+    '...111111...',
+    '..11000011..',
+    '.1101111011.',
+    '110110011011',
+    '110110011011',
+    '.1101111011.',
+    '..11000011..',
+    '...111111...',
+    '.....11.....',
+  ],
+  // 7. Siege Carrier
+  [
+    '..11111111..',
+    '.1111111111.',
+    '110111111011',
+    '111110011111',
+    '111111111111',
+    '111111111111',
+    '111110011111',
+    '110111111011',
+    '.1111111111.',
+    '..11111111..',
+  ],
+  // 8. Omega Hive
+  [
+    '.1111..1111.',
+    '110111111011',
+    '111101101111',
+    '.1111111111.',
+    '110110011011',
+    '110110011011',
+    '.1111111111.',
+    '111101101111',
+    '110111111011',
+    '.1111..1111.',
+  ],
+]);
+
+const classicThumbCache = new Map();
+
+export function renderClassicBossThumbnail(levelNumber = 1) {
+  const idx = Math.max(0, Math.min(CLASSIC_BOSS_SPRITES.length - 1, (levelNumber || 1) - 1));
+  if (classicThumbCache.has(idx)) return classicThumbCache.get(idx);
+  if (!globalThis.document) return null;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 180;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.imageSmoothingEnabled = false;
+  // Classic Nokia LCD backdrop + subtle pixel grid
+  ctx.fillStyle = '#9bbc0f';
+  ctx.fillRect(0, 0, 160, 180);
+  ctx.fillStyle = 'rgba(15, 56, 15, 0.08)';
+  for (let y = 0; y < 180; y += 8) ctx.fillRect(0, y, 160, 1);
+  for (let x = 0; x < 160; x += 8) ctx.fillRect(x, 0, 1, 180);
+
+  const matrix = CLASSIC_BOSS_SPRITES[idx];
+  const rows = matrix.length;
+  const cols = matrix[0].length;
+  const px = 10;
+  const startX = Math.floor((160 - cols * px) / 2);
+  const startY = Math.floor((180 - rows * px) / 2);
+
+  ctx.fillStyle = '#0f380f';
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      if (matrix[r][c] === '1') {
+        ctx.fillRect(startX + c * px, startY + r * px, px - 1, px - 1);
+      }
+    }
+  }
+  ctx.strokeStyle = '#0f380f';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(4, 4, 152, 172);
+
+  const url = canvas.toDataURL('image/png');
+  classicThumbCache.set(idx, url);
+  return url;
+}
+
 export class BossCodexController {
   constructor({ codexSystem, assetManager = null } = {}) {
     this.codex = codexSystem;
     this.assetManager = assetManager;
     this.activeBoss = null;
     this.activePhaseIdx = 0;
-    this.activeAttackPreview = null; // { attack, timer, stage }
+    this.activeAttackPreview = null;
     this._previewRafId = null;
     this._previewTime = 0;
     this._bound = false;
@@ -74,6 +227,13 @@ export class BossCodexController {
     }
   }
 
+  _getBossPreviewSrc(boss) {
+    if (boss.mode === 'classic') {
+      return renderClassicBossThumbnail(boss.levelNumber);
+    }
+    return boss.spritePath;
+  }
+
   renderGrid() {
     const grid = document.getElementById('codex-grid');
     const summaryEl = document.getElementById('codex-summary');
@@ -94,20 +254,23 @@ export class BossCodexController {
     for (const boss of bosses) {
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'codex-card';
+      card.className = `codex-card codex-card-${boss.mode}`;
       const statusBadge = boss.progress.defeated
         ? `<span class="codex-badge codex-badge-defeated">✓ Dikalahkan (${boss.progress.wins}×)</span>`
         : `<span class="codex-badge codex-badge-pending">Belum Dikalahkan</span>`;
-      const imgHtml = boss.spritePath
-        ? `<img src="${boss.spritePath}" alt="${boss.name}" loading="lazy" />`
-        : `<span style="font-family:monospace;color:#86efac;font-size:0.75rem;">[CLASSIC LCD]</span>`;
+      const previewSrc = this._getBossPreviewSrc(boss);
+      const pixelClass = boss.mode === 'classic' ? 'codex-pixel-art' : '';
 
       card.innerHTML = `
-        <div class="codex-card-thumb">${imgHtml}</div>
-        <div class="codex-card-title">${boss.name}</div>
-        <div class="codex-card-meta">${boss.mode === 'classic' ? 'Classic' : 'Modern'} Lv ${String(boss.levelNumber).padStart(2, '0')} • ${boss.location}</div>
-        <div class="codex-card-meta">${boss.threatTier} • ${boss.phaseCount} Fase</div>
-        <div>${statusBadge}</div>
+        <div class="codex-card-thumb">
+          <img src="${previewSrc || ''}" alt="${boss.name}" class="${pixelClass}" loading="lazy" />
+        </div>
+        <div class="codex-card-body">
+          <div class="codex-card-title" title="${boss.name}">${boss.name}</div>
+          <div class="codex-card-meta">${boss.mode === 'classic' ? 'Classic' : 'Modern'} Lv ${String(boss.levelNumber).padStart(2, '0')} • ${boss.location}</div>
+          <div class="codex-card-meta">${boss.threatTier} • ${boss.phaseCount} Fase</div>
+          <div class="codex-card-footer">${statusBadge}</div>
+        </div>
       `;
       card.addEventListener('click', () => this.openDetail(boss.id));
       grid.appendChild(card);
@@ -152,16 +315,17 @@ export class BossCodexController {
     const body = document.getElementById('codex-detail-body');
     if (body) {
       const diag = this._isDevMode() ? this.codex.verifyBossAssets(boss) : null;
-      const artHtml = boss.spritePath
-        ? `<img src="${boss.spritePath}" alt="${boss.name}" />`
-        : `<div style="padding:24px 8px;font-family:monospace;color:#86efac;">CLASSIC PIXEL ART</div>`;
+      const previewSrc = this._getBossPreviewSrc(boss);
+      const pixelClass = boss.mode === 'classic' ? 'codex-pixel-art' : '';
       const recordText = boss.progress.defeated
         ? `Menang ${boss.progress.wins}× • Kesulitan tertinggi: ${boss.progress.highestDifficulty || '-'}`
         : 'Belum pernah dikalahkan';
 
       body.innerHTML = `
         <div class="codex-detail-grid">
-          <div class="codex-detail-art">${artHtml}</div>
+          <div class="codex-detail-art">
+            <img src="${previewSrc || ''}" alt="${boss.name}" class="${pixelClass}" />
+          </div>
           <div>
             <h4 style="margin:0 0 4px;">${boss.name}</h4>
             <div class="codex-card-meta" style="margin-bottom:6px;">${boss.title} • ${boss.location} • ${boss.threatTier}</div>
@@ -228,10 +392,28 @@ export class BossCodexController {
     const boss = this.activeBoss;
     ctx.save();
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#050b18';
+    ctx.fillStyle = boss.mode === 'classic' ? '#9bbc0f' : '#050b18';
     ctx.fillRect(0, 0, w, h);
 
-    // Environment art
+    if (boss.mode === 'classic') {
+      ctx.imageSmoothingEnabled = false;
+      const idx = Math.max(0, Math.min(CLASSIC_BOSS_SPRITES.length - 1, (boss.levelNumber || 1) - 1));
+      const matrix = CLASSIC_BOSS_SPRITES[idx];
+      const px = 8;
+      const bx = w - 130;
+      const by = Math.floor(h / 2 - (matrix.length * px) / 2 + Math.sin(this._previewTime * 3) * 8);
+      ctx.fillStyle = '#0f380f';
+      for (let r = 0; r < matrix.length; r += 1) {
+        for (let c = 0; c < matrix[r].length; c += 1) {
+          if (matrix[r][c] === '1') {
+            ctx.fillRect(bx + c * px, by + r * px, px - 1, px - 1);
+          }
+        }
+      }
+      ctx.restore();
+      return;
+    }
+
     const envImg = boss.environmentPath ? this.assetManager?.get(boss.environmentPath) : null;
     if (envImg) {
       ctx.globalAlpha = 0.45;
@@ -239,7 +421,6 @@ export class BossCodexController {
       ctx.globalAlpha = 1;
     }
 
-    // Phase aura
     const auraColors = ['#38bdf8', '#f59e0b', '#ef4444', '#a855f7', '#facc15'];
     const aura = auraColors[this.activePhaseIdx % auraColors.length];
     const bx = w - 95;
@@ -253,21 +434,14 @@ export class BossCodexController {
     ctx.stroke();
     ctx.globalAlpha = 1;
 
-    // Boss gameplay sprite
     const spriteImg = boss.spritePath ? this.assetManager?.get(boss.spritePath) : null;
     if (spriteImg) {
       const targetH = 148;
       const aspect = spriteImg.naturalWidth && spriteImg.naturalHeight ? spriteImg.naturalWidth / spriteImg.naturalHeight : 0.85;
       const targetW = targetH * aspect;
       ctx.drawImage(spriteImg, bx - targetW / 2, by - targetH / 2, targetW, targetH);
-    } else {
-      ctx.fillStyle = '#86efac';
-      ctx.font = '700 12px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(boss.name, bx, by);
     }
 
-    // Attack VFX preview (no damage, no progress impact)
     if (this.activeAttackPreview) {
       const p = this.activeAttackPreview;
       p.timer -= dt;
