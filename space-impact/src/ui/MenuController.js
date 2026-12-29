@@ -12,6 +12,7 @@ import {
 import { formatCountdown } from '../systems/CalendarSystem.js';
 import { MISSION_STATUS } from '../config/missions.config.js';
 import { getBossRushVariant } from '../config/boss-attacks.config.js';
+import { globalDialog } from '../systems/DialogSystem.js';
 
 const MODE_LABELS = { classic: 'Klasik', modern: 'Modern' };
 const TYPE_LABELS = {
@@ -219,35 +220,37 @@ export class MenuController {
       };
     }
 
-    const confirmLeaveIfUnsaved = () => {
+    const confirmLeaveIfUnsaved = async () => {
       if (isSaved || (summary.score <= 0 && !completed)) return true;
-      return globalThis.confirm
-        ? globalThis.confirm('Skor sesi ini belum disimpan. Keluar tanpa menyimpan skor?')
-        : true;
+      return globalDialog.confirm(
+        'Skor Belum Disimpan',
+        'Skor sesi ini belum disimpan. Keluar tanpa menyimpan skor?',
+        { confirmText: 'Keluar Tanpa Simpan', cancelText: 'Kembali' }
+      );
     };
 
     if (replayBtn) {
-      replayBtn.onclick = () => {
-        if (!confirmLeaveIfUnsaved()) return;
+      replayBtn.onclick = async () => {
+        if (!(await confirmLeaveIfUnsaved())) return;
         this.hide();
         if (onReplay) onReplay();
       };
     }
     if (hsBtn) {
-      hsBtn.onclick = () => {
-        if (!confirmLeaveIfUnsaved()) return;
+      hsBtn.onclick = async () => {
+        if (!(await confirmLeaveIfUnsaved())) return;
         this.openPanel('highscores');
       };
     }
     if (histBtn) {
-      histBtn.onclick = () => {
-        if (!confirmLeaveIfUnsaved()) return;
+      histBtn.onclick = async () => {
+        if (!(await confirmLeaveIfUnsaved())) return;
         this.openPanel('history');
       };
     }
     if (homeBtn) {
-      homeBtn.onclick = () => {
-        if (!confirmLeaveIfUnsaved()) return;
+      homeBtn.onclick = async () => {
+        if (!(await confirmLeaveIfUnsaved())) return;
         this.openPanel('home');
       };
     }
@@ -288,10 +291,12 @@ export class MenuController {
       };
     }
     if (quitBtn) {
-      quitBtn.onclick = () => {
-        const ok = globalThis.confirm
-          ? globalThis.confirm('Akhiri permainan saat ini dan kembali ke Menu Utama?')
-          : true;
+      quitBtn.onclick = async () => {
+        const ok = await globalDialog.confirm(
+          'Akhiri Permainan?',
+          'Akhiri permainan saat ini dan kembali ke Menu Utama?',
+          { confirmText: 'Akhiri Permainan', cancelText: 'Lanjut Main' }
+        );
         if (!ok) return;
         if (onQuit) onQuit();
       };
@@ -772,13 +777,16 @@ export class MenuController {
 
     const btnReset = document.getElementById('btn-reset-progress');
     if (btnReset) {
-      btnReset.addEventListener('click', () => {
-        const ok = globalThis.confirm(
-          'Hapus seluruh skor tertinggi, statistik, dan progres? Pengaturan tetap disimpan.'
+      btnReset.addEventListener('click', async () => {
+        const ok = await globalDialog.confirm(
+          'Reset Semua Progres?',
+          'Hapus seluruh skor tertinggi, statistik, dan progres? Pengaturan tetap disimpan.',
+          { confirmText: 'Ya, Reset', cancelText: 'Batal', type: 'warning' }
         );
         if (!ok) return;
         this.storage.resetProgress();
         this.refreshAll();
+        await globalDialog.success('Progres Direset', 'Skor tertinggi, statistik, dan progres telah direset.');
       });
     }
 
@@ -803,9 +811,11 @@ export class MenuController {
         if (!file) return;
         const text = await file.text();
         const ok = this.storage.importJSON(text);
-        globalThis.alert(
-          ok ? 'Data simpanan berhasil diimpor.' : 'File JSON tidak valid atau rusak.'
-        );
+        if (ok) {
+          await globalDialog.success('Impor Berhasil', 'Data simpanan berhasil diimpor.');
+        } else {
+          await globalDialog.error('Impor Gagal', 'File JSON tidak valid atau rusak.');
+        }
         if (ok) {
           this.refreshAll();
           if (this.onSettingsChanged) this.onSettingsChanged(this.storage.getSettings());
@@ -1119,16 +1129,17 @@ export class MenuController {
       this._historyPage += 1;
       this._renderScoreHistory();
     });
-    clearBtn?.addEventListener('click', () => {
-      const ok = globalThis.confirm
-        ? globalThis.confirm(
-            'Hapus seluruh Riwayat Permainan? Progres Campaign, Pencapaian, dan Skor Tertinggi TIDAK akan terhapus.'
-          )
-        : true;
+    clearBtn?.addEventListener('click', async () => {
+      const ok = await globalDialog.confirm(
+        'Hapus Riwayat Permainan?',
+        'Hapus seluruh Riwayat Permainan? Progres Campaign, Pencapaian, dan Skor Tertinggi TIDAK akan terhapus.',
+        { confirmText: 'Hapus Riwayat', cancelText: 'Batal', type: 'warning' }
+      );
       if (!ok) return;
       this.storage.clearScoreHistory();
       this._historyPage = 1;
       this._renderScoreHistory();
+      await globalDialog.success('Riwayat Dihapus', 'Seluruh riwayat permainan telah dibersihkan.');
     });
   }
 
@@ -1294,13 +1305,13 @@ export class MenuController {
 
     const resetBtn = container.querySelector('#btn-ws-reset');
     if (resetBtn) {
-      resetBtn.onclick = () => {
+      resetBtn.onclick = async () => {
         if (!resetPrev.canReset) return;
-        const confirmed = globalThis.confirm
-          ? globalThis.confirm(
-              `Reset semua upgrade ${unit.name}? Anda akan menerima refund 75% Galactic Credits (🪙 ${resetPrev.refundCredits.toLocaleString('id-ID')}) dan 0 Cosmic Crystal.`
-            )
-          : true;
+        const confirmed = await globalDialog.confirm(
+          `Reset Upgrade ${unit.name}?`,
+          `Anda akan menerima refund 75% Galactic Credits (🪙 ${resetPrev.refundCredits.toLocaleString('id-ID')}) dan 0 Cosmic Crystal.`,
+          { confirmText: 'Reset Upgrade', cancelText: 'Batal', type: 'warning' }
+        );
         if (!confirmed) return;
         const res = this.unitUpgradeSystem.resetUnitUpgrades(unit.id);
         this._renderHangar();

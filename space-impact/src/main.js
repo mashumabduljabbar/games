@@ -33,6 +33,7 @@ import { AudioSystem } from './systems/AudioSystem.js';
 import { HapticSystem } from './systems/HapticSystem.js';
 import { AssetManager } from './systems/AssetManager.js';
 import { AssetPreloader, ASSET_PRELOAD_STATES } from './systems/AssetPreloader.js';
+import { globalDialog } from './systems/DialogSystem.js';
 import { AchievementSystem } from './systems/AchievementSystem.js';
 import { BaseRenderer } from './renderers/BaseRenderer.js';
 import { ClassicRenderer } from './renderers/ClassicRenderer.js';
@@ -1160,16 +1161,23 @@ if (btnPreviewControls) {
   });
 }
 if (btnExitApp) {
-  btnExitApp.addEventListener('click', () => {
+  btnExitApp.addEventListener('click', async () => {
     if (engine.state.is(GAME_STATES.PLAYING)) {
-      const ok = globalThis.confirm('Keluar dari permainan saat ini? Audio dan simulasi akan dihentikan.');
+      const ok = await globalDialog.confirm(
+        'Keluar dari Permainan?',
+        'Audio dan simulasi permainan saat ini akan dihentikan.',
+        { confirmText: 'Ya, Keluar', cancelText: 'Batal' }
+      );
       if (!ok) return;
       engine.pauseGame();
     }
     audioSystem.stopMusic();
     hapticSystem.stop();
     inputSystem.reset();
-    globalThis.alert('Progres lokal Anda aman. Anda dapat menutup tab atau aplikasi PWA ini dari browser/perangkat.');
+    await globalDialog.info(
+      'Progres Tersimpan Aman',
+      'Progres lokal Anda aman. Anda dapat menutup tab atau aplikasi PWA ini dari browser/perangkat.'
+    );
   });
 }
 

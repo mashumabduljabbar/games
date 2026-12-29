@@ -14,6 +14,42 @@ export const ATTACK_STAGE = Object.freeze({
   RECOVERY: 'recovery',
 });
 
+export const ADV_POWERUP_INTERVALS = Object.freeze({
+  easy: { min: 4, max: 6, firstMin: 3, firstMax: 4.2 },
+  normal: { min: 5, max: 8, firstMin: 3.2, firstMax: 4.8 },
+  hard: { min: 7, max: 10, firstMin: 3.8, firstMax: 5.0 },
+});
+
+export const ADV_POWERUP_DISTRIBUTIONS = Object.freeze({
+  easy: {
+    health_recovery: 40,
+    extra_life: 20,
+    energy_shield: 15,
+    mega_bomb: 10,
+    weapon_triple: 5,
+    weapon_plasma: 5,
+    rapid_fire: 5,
+  },
+  normal: {
+    health_recovery: 35,
+    extra_life: 15,
+    energy_shield: 15,
+    mega_bomb: 10,
+    weapon_triple: 8,
+    weapon_plasma: 7,
+    rapid_fire: 10,
+  },
+  hard: {
+    health_recovery: 30,
+    extra_life: 10,
+    energy_shield: 15,
+    mega_bomb: 10,
+    weapon_triple: 10,
+    weapon_plasma: 10,
+    rapid_fire: 15,
+  },
+});
+
 export class AdvancedBossAttackSystem {
   constructor({ difficulty = 'normal', seed = 'boss_rush_seed', arenaHeight = 540, arenaWidth = 960 } = {}) {
     this.difficulty = difficulty;
@@ -27,12 +63,36 @@ export class AdvancedBossAttackSystem {
     this.activeAttack = null; // { spec, stage, timer, lockedY, damageTickTimer, activeHazards }
     this.lastAttackId = null;
     this.cooldowns = new Map();
-    this.itemSpawnTimer = this._nextItemInterval();
+    this.nonHpStreakLowHp = 0;
+    this.bossesWithout1Up = 0;
+    this.got1UpThisBoss = false;
+    this.pendingGuaranteed1Up = false;
+    this.pityTriggersThisBoss = 0;
+    this.itemSpawnTimer = this._firstItemInterval();
+  }
+
+  onBossDefeated() {
+    if (this.got1UpThisBoss) {
+      this.bossesWithout1Up = 0;
+    } else {
+      this.bossesWithout1Up += 1;
+      if (this.bossesWithout1Up >= 3) {
+        this.pendingGuaranteed1Up = true;
+      }
+    }
+    this.got1UpThisBoss = false;
+    this.pityTriggersThisBoss = 0;
+    this.itemSpawnTimer = this._firstItemInterval();
+  }
+
+  _firstItemInterval() {
+    const cfg = ADV_POWERUP_INTERVALS[this.difficulty] || ADV_POWERUP_INTERVALS.normal;
+    return cfg.firstMin + this.rng() * (cfg.firstMax - cfg.firstMin);
   }
 
   _nextItemInterval() {
-    const { minIntervalSeconds, maxIntervalSeconds } = DYNAMIC_POWERUP_SPAWN_CONFIG;
-    return minIntervalSeconds + this.rng() * (maxIntervalSeconds - minIntervalSeconds);
+    const cfg = ADV_POWERUP_INTERVALS[this.difficulty] || ADV_POWERUP_INTERVALS.normal;
+    return cfg.min + this.rng() * (cfg.max - cfg.min);
   }
 
   getTelegraphDuration(spec) {
@@ -147,48 +207,84 @@ export class AdvancedBossAttackSystem {
   }
 
   pickSafePowerUpSpawn(player = null) {
-    const baseWeights = DYNAMIC_POWERUP_SPAWN_CONFIG.weights;
+    const baseWeights = ADV_POWERUP_DISTRIBUTIONS[this.difficulty] || ADV_POWERUP_DISTRIBUTIONS.normal;
     const weights = { ...baseWeights };
 
-    // v1.10.3 Adaptive Power-Up Drop (bounded, fair, never guarantees infinite healing)
-    if (player && player.active) {
-      const hpRatio = player.maxHp > 0 ? player.hp / player.maxHp : 1;
-      if (hpRatio < 0.45) {
-        weights.health_recovery = Math.round(baseWeights.health_recovery * 1.65);
+    const hpRatio = player && player.active && player.maxHp > 0 ? player.hp / player.maxHp : 1;
+    const lives = player?.lives ?? 5;
+    const maxLives = player?.maxLives ?? 10;
+
+    let id = null;
+
+    // 1. Guaranteed 1UP Pity after 3 consecutive bosses without 1UP opportunity (bounded, only if lives < maxLives)
+    if (this.pendingGuaranteed1Up && lives < maxLives && this.pityTriggersThisBoss < 3) {
+      id = 'extra_life';
+      this.pendingGuaranteed1Up = false;
+      this.bossesWithout1Up = 0;
+      this.pityTriggersThisBoss += 1;
+    }
+    // 2. Guaranteed HP Pity: max 2 consecutive non-HP spawns when HP < 50% (bounded per boss)
+    else if (hpRatio < 0.5 && this.nonHpStreakLowHp >= 2 && this.pityTriggersThisBoss < 4) {
+      id = 'health_recovery';
+      this.nonHpStreakLowHp = 0;
+      this.pityTriggersThisBoss += 1;
+    }
+
+    if (!id) {
+      if (lives >= maxLives) {
+        weights.extra_life = 0;
+      } else if (lives <= 3) {
+        weights.extra_life = Math.round((weights.extra_life || 10) * 1.85);
       }
-      if ((player.bombs ?? 1) === 0) {
-        weights.mega_bomb = Math.round(baseWeights.mega_bomb * 1.5);
+
+      if (hpRatio < 0.25) {
+        weights.health_recovery = Math.round((weights.health_recovery || 30) * 2.1);
+      } else if (hpRatio < 0.5) {
+        weights.health_recovery = Math.round((weights.health_recovery || 30) * 1.5);
       }
-      if ((player.shieldTimer ?? 0) <= 0) {
-        weights.shield = Math.round(baseWeights.shield * 1.25);
+
+      if (player && (player.bombs ?? 1) === 0) {
+        weights.mega_bomb = Math.round((weights.mega_bomb || 10) * 1.4);
       }
-      if ((player.lives ?? 5) >= (player.maxLives ?? 10)) {
-        weights.extra_life = 0; // No wasted 1UP when already at 10 lives
+      if (player && (player.shieldTimer ?? 0) <= 0) {
+        weights.energy_shield = Math.round((weights.energy_shield || 15) * 1.2);
+      }
+
+      const entries = Object.entries(weights).filter(([, w]) => w > 0);
+      const total = entries.reduce((s, [, w]) => s + w, 0);
+      let roll = this.rng() * total;
+      id = entries[0]?.[0] || 'health_recovery';
+      for (const [k, w] of entries) {
+        roll -= w;
+        if (roll <= 0) {
+          id = k;
+          break;
+        }
       }
     }
 
-    const entries = Object.entries(weights).filter(([, w]) => w > 0);
-    const total = entries.reduce((s, [, w]) => s + w, 0);
-    let roll = this.rng() * total;
-    let id = entries[0][0];
-    for (const [k, w] of entries) {
-      roll -= w;
-      if (roll <= 0) {
-        id = k;
-        break;
-      }
+    // Update pity trackers
+    if (id === 'health_recovery') {
+      this.nonHpStreakLowHp = 0;
+    } else if (hpRatio < 0.5) {
+      this.nonHpStreakLowHp += 1;
+    }
+    if (id === 'extra_life') {
+      this.got1UpThisBoss = true;
+      this.bossesWithout1Up = 0;
+      this.pendingGuaranteed1Up = false;
     }
 
-    // Pick Y strictly outside active hazard zone
-    let y = 80 + this.rng() * (this.arenaHeight - 160);
+    // Pick Y strictly outside active hazard zone and HUD margins
+    let y = 92 + this.rng() * (this.arenaHeight - 176);
     if (this.activeAttack && y >= this.activeAttack.hazardTop - 20 && y <= this.activeAttack.hazardBottom + 20) {
-      y = this.activeAttack.hazardTop > 120 ? 70 : this.arenaHeight - 70;
+      y = this.activeAttack.hazardTop > 140 ? 88 : this.arenaHeight - 80;
     }
 
     return {
       powerUpId: id,
-      x: Math.round(this.arenaWidth * 0.65),
-      y: Math.round(y),
+      x: Math.round(this.arenaWidth * 0.72),
+      y: Math.round(Math.max(88, Math.min(this.arenaHeight - 76, y))),
     };
   }
 

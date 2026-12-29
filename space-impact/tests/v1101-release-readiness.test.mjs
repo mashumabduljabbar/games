@@ -11,8 +11,8 @@ test('v1.10.1 release readiness: semver 1.10.1 > 1.10.0 > 1.9.1 and version sync
   assert.equal(compareSemver('1.10.1', '1.10.0'), 1);
   assert.equal(compareSemver('1.10.0', '1.9.1'), 1);
   const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
-  assert.equal(v.version, '1.10.7');
-  assert.equal(GAME_CONFIG.version, '1.10.7');
+  assert.equal(v.version, '1.10.8');
+  assert.equal(GAME_CONFIG.version, '1.10.8');
   assert.ok(fs.existsSync(path.join(ROOT, 'prompts', 'v1.10.1_prompt.md')));
   assert.ok(fs.existsSync(path.join(ROOT, 'RELEASE_NOTES_v1.10.1.md')));
   assert.ok(fs.existsSync(path.join(ROOT, 'BUG_REGISTER_v1.10.1.md')));

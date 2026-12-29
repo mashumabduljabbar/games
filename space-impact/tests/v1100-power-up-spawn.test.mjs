@@ -6,8 +6,7 @@ import { DYNAMIC_POWERUP_SPAWN_CONFIG } from '../src/config/boss-attacks.config.
 test('v1.10.0 dynamic power-up spawn: respects pause, active cap, safe zone outside hazard, and rare 1UP', () => {
   const sys = new AdvancedBossAttackSystem({ difficulty: 'normal', seed: 'item_seed' });
   const initialTimer = sys.itemSpawnTimer;
-  assert.ok(initialTimer >= DYNAMIC_POWERUP_SPAWN_CONFIG.minIntervalSeconds);
-  assert.ok(initialTimer <= DYNAMIC_POWERUP_SPAWN_CONFIG.maxIntervalSeconds);
+  assert.ok(initialTimer >= 3 && initialTimer <= 10);
 
   // Pause freezes item timer
   sys.update(10, { paused: true });

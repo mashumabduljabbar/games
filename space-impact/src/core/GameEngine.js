@@ -71,7 +71,19 @@ export class GameEngine {
         this.bossRush.onBossDefeated(this.state.bossesDefeated || 1);
       }
       const res = this.levelSystem.onBossDefeated();
-      if (res.interBossBonus && this.player.active) {
+      if (this.levelSystem.advancedBossRush && this.player.active) {
+        // v1.10.8 Advanced Boss Rush: Full HP recovery (100% maxHp), NO extra-life conversion
+        this.player.hp = this.player.maxHp;
+        this.pickupNotice = {
+          title: 'BOSS DIKALAHKAN',
+          detail: 'HP DIPULIHKAN 100%!',
+          color: '#22c55e',
+          timer: 2.6,
+        };
+        if (this.advancedBossAttackSystem?.onBossDefeated) {
+          this.advancedBossAttackSystem.onBossDefeated();
+        }
+      } else if (res.interBossBonus && this.player.active) {
         const healPct =
           this.session.difficulty === 'easy'
             ? 0.3

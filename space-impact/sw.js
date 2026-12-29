@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.10.7`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.10.8`;
 
 const PRECACHE_ASSETS = [
   './',
@@ -143,6 +143,7 @@ const PRECACHE_ASSETS = [
   './src/systems/HapticSystem.js',
   './src/systems/AssetManager.js',
   './src/systems/AssetPreloader.js',
+  './src/systems/DialogSystem.js',
   './src/systems/AchievementSystem.js',
   './src/systems/CharacterAnimator.js',
   './src/systems/LevelSystem.js',
