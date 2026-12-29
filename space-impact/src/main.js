@@ -34,6 +34,8 @@ import { HapticSystem } from './systems/HapticSystem.js';
 import { AssetManager } from './systems/AssetManager.js';
 import { AssetPreloader, ASSET_PRELOAD_STATES } from './systems/AssetPreloader.js';
 import { globalDialog } from './systems/DialogSystem.js';
+import { BossCodexSystem } from './systems/BossCodexSystem.js';
+import { BossCodexController } from './ui/BossCodexController.js';
 import { AchievementSystem } from './systems/AchievementSystem.js';
 import { BaseRenderer } from './renderers/BaseRenderer.js';
 import { ClassicRenderer } from './renderers/ClassicRenderer.js';
@@ -267,6 +269,8 @@ window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
 window.addEventListener('keydown', unlockAudioOnce, { passive: true });
 
 const achievementSystem = new AchievementSystem({ storage });
+const bossCodexSystem = new BossCodexSystem({ storage, assetManager });
+const bossCodexController = new BossCodexController({ codexSystem: bossCodexSystem, assetManager });
 
 const menu = new MenuController({
   storage,
@@ -278,6 +282,7 @@ const menu = new MenuController({
   missionSystem,
   cosmeticSystem,
   updateSystem,
+  bossCodexController,
   onStartGame: (sessionOptions) => {
     if (!assetPreloader.isReady()) {
       renderAssetLoadingUI({ ...assetPreloader.getSnapshot(), mode: 'full' });

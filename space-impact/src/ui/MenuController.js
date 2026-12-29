@@ -41,6 +41,7 @@ export class MenuController {
     missionSystem = null,
     cosmeticSystem = null,
     updateSystem = null,
+    bossCodexController = null,
     onStartGame,
     onSettingsChanged,
   }) {
@@ -53,6 +54,7 @@ export class MenuController {
     this.missionSystem = missionSystem;
     this.cosmeticSystem = cosmeticSystem;
     this.updateSystem = updateSystem;
+    this.bossCodexController = bossCodexController;
     this._workshopUnitId = null;
     this._missionTab = 'daily';
     this._shopCategory = 'skin';
@@ -362,18 +364,28 @@ export class MenuController {
   }
 
   hide() {
+    if (this.bossCodexController) {
+      this.bossCodexController.stopPreview();
+    }
     if (this.overlay) {
       this.overlay.classList.add('is-hidden');
     }
   }
 
   openPanel(panelName) {
+    if (panelName !== 'codex' && this.bossCodexController) {
+      this.bossCodexController.stopPreview();
+    }
     this.panels.forEach((panel) => {
       panel.classList.toggle('is-active', panel.dataset.panel === panelName);
     });
     const card = this.overlay?.querySelector('.menu-card');
     if (card) {
-      const wide = panelName === 'hangar' || panelName === 'bossrush-swap' || panelName === 'galaxymap';
+      const wide =
+        panelName === 'hangar' ||
+        panelName === 'bossrush-swap' ||
+        panelName === 'galaxymap' ||
+        panelName === 'codex';
       card.classList.toggle('is-wide', wide);
     }
     if (panelName === 'highscores') this._renderHighScores();
@@ -388,6 +400,7 @@ export class MenuController {
     if (panelName === 'achievements') this._renderAchievements();
     if (panelName === 'profile') this._renderProfileHallOfFame();
     if (panelName === 'encyclopedia') this._renderEncyclopedia();
+    if (panelName === 'codex' && this.bossCodexController) this.bossCodexController.open();
   }
 
   setOfflineStatus(text) {
