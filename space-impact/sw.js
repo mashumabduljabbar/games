@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.10.10`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.10.12`;
 
 const PRECACHE_ASSETS = [
   './',
@@ -124,6 +124,28 @@ const PRECACHE_ASSETS = [
   './assets/modern/bosses/gorr/portrait.png',
   './assets/modern/bosses/galactus/sprite.png',
   './assets/modern/bosses/galactus/portrait.png',
+  './assets/modern/bosses/arishem/sprite.png',
+  './assets/modern/bosses/arishem/portrait.png',
+  './assets/modern/bosses/thanos/sprite.png',
+  './assets/modern/bosses/thanos/portrait.png',
+  './assets/modern/bosses/dormammu/sprite.png',
+  './assets/modern/bosses/dormammu/portrait.png',
+  './assets/modern/bosses/ultron/sprite.png',
+  './assets/modern/bosses/ultron/portrait.png',
+  './assets/modern/bosses/kang/sprite.png',
+  './assets/modern/bosses/kang/portrait.png',
+  './assets/modern/bosses/doom/sprite.png',
+  './assets/modern/bosses/doom/portrait.png',
+  './assets/expansion/bosses/nexus-sentinel/sprite.png',
+  './assets/expansion/bosses/nexus-sentinel/portrait.png',
+  './assets/expansion/bosses/omega-architect/sprite.png',
+  './assets/expansion/bosses/omega-architect/portrait.png',
+  './assets/expansion/bosses/chronos-prime/sprite.png',
+  './assets/expansion/bosses/chronos-prime/portrait.png',
+  './assets/expansion/bosses/void-sovereign/sprite.png',
+  './assets/expansion/bosses/void-sovereign/portrait.png',
+  './assets/expansion/bosses/eternal-origin/sprite.png',
+  './assets/expansion/bosses/eternal-origin/portrait.png',
   './assets/modern/powerups/shield.png',
   './assets/modern/powerups/health.png',
   './assets/modern/powerups/extra-life.png',

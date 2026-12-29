@@ -116,6 +116,36 @@ export const MODERN_ASSETS_MANIFEST = Object.freeze({
       title: 'PENGUASA MULTIVERSE',
       displayName: 'GOD EMPEROR DOOM',
     },
+    nexus_boss: {
+      sprite: './assets/expansion/bosses/nexus-sentinel/sprite.png',
+      portrait: './assets/expansion/bosses/nexus-sentinel/portrait.png',
+      title: 'PENJAGA NEXUS RETAK',
+      displayName: 'NEXUS SENTINEL',
+    },
+    machine_boss: {
+      sprite: './assets/expansion/bosses/omega-architect/sprite.png',
+      portrait: './assets/expansion/bosses/omega-architect/portrait.png',
+      title: 'ARSITEK MESIN OMEGA',
+      displayName: 'OMEGA ARCHITECT',
+    },
+    chronos_boss: {
+      sprite: './assets/expansion/bosses/chronos-prime/sprite.png',
+      portrait: './assets/expansion/bosses/chronos-prime/portrait.png',
+      title: 'PENGUASA CELAH WAKTU',
+      displayName: 'CHRONOS PRIME',
+    },
+    void_boss: {
+      sprite: './assets/expansion/bosses/void-sovereign/sprite.png',
+      portrait: './assets/expansion/bosses/void-sovereign/portrait.png',
+      title: 'PENGUASA KEHAMPAAN',
+      displayName: 'VOID SOVEREIGN',
+    },
+    origin_boss: {
+      sprite: './assets/expansion/bosses/eternal-origin/sprite.png',
+      portrait: './assets/expansion/bosses/eternal-origin/portrait.png',
+      title: 'ENTITAS ASAL ABADI',
+      displayName: 'THE ETERNAL ORIGIN',
+    },
   },
   powerups: {
     energy_shield: './assets/modern/powerups/shield.png',
