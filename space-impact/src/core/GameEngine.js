@@ -19,6 +19,7 @@ import { CharacterCombatSystem } from '../systems/CharacterCombatSystem.js';
 import { BossRushSystem } from '../systems/BossRushSystem.js';
 import { AdvancedCombatSystem, calculateCombatRanking } from '../systems/AdvancedCombatSystem.js';
 import { COMBAT_VERSION } from '../config/combat.config.js';
+import { getBossRushVariant } from '../config/boss-attacks.config.js';
 
 export class GameEngine {
   constructor({
@@ -190,9 +191,11 @@ export class GameEngine {
     levelNumber = 1,
     bestScore = 0,
     selectedUnitId = 'starfighter_default',
+    bossRushVariant = 'standard_original',
   } = {}) {
     const isModernBossRush = visualMode === 'modern' && gameType === 'bossRush';
     const effectiveUnitId = isModernBossRush ? 'starfighter_default' : selectedUnitId;
+    const variantCfg = getBossRushVariant(bossRushVariant);
     this._hasSession = true;
     this.session = {
       visualMode,
@@ -200,7 +203,10 @@ export class GameEngine {
       difficulty,
       levelNumber,
       selectedUnitId: effectiveUnitId,
+      bossRushVariant: variantCfg.id,
     };
+    this.levelSystem.expandedBossRush = Boolean(isModernBossRush && variantCfg.expanded);
+    this.levelSystem.advancedBossRush = Boolean(isModernBossRush && variantCfg.advanced);
     this.bestScoreForSession = bestScore;
     this.difficultyConfig = getDifficultyConfig(difficulty);
     this.player.startingLives = this.difficultyConfig.startingLives;
@@ -298,6 +304,11 @@ export class GameEngine {
           : 'Common',
       balanceVersion: BALANCE_VERSION,
       combatVersion: COMBAT_VERSION,
+      bossRushVariant: this.session.bossRushVariant || 'standard_original',
+      scoreCategoryKey:
+        this.session.gameType === 'bossRush' && this.session.visualMode === 'modern'
+          ? getBossRushVariant(this.session.bossRushVariant).scoreCategoryKey
+          : this.session.gameType,
       combatRanking: calculateCombatRanking({
         completed,
         gameType: this.session.gameType,

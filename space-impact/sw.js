@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.9.1`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.10.0`;
 
 const PRECACHE_ASSETS = [
   './',
@@ -21,6 +21,8 @@ const PRECACHE_ASSETS = [
   './src/systems/CosmeticSystem.js',
   './src/levels/modern/chapter6.levels.js',
   './src/renderers/CanvasTextHelper.js',
+  './src/config/boss-attacks.config.js',
+  './src/systems/AdvancedBossAttackSystem.js',
   './assets/expansion/units/nexus-phantom.svg',
   './assets/expansion/units/omega-dreadnought.svg',
   './assets/expansion/units/eternity-interceptor.svg',

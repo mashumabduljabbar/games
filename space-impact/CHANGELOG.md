@@ -2,6 +2,18 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.10.0] - 2026-12-29 — Advanced Boss Rush, Unique Boss Attacks & Dynamic Power-Up System
+
+### Added
+- **4 Varian Modern Boss Rush (`src/config/boss-attacks.config.js`, `GameEngine.js`)**: `standard_original` (15 boss), `standard_expanded` (20 boss), `advanced_original` (15 boss), dan `advanced_expanded` (20 boss) dengan kategori skor terpisah tanpa mengubah Standard maupun Classic Boss Rush.
+- **Boss Attack Registry (60 Serangan Unik)**: seluruh 20 Modern Boss (`modern_01`–`modern_20`) memiliki minimal 3 serangan bertema unik (Lightning Beam, Energy Laser, Frost Wave, Meteor Strike, Firestorm, Shockwave, Gravity Singularity, Portal Attack, Homing Barrage, Rotating Beam, Bullet Wall, Energy Mine, Temporal Projectile, Enemy Reinforcement, Arena Hazard).
+- **AdvancedBossAttackSystem (`src/systems/AdvancedBossAttackSystem.js`)**: state machine `PREPARATION → WARNING → ATTACK → RECOVERY`, telegraph sesuai difficulty (Mudah 1.8–2.5s, Normal 1.2–1.8s, Sulit 0.9–1.4s), damage interval pada Large Beam, jaminan Safe Zone, seeded weighted random anti-repeat, serta **Dynamic Power-Up Spawner** (interval 12–18s, jeda saat pause, spawn di luar zona hazard aktif, 1UP langka).
+- 6 suite pengujian baru (`tests/v1100-*.test.mjs`) — total **158/158 tests PASSED**.
+- Dokumentasi `prompts/v1.10.0_prompt.md`, `docs/ADVANCED_BOSS_RUSH.md`, `docs/BOSS_ATTACK_REGISTRY.md`, dan `docs/BOSS_ATTACK_TELEGRAPH.md`.
+
+### Changed
+- Versi disinkronkan ke `1.10.0` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.10.0`).
+
 ## [1.9.1] - 2026-12-29 — Responsive UI & Visual Polish Fix
 
 ### Fixed
