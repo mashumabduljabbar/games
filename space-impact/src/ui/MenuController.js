@@ -5,6 +5,10 @@ import { CLASSIC_LEVELS } from '../levels/classic/classic.levels.js';
 import { MODERN_LEVELS } from '../levels/modern/modern.levels.js';
 import { getShipConfig } from '../config/ships.config.js';
 import { getCharacterCombatConfig } from '../config/character-combat.config.js';
+import {
+  UPGRADE_ATTRIBUTES,
+  getMaxUpgradeLevelForPlayerLevel,
+} from '../config/upgrade.config.js';
 
 const MODE_LABELS = { classic: 'Klasik', modern: 'Modern' };
 const TYPE_LABELS = {
@@ -23,11 +27,23 @@ function escapeHtml(str) {
 }
 
 export class MenuController {
-  constructor({ storage, hangarSystem = null, achievementSystem = null, progressionSystem = null, onStartGame, onSettingsChanged }) {
+  constructor({
+    storage,
+    hangarSystem = null,
+    achievementSystem = null,
+    progressionSystem = null,
+    resourceSystem = null,
+    unitUpgradeSystem = null,
+    onStartGame,
+    onSettingsChanged,
+  }) {
     this.storage = storage;
     this.hangarSystem = hangarSystem;
     this.achievementSystem = achievementSystem;
     this.progressionSystem = progressionSystem;
+    this.resourceSystem = resourceSystem;
+    this.unitUpgradeSystem = unitUpgradeSystem;
+    this._workshopUnitId = null;
     this.onStartGame = onStartGame;
     this.onSettingsChanged = onSettingsChanged;
 
@@ -53,6 +69,7 @@ export class MenuController {
     highScore,
     newAchievements = [],
     xpSummary = null,
+    resourceSummary = null,
     onSaveScore,
     onReplay,
   }) {
@@ -126,6 +143,15 @@ export class MenuController {
             <span>Ach: +${xpSummary.achievementXp}</span>
             <span>${progressLabel}</span>
           </div>
+          ${
+            resourceSummary
+              ? `<div class="xp-breakdown-row" style="margin-top:6px;border-top:1px solid rgba(148,163,184,0.2);padding-top:6px;">
+                  <span>🪙 Galactic Credits: <strong>+${resourceSummary.creditsEarned.toLocaleString('id-ID')}</strong></span>
+                  <span>💎 Cosmic Crystal: <strong>+${resourceSummary.crystalsEarned}</strong></span>
+                  <span>Saldo: 🪙 ${resourceSummary.balance.credits.toLocaleString('id-ID')} • 💎 ${resourceSummary.balance.crystals}</span>
+                </div>`
+              : ''
+          }
         `;
       } else {
         xpBoxEl.innerHTML = '';
@@ -815,8 +841,10 @@ export class MenuController {
     const summaryEl = document.getElementById('hangar-summary');
     const nextEl = document.getElementById('hangar-next-reward');
     const compareBox = document.getElementById('hangar-compare-box');
+    const workshopBox = document.getElementById('hangar-workshop-box');
     const tabShips = document.getElementById('btn-hangar-tab-ships');
     const tabChars = document.getElementById('btn-hangar-tab-chars');
+    const tabWorkshop = document.getElementById('btn-hangar-tab-workshop');
     const tabCompare = document.getElementById('btn-hangar-tab-compare');
     if (!grid || !this.hangarSystem) return;
 
@@ -832,6 +860,10 @@ export class MenuController {
       tabChars.classList.toggle('btn-primary', this._hangarTab === 'characters');
       tabChars.onclick = () => setTab('characters');
     }
+    if (tabWorkshop) {
+      tabWorkshop.classList.toggle('btn-primary', this._hangarTab === 'workshop');
+      tabWorkshop.onclick = () => setTab('workshop');
+    }
     if (tabCompare) {
       tabCompare.classList.toggle('btn-primary', this._hangarTab === 'compare');
       tabCompare.onclick = () => setTab('compare');
@@ -842,8 +874,10 @@ export class MenuController {
     const pct = Math.round((summary.unlocked / Math.max(1, summary.total)) * 100);
     if (summaryEl) {
       const prog = this.progressionSystem ? this.progressionSystem.getSnapshot() : null;
+      const bal = this.resourceSystem ? this.resourceSystem.getBalance() : null;
       const rankTag = prog ? ` • 🎖️ Lv ${prog.level} ${prog.rank.name}` : '';
-      summaryEl.textContent = `Koleksi: ${summary.unlocked}/${summary.total} (${pct}%) • Pesawat ${summary.shipsUnlocked}/${summary.shipsTotal} • Karakter ${summary.charactersUnlocked}/${summary.charactersTotal} • Aktif: ${summary.selected.name}${rankTag}`;
+      const resTag = bal ? ` • 🪙 ${bal.credits.toLocaleString('id-ID')} • 💎 ${bal.crystals}` : '';
+      summaryEl.textContent = `Koleksi: ${summary.unlocked}/${summary.total} (${pct}%) • Aktif: ${summary.selected.name}${rankTag}${resTag}`;
     }
 
     const allUnits = this.hangarSystem.getAllUnitsWithStatus();
@@ -852,6 +886,14 @@ export class MenuController {
       nextEl.textContent = nextLocked
         ? `Hadiah berikutnya: ${nextLocked.name} (${nextLocked.tier}) — ${nextLocked.unlockLabel}`
         : '★ Seluruh 16 Unit Multiverse telah terbuka! ★';
+    }
+
+    if (workshopBox) workshopBox.style.display = this._hangarTab === 'workshop' ? 'block' : 'none';
+    if (this._hangarTab === 'workshop') {
+      if (compareBox) compareBox.style.display = 'none';
+      grid.style.display = 'none';
+      this._renderWorkshop(workshopBox, allUnits);
+      return;
     }
 
     if (this._hangarTab === 'compare') {
@@ -1051,5 +1093,121 @@ export class MenuController {
         </div>`;
       })
       .join('');
+  }
+
+  _renderWorkshop(container, allUnits) {
+    if (!container || !this.unitUpgradeSystem || !this.resourceSystem) return;
+    const bal = this.resourceSystem.getBalance();
+    const playerLevel = this.progressionSystem ? this.progressionSystem.getSnapshot().level : 1;
+    const maxAllowed = getMaxUpgradeLevelForPlayerLevel(playerLevel);
+
+    if (!this._workshopUnitId || !allUnits.some((u) => u.id === this._workshopUnitId)) {
+      this._workshopUnitId = this.storage.getSettings().selectedUnitId || allUnits[0]?.id || 'starfighter_default';
+    }
+    const unit = allUnits.find((u) => u.id === this._workshopUnitId) || allUnits[0];
+    const cmp = this.unitUpgradeSystem.getUnitStatComparison(unit.id);
+    const resetPrev = this.unitUpgradeSystem.getResetPreview(unit.id);
+
+    const optionsHtml = allUnits
+      .map(
+        (u) =>
+          `<option value="${escapeHtml(u.id)}" ${u.id === unit.id ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.tier)})${u.unlocked ? '' : ' 🔒'}</option>`
+      )
+      .join('');
+
+    const attrRowsHtml = UPGRADE_ATTRIBUTES.map((attr) => {
+      const lvl = cmp.levels[attr.id] || 0;
+      const check = this.unitUpgradeSystem.canUpgrade(unit.id, attr.id);
+      const baseV = cmp.base[attr.statKey];
+      const curV = cmp.current[attr.statKey];
+      const nextV = cmp.nextByAttr[attr.id];
+      const maxV = cmp.max[attr.statKey];
+      const costText = check.cost
+        ? `🪙 ${check.cost.credits}${check.cost.crystals > 0 ? ` + 💎 ${check.cost.crystals}` : ''}`
+        : lvl >= 10
+          ? 'MAX'
+          : '';
+      return `
+        <div class="workshop-attr-row">
+          <div class="workshop-attr-info">
+            <strong>${attr.icon} ${escapeHtml(attr.label)}</strong> — <span>Lv ${lvl}/10</span>
+            <div class="workshop-attr-stats">
+              Dasar: ${baseV.toFixed(2)}× → Saat Ini: <strong>${curV.toFixed(2)}×</strong>${lvl < 10 ? ` → Berikutnya: ${nextV.toFixed(2)}×` : ''} (Maks: ${maxV.toFixed(2)}×)
+            </div>
+            ${!check.ok ? `<div class="muted-text" style="font-size:0.72rem;">${escapeHtml(check.message)}</div>` : ''}
+          </div>
+          <button type="button" class="btn ${check.ok ? 'btn-primary' : ''}" data-ws-upgrade="${attr.id}" ${check.ok ? '' : 'disabled'}>
+            ${lvl >= 10 ? 'MAX' : `Tingkatkan (${costText})`}
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="workshop-bar">
+        <span>🪙 Galactic Credits: <strong>${bal.credits.toLocaleString('id-ID')}</strong> • 💎 Cosmic Crystal: <strong>${bal.crystals}</strong></span>
+        <span>Level Pilot: <strong>Lv ${playerLevel}</strong> (Maks Upgrade: Lv ${maxAllowed}/10)</span>
+      </div>
+      <div class="workshop-unit-head">
+        <img src="${escapeHtml(unit.spritePath || './assets/modern/ships/starfighter.png')}" alt="${escapeHtml(unit.name)}" class="workshop-unit-img" />
+        <div style="flex:1;min-width:0;">
+          <label class="field">
+            <span>Pilih Unit (${escapeHtml(unit.tier)})</span>
+            <select id="ws-unit-select">${optionsHtml}</select>
+          </label>
+        </div>
+      </div>
+      <div class="workshop-attr-list">${attrRowsHtml}</div>
+      <div class="panel-actions" style="margin-top:10px;">
+        <button type="button" class="btn" id="btn-ws-reset" ${resetPrev.canReset ? '' : 'disabled'}>
+          🔄 Reset Upgrade (Refund 🪙 ${resetPrev.refundCredits.toLocaleString('id-ID')}, 💎 0)
+        </button>
+      </div>
+      <p id="ws-status-msg" class="muted-text" aria-live="polite" style="margin-top:6px;"></p>
+      <div class="workshop-rule-note">
+        ℹ️ <strong>Aturan Mode:</strong> Upgrade permanen aktif pada <strong>Modern Campaign</strong> &amp; <strong>Modern Survival</strong>. <strong>Classic Mode</strong> dan <strong>Modern Boss Rush</strong> menggunakan statistik dasar unit.
+      </div>
+    `;
+
+    const sel = container.querySelector('#ws-unit-select');
+    if (sel) {
+      sel.onchange = () => {
+        this._workshopUnitId = sel.value;
+        this._renderHangar();
+      };
+    }
+
+    container.querySelectorAll('[data-ws-upgrade]').forEach((btn) => {
+      btn.onclick = () => {
+        const attrId = btn.dataset.wsUpgrade;
+        const res = this.unitUpgradeSystem.upgradeUnit(unit.id, attrId);
+        this._renderHangar();
+        const msgEl = container.querySelector('#ws-status-msg');
+        if (msgEl) {
+          msgEl.textContent = res.ok
+            ? `✓ ${unit.name} (${attrId}) berhasil ditingkatkan ke Lv ${res.newLevel}!`
+            : res.message || 'Upgrade gagal.';
+        }
+      };
+    });
+
+    const resetBtn = container.querySelector('#btn-ws-reset');
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        if (!resetPrev.canReset) return;
+        const confirmed = globalThis.confirm
+          ? globalThis.confirm(
+              `Reset semua upgrade ${unit.name}? Anda akan menerima refund 75% Galactic Credits (🪙 ${resetPrev.refundCredits.toLocaleString('id-ID')}) dan 0 Cosmic Crystal.`
+            )
+          : true;
+        if (!confirmed) return;
+        const res = this.unitUpgradeSystem.resetUnitUpgrades(unit.id);
+        this._renderHangar();
+        const msgEl = container.querySelector('#ws-status-msg');
+        if (msgEl && res.ok) {
+          msgEl.textContent = `✓ Upgrade ${unit.name} direset. Refund: 🪙 ${res.refundCredits.toLocaleString('id-ID')}.`;
+        }
+      };
+    }
   }
 }

@@ -1,4 +1,6 @@
 import { createDefaultProgressionData } from './ProgressionSystem.js';
+import { createDefaultResourceData } from './ResourceSystem.js';
+import { createDefaultUpgradeData } from './UnitUpgradeSystem.js';
 
 export const STORAGE_KEY = 'space_impact_reborn_save';
 export const STORAGE_SCHEMA_VERSION = 4;
@@ -93,6 +95,8 @@ export function createDefaultSaveData() {
     },
     achievements: {},
     progression: createDefaultProgressionData(),
+    resources: createDefaultResourceData(),
+    unitUpgrades: createDefaultUpgradeData(),
   };
 }
 
@@ -110,7 +114,8 @@ function deepMergeDefaults(defaults, incoming) {
       typeof defVal === 'object' &&
       !Array.isArray(defVal) &&
       key !== 'highScores' &&
-      key !== 'achievements'
+      key !== 'achievements' &&
+      key !== 'units'
     ) {
       result[key] = deepMergeDefaults(defVal, incVal);
     } else if (incVal !== undefined) {
@@ -556,6 +561,41 @@ export class StorageSystem {
     };
     this.save();
     return this.data.progression;
+  }
+
+  getResourceData() {
+    if (!this.data.resources || typeof this.data.resources !== 'object') {
+      this.data.resources = createDefaultResourceData();
+    }
+    return this.data.resources;
+  }
+
+  saveResourceData(resourceData) {
+    this.data.resources = {
+      ...createDefaultResourceData(),
+      ...(resourceData || {}),
+    };
+    this.save();
+    return this.data.resources;
+  }
+
+  getUpgradeData() {
+    if (!this.data.unitUpgrades || typeof this.data.unitUpgrades !== 'object') {
+      this.data.unitUpgrades = createDefaultUpgradeData();
+    }
+    if (!this.data.unitUpgrades.units || typeof this.data.unitUpgrades.units !== 'object') {
+      this.data.unitUpgrades.units = {};
+    }
+    return this.data.unitUpgrades;
+  }
+
+  saveUpgradeData(upgradeData) {
+    this.data.unitUpgrades = {
+      ...createDefaultUpgradeData(),
+      ...(upgradeData || {}),
+    };
+    this.save();
+    return this.data.unitUpgrades;
   }
 
   resetControlSettings() {

@@ -9,6 +9,15 @@ import { TouchGestureGuard } from './systems/TouchGestureGuard.js';
 import { StorageSystem } from './systems/StorageSystem.js';
 import { HangarSystem } from './systems/HangarSystem.js';
 import { ProgressionSystem } from './systems/ProgressionSystem.js';
+import { ResourceSystem } from './systems/ResourceSystem.js';
+import { UnitUpgradeSystem } from './systems/UnitUpgradeSystem.js';
+import {
+  RESOURCE_REWARDS,
+  getEnemyCreditsReward,
+  getBossCreditsReward,
+  getSurvivalResourceReward,
+  getAchievementResourceReward,
+} from './config/upgrade.config.js';
 import {
   XP_REWARDS,
   getEnemyXpReward,
@@ -59,6 +68,14 @@ const storage = new StorageSystem();
 const hangarSystem = new HangarSystem(storage);
 const progressionSystem = new ProgressionSystem(storage);
 progressionSystem.runLegacyMigration();
+const resourceSystem = new ResourceSystem(storage);
+resourceSystem.grantStarterBonus();
+const unitUpgradeSystem = new UnitUpgradeSystem({
+  storage,
+  resourceSystem,
+  hangarSystem,
+  progressionSystem,
+});
 const initialSettings = storage.getSettings();
 let engine = null;
 let waitingWorker = null;
@@ -121,6 +138,7 @@ engine = new GameEngine({
   config: GAME_CONFIG,
   renderer: getRendererForMode(initialSettings.visualMode),
   inputSystem,
+  unitUpgradeSystem,
 });
 engine.setAutoFire(initialSettings.autoFire ?? false);
 
@@ -182,6 +200,8 @@ const menu = new MenuController({
   hangarSystem,
   achievementSystem,
   progressionSystem,
+  resourceSystem,
+  unitUpgradeSystem,
   onStartGame: (sessionOptions) => {
     audioSystem.unlock();
     const bestScore = storage.getBestScore(
@@ -263,6 +283,8 @@ function ensureRunXpTracker() {
       milestoneXp: 0,
       achievementXp: 0,
       totalRunXp: 0,
+      creditsEarned: 0,
+      crystalsEarned: 0,
       killSeq: 0,
       leveledUp: false,
       promoted: false,
@@ -331,6 +353,13 @@ engine.eventBus.on('enemy:destroyed', ({ enemy }) => {
       announceToast: isElite,
       toastLabel: isElite ? 'Musuh Elite' : '',
     });
+    const credRes = resourceSystem.earn({
+      txId: `${tracker.runId}:res_kill:${tracker.killSeq}`,
+      credits: getEnemyCreditsReward(enemy),
+      crystals: 0,
+      reason: 'enemy_kill',
+    });
+    if (credRes.ok) tracker.creditsEarned += credRes.creditsAdded;
   }
 });
 engine.eventBus.on('boss:warning', () => {
@@ -379,6 +408,13 @@ engine.eventBus.on('boss:defeated', ({ boss }) => {
       announceToast: true,
       toastLabel: boss.name || 'Boss Dikalahkan',
     });
+    const bossCredRes = resourceSystem.earn({
+      txId: `${tracker.runId}:res_boss:${boss.id || bossLevel}:${engine.state.bossesDefeated || 1}`,
+      credits: getBossCreditsReward(engine.session.visualMode, bossLevel),
+      crystals: 0,
+      reason: 'boss_defeated',
+    });
+    if (bossCredRes.ok) tracker.creditsEarned += bossCredRes.creditsAdded;
     if (tracker.pendingCeremony) {
       showXpToast(tracker.pendingCeremony, true);
       tracker.pendingCeremony = null;
@@ -481,6 +517,16 @@ engine.eventBus.on('level:completed', ({ mode, levelNumber }) => {
     announceToast: true,
     toastLabel: `Level ${levelNumber} Selesai`,
   });
+  const lvlCred = resourceSystem.earn({
+    txId: `${tracker.runId}:res_level:${mode}:${levelNumber}`,
+    credits: RESOURCE_REWARDS.milestones.levelComplete.credits,
+    crystals: RESOURCE_REWARDS.milestones.levelComplete.crystals,
+    reason: `Level ${levelNumber} Complete`,
+  });
+  if (lvlCred.ok) {
+    tracker.creditsEarned += lvlCred.creditsAdded;
+    tracker.crystalsEarned += lvlCred.crystalsAdded;
+  }
   if (mode === 'modern' && levelNumber % 3 === 0) {
     const chapRes = progressionSystem.awardXP({
       rewardId: `${tracker.runId}:chapter:${mode}:${Math.ceil(levelNumber / 3)}`,
@@ -494,6 +540,17 @@ engine.eventBus.on('level:completed', ({ mode, levelNumber }) => {
       announceToast: true,
       toastLabel: `Chapter ${Math.ceil(levelNumber / 3)} Selesai`,
     });
+    const chapCred = resourceSystem.earn({
+      txId: `${tracker.runId}:res_chapter:${mode}:${Math.ceil(levelNumber / 3)}`,
+      credits: RESOURCE_REWARDS.milestones.chapterComplete.credits,
+      crystals: RESOURCE_REWARDS.milestones.chapterComplete.crystals,
+      reason: `Chapter ${Math.ceil(levelNumber / 3)} Complete`,
+      recordHistory: true,
+    });
+    if (chapCred.ok) {
+      tracker.creditsEarned += chapCred.creditsAdded;
+      tracker.crystalsEarned += chapCred.crystalsAdded;
+    }
   }
   menu.refreshAll();
 });
@@ -521,6 +578,18 @@ function finalizeRun(summary, completed) {
       source: 'survival_waves',
     });
     handleProgressionResult(waveRes, { bucket: 'milestoneXp', announceToast: false });
+    const survResReward = getSurvivalResourceReward(summary.reached);
+    const survCred = resourceSystem.earn({
+      txId: `${tracker.runId}:res_survival:${summary.reached}`,
+      credits: survResReward.credits,
+      crystals: survResReward.crystals,
+      reason: `Survival Wave ${summary.reached}`,
+      recordHistory: true,
+    });
+    if (survCred.ok) {
+      tracker.creditsEarned += survCred.creditsAdded;
+      tracker.crystalsEarned += survCred.crystalsAdded;
+    }
   }
 
   if (completed) {
@@ -548,6 +617,26 @@ function finalizeRun(summary, completed) {
         source: completeKey,
       });
       handleProgressionResult(compRes, { bucket: 'milestoneXp', announceToast: false });
+      const resMap = {
+        classic_campaign: RESOURCE_REWARDS.milestones.classicCampaignComplete,
+        modern_campaign: RESOURCE_REWARDS.milestones.modernCampaignComplete,
+        classic_bossrush: RESOURCE_REWARDS.milestones.classicBossRushComplete,
+        modern_bossrush: RESOURCE_REWARDS.milestones.modernBossRushComplete,
+      };
+      const mr = resMap[completeKey];
+      if (mr) {
+        const mrRes = resourceSystem.earn({
+          txId: `${tracker.runId}:res_complete:${completeKey}`,
+          credits: mr.credits,
+          crystals: mr.crystals,
+          reason: `Complete ${completeKey}`,
+          recordHistory: true,
+        });
+        if (mrRes.ok) {
+          tracker.creditsEarned += mrRes.creditsAdded;
+          tracker.crystalsEarned += mrRes.crystalsAdded;
+        }
+      }
     }
   }
 
@@ -562,6 +651,18 @@ function finalizeRun(summary, completed) {
       source: 'achievement',
     });
     handleProgressionResult(achRes, { bucket: 'achievementXp', announceToast: false });
+    const achReward = getAchievementResourceReward(ach);
+    const achCred = resourceSystem.earn({
+      txId: `ach_res:${achId}`,
+      credits: achReward.credits,
+      crystals: achReward.crystals,
+      reason: `Achievement ${achId}`,
+      recordHistory: true,
+    });
+    if (achCred.ok) {
+      tracker.creditsEarned += achCred.creditsAdded;
+      tracker.crystalsEarned += achCred.crystalsAdded;
+    }
   }
 
   const snapAfter = progressionSystem.getSnapshot();
@@ -612,6 +713,11 @@ function finalizeRun(summary, completed) {
     highScore: statResult.highScore,
     newAchievements,
     xpSummary,
+    resourceSummary: {
+      creditsEarned: tracker.creditsEarned,
+      crystalsEarned: tracker.crystalsEarned,
+      balance: resourceSystem.getBalance(),
+    },
     onSaveScore: (playerName) => {
       const saveRes = storage.saveScoreEntry({ ...summary, playerName });
       if (saveRes.ok) {

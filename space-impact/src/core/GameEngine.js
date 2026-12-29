@@ -2,6 +2,7 @@ import { GAME_CONFIG } from '../config/game.config.js';
 import { ENEMIES_CONFIG } from '../config/enemies.config.js';
 import { BOSSES_CONFIG } from '../config/bosses.config.js';
 import { getShipConfig, BALANCE_VERSION } from '../config/ships.config.js';
+import { isUpgradeActiveForMode } from '../config/upgrade.config.js';
 import { getDifficultyConfig } from '../config/difficulty.config.js';
 import { EventBus } from './EventBus.js';
 import { GameState, GAME_STATES } from './GameState.js';
@@ -22,12 +23,14 @@ export class GameEngine {
     config = GAME_CONFIG,
     renderer = null,
     inputSystem = null,
+    unitUpgradeSystem = null,
     random = Math.random,
     loopOptions = {},
   } = {}) {
     this.config = config;
     this.renderer = renderer;
     this.inputSystem = inputSystem;
+    this.unitUpgradeSystem = unitUpgradeSystem;
     this.random = random;
 
     this.bounds = {
@@ -198,7 +201,12 @@ export class GameEngine {
     this.bestScoreForSession = bestScore;
     this.difficultyConfig = getDifficultyConfig(difficulty);
     this.player.startingLives = this.difficultyConfig.startingLives;
-    const shipCfg = getShipConfig(effectiveUnitId);
+    const baseShipCfg = getShipConfig(effectiveUnitId);
+    const applyUpgrades = isUpgradeActiveForMode(visualMode, gameType);
+    const shipCfg =
+      applyUpgrades && this.unitUpgradeSystem
+        ? this.unitUpgradeSystem.getEffectiveShipConfig(baseShipCfg)
+        : baseShipCfg;
     this.player.applyShipConfig(shipCfg, visualMode);
     this.characterCombat.configure(visualMode === 'modern' ? effectiveUnitId : null);
     this.bossRush.startSession(isModernBossRush ? 'modern' : 'classic');

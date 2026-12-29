@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.3.0`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.4.0`;
 
 const PRECACHE_ASSETS = [
   './',
@@ -8,6 +8,9 @@ const PRECACHE_ASSETS = [
   './version.json',
   './src/config/progression.config.js',
   './src/systems/ProgressionSystem.js',
+  './src/config/upgrade.config.js',
+  './src/systems/ResourceSystem.js',
+  './src/systems/UnitUpgradeSystem.js',
   './assets/ranks/cadet.svg',
   './assets/ranks/rookie-pilot.svg',
   './assets/ranks/junior-pilot.svg',

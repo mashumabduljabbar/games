@@ -2,6 +2,20 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.4.0] - 2026-12-29 — Unit Upgrade & Resource System
+
+### Added
+- **ResourceSystem (`src/systems/ResourceSystem.js`, `src/config/upgrade.config.js`)**: mata uang lokal offline **Galactic Credits** dan **Cosmic Crystal** dengan validasi integer non-negatif, anti-overflow, anti-duplikasi `txId`, riwayat transaksi, dan Starter Grant satu kali (1.000 Credits + 3 Crystal).
+- **UnitUpgradeSystem (`src/systems/UnitUpgradeSystem.js`)**: 5 atribut upgrade (HP +3%/lv, Attack +2.5%/lv, Fire Rate +2%/lv, Speed +1.5%/lv, Defense +2%/lv, Lv 0–10), batas level pilot (Lv 1–9→3, 10–19→5, 20–39→7, 40+→10), `FINAL_STAT_CAPS`, dan **Reset Upgrade** (refund 75% Credits aktual, 0% Crystal).
+- **Bengkel Upgrade (`Workshop`) di dalam Hangar**: tab `🔧 Bengkel Upgrade` menampilkan ilustrasi unit, perbandingan statistik Dasar → Saat Ini → Berikutnya → Maks, biaya upgrade, alasan jika belum memenuhi syarat, tombol Reset Upgrade, dan aturan mode.
+- **Aturan Mode-Spesifik (`GameEngine.js`)**: upgrade permanen aktif pada **Modern Campaign** dan **Modern Survival**, sedangkan **Classic Mode** dan **Modern Boss Rush** tetap menggunakan statistik dasar unit.
+- **Ringkasan Resource pada Result Screen**: menampilkan perolehan Galactic Credits & Cosmic Crystal per sesi secara independen dari simpan skor.
+- 5 suite pengujian baru (`v140-resource-system`, `v140-unit-upgrade`, `v140-upgrade-balancing`, `v140-transactions`, `v140-save-migration`) — total **113/113 tests PASSED**.
+- Dokumentasi `prompts/v1.4.0_prompt.md`, `docs/RESOURCE_SYSTEM.md`, `docs/UNIT_UPGRADE_SYSTEM.md`, `docs/UPGRADE_REGISTRY.md`, dan `docs/ECONOMY_BALANCING.md`.
+
+### Changed
+- Versi disinkronkan ke `1.4.0` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.4.0`).
+
 ## [1.3.0] - 2026-12-29 — Player XP, Rank & Progression System
 
 ### Added
