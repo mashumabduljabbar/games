@@ -2,6 +2,19 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.5.0] - 2026-12-29 — Missions, Daily Challenges & Weekly Rewards
+
+### Added
+- **CalendarSystem (`src/systems/CalendarSystem.js`)**: sistem periode lokal offline (Daily `YYYY-MM-DD`, Weekly `YYYY-Www` Senin 00:00), seeded PRNG deterministik, dan deteksi clock rollback aman.
+- **MissionSystem & Registry (`src/systems/MissionSystem.js`, `src/config/missions.config.js`)**: 5 Misi Harian (dari 30 template, filter kompatibilitas karakter), 7 Misi Mingguan, 30 Misi Karier permanen (5 kategori), 3 Tantangan Khusus aktif (dari 8 template), Bonus Selesai Semua Harian/Mingguan, dan **Hadiah Login 7 Hari** non-resetting.
+- **Reward Inbox & Anti-Duplicate Claims**: misi selesai yang periodenya berakhir otomatis diarsipkan ke `unclaimedInbox` agar hadiah tidak pernah hilang; `claimedKeys` mencegah klaim ganda, double-click, maupun exploit Export/Import.
+- **Mission Center 6 Tab (`index.html`, `src/ui/MenuController.js`, `src/styles/main.css`)**: Harian, Mingguan, Karier, Tantangan, Hadiah Login, Riwayat, tombol **Klaim** & **Klaim Semua**, serta Ringkasan Misi di layar hasil.
+- **8 Ikon SVG Lokal (`assets/missions/*.svg`)** dan 7 suite pengujian baru (`v150-*`) — total **121/121 tests PASSED**.
+- Dokumentasi `prompts/v1.5.0_prompt.md`, `docs/MISSION_SYSTEM.md`, `docs/MISSION_REGISTRY.md`, `docs/DAILY_LOGIN_SYSTEM.md`, `docs/CALENDAR_SYSTEM.md`, dan `docs/REWARD_SYSTEM.md`.
+
+### Changed
+- Versi disinkronkan ke `1.5.0` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.5.0`).
+
 ## [1.4.0] - 2026-12-29 — Unit Upgrade & Resource System
 
 ### Added

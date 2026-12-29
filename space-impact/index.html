@@ -23,7 +23,7 @@
     <header class="app-header">
       <div class="brand">
         <h1>SPACE IMPACT: REBORN</h1>
-        <span class="version-badge" id="version-badge">v1.4.0</span>
+        <span class="version-badge" id="version-badge">v1.5.0</span>
       </div>
 
       <div class="action-bar">
@@ -121,6 +121,7 @@
           <button type="button" class="btn btn-lg" id="menu-btn-continue">Lanjutkan Permainan</button>
           <button type="button" class="btn" data-open-panel="galaxymap">Peta Galaksi</button>
           <button type="button" class="btn" data-open-panel="hangar">🚀 Hangar Multiverse</button>
+          <button type="button" class="btn" data-open-panel="missions" id="menu-btn-missions">📋 Misi &amp; Tantangan</button>
           <button type="button" class="btn" data-open-panel="profile">🎖️ Profil Pilot</button>
           <button type="button" class="btn" data-open-panel="highscores">Skor Tertinggi</button>
           <button type="button" class="btn" data-open-panel="history">Riwayat Permainan</button>
@@ -137,7 +138,7 @@
         </nav>
 
         <div class="menu-footer">
-          <span id="menu-version">Versi v1.4.0 • Stable</span>
+          <span id="menu-version">Versi v1.5.0 • Stable</span>
           <span id="offline-status">Memeriksa dukungan offline...</span>
         </div>
       </section>
@@ -280,6 +281,26 @@
         </label>
         <div id="achievements-list" class="score-list" style="max-height:42dvh;overflow-y:auto;"></div>
         <div class="panel-actions">
+          <button type="button" class="btn" data-open-panel="home">Kembali</button>
+        </div>
+      </section>
+
+      <!-- Mission Center Panel (v1.5.0) -->
+      <section class="menu-panel" data-panel="missions">
+        <h3>📋 Misi &amp; Tantangan</h3>
+        <div id="missions-summary" class="muted-text" style="margin-bottom:8px;"></div>
+        <div class="panel-actions" style="margin-bottom:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" data-mission-tab="daily">Harian</button>
+          <button type="button" class="btn" data-mission-tab="weekly">Mingguan</button>
+          <button type="button" class="btn" data-mission-tab="career">Karier</button>
+          <button type="button" class="btn" data-mission-tab="challenges">Tantangan</button>
+          <button type="button" class="btn" data-mission-tab="login">Hadiah Login</button>
+          <button type="button" class="btn" data-mission-tab="history">Riwayat</button>
+        </div>
+        <div id="missions-list" class="missions-list"></div>
+        <p id="missions-status-msg" class="muted-text" aria-live="polite" style="margin-top:6px;"></p>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-primary" id="btn-missions-claim-all">🎁 Klaim Semua</button>
           <button type="button" class="btn" data-open-panel="home">Kembali</button>
         </div>
       </section>

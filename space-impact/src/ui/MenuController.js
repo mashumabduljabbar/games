@@ -9,6 +9,8 @@ import {
   UPGRADE_ATTRIBUTES,
   getMaxUpgradeLevelForPlayerLevel,
 } from '../config/upgrade.config.js';
+import { formatCountdown } from '../systems/CalendarSystem.js';
+import { MISSION_STATUS } from '../config/missions.config.js';
 
 const MODE_LABELS = { classic: 'Klasik', modern: 'Modern' };
 const TYPE_LABELS = {
@@ -34,6 +36,7 @@ export class MenuController {
     progressionSystem = null,
     resourceSystem = null,
     unitUpgradeSystem = null,
+    missionSystem = null,
     onStartGame,
     onSettingsChanged,
   }) {
@@ -43,7 +46,9 @@ export class MenuController {
     this.progressionSystem = progressionSystem;
     this.resourceSystem = resourceSystem;
     this.unitUpgradeSystem = unitUpgradeSystem;
+    this.missionSystem = missionSystem;
     this._workshopUnitId = null;
+    this._missionTab = 'daily';
     this.onStartGame = onStartGame;
     this.onSettingsChanged = onSettingsChanged;
 
@@ -70,6 +75,7 @@ export class MenuController {
     newAchievements = [],
     xpSummary = null,
     resourceSummary = null,
+    missionSummary = null,
     onSaveScore,
     onReplay,
   }) {
@@ -149,6 +155,15 @@ export class MenuController {
                   <span>🪙 Galactic Credits: <strong>+${resourceSummary.creditsEarned.toLocaleString('id-ID')}</strong></span>
                   <span>💎 Cosmic Crystal: <strong>+${resourceSummary.crystalsEarned}</strong></span>
                   <span>Saldo: 🪙 ${resourceSummary.balance.credits.toLocaleString('id-ID')} • 💎 ${resourceSummary.balance.crystals}</span>
+                </div>`
+              : ''
+          }
+          ${
+            missionSummary && (missionSummary.progressedCount > 0 || missionSummary.newlyCompleted.length > 0 || missionSummary.claimableCount > 0)
+              ? `<div class="xp-breakdown-row" style="margin-top:4px;">
+                  <span>📋 Progres Misi: <strong>${missionSummary.progressedCount}</strong></span>
+                  ${missionSummary.newlyCompleted.length > 0 ? `<span>✅ Baru Selesai: <strong>${missionSummary.newlyCompleted.map((m) => escapeHtml(m.name)).join(', ')}</strong></span>` : ''}
+                  ${missionSummary.claimableCount > 0 ? `<span>🎁 Hadiah Siap Diklaim: <strong>${missionSummary.claimableCount}</strong></span>` : ''}
                 </div>`
               : ''
           }
@@ -346,6 +361,7 @@ export class MenuController {
     if (panelName === 'howto') this._renderPowerUpGuide();
     if (panelName === 'galaxymap') this._renderGalaxyMap();
     if (panelName === 'hangar') this._renderHangar();
+    if (panelName === 'missions') this._renderMissions();
     if (panelName === 'achievements') this._renderAchievements();
     if (panelName === 'profile') this._renderProfileHallOfFame();
     if (panelName === 'encyclopedia') this._renderEncyclopedia();
@@ -1209,5 +1225,178 @@ export class MenuController {
         }
       };
     }
+  }
+
+  _renderMissions() {
+    if (!this.missionSystem) return;
+    const summaryEl = document.getElementById('missions-summary');
+    const listEl = document.getElementById('missions-list');
+    const msgEl = document.getElementById('missions-status-msg');
+    const claimAllBtn = document.getElementById('btn-missions-claim-all');
+    if (!listEl) return;
+
+    const view = this.missionSystem.getMissionCenterView();
+    const tabBtns = document.querySelectorAll('[data-mission-tab]');
+    tabBtns.forEach((btn) => {
+      const tab = btn.dataset.missionTab;
+      btn.classList.toggle('btn-primary', tab === this._missionTab);
+      btn.onclick = () => {
+        this._missionTab = tab;
+        this._renderMissions();
+      };
+    });
+
+    if (summaryEl) {
+      const resetTxt =
+        this._missionTab === 'daily'
+          ? `Reset Harian: ${formatCountdown(view.daily.remainingSeconds)} (${view.daily.periodId})`
+          : this._missionTab === 'weekly' || this._missionTab === 'challenges'
+            ? `Reset Mingguan: ${formatCountdown(view.weekly.remainingSeconds)} (${view.weekly.periodId})`
+            : 'Misi Permanen & Riwayat';
+      summaryEl.textContent = `${resetTxt} • Hadiah Siap Klaim: ${view.claimableCount}`;
+    }
+
+    if (claimAllBtn) {
+      claimAllBtn.disabled = view.claimableCount <= 0;
+      claimAllBtn.onclick = () => {
+        const res = this.missionSystem.claimAll();
+        if (msgEl) {
+          msgEl.textContent =
+            res.claimedCount > 0
+              ? `✓ ${res.claimedCount} hadiah diklaim (+${res.totalXp} XP, +${res.totalCredits} Credits, +${res.totalCrystals} Crystal)!`
+              : 'Tidak ada hadiah misi yang siap diklaim.';
+        }
+        this.refreshAll();
+        this._renderMissions();
+      };
+    }
+
+    const renderMissionCards = (kind, missions) => {
+      return missions
+        .map((m) => {
+          const isComp = m.status === MISSION_STATUS.COMPLETED;
+          const isClaimed = m.status === MISSION_STATUS.CLAIMED;
+          const statusLbl = isClaimed ? '✓ Diklaim' : isComp ? 'Siap Klaim' : `${m.progress}/${m.target}`;
+          return `
+            <div class="mission-card ${isComp ? 'is-completed' : ''} ${isClaimed ? 'is-claimed' : ''}">
+              <div class="mission-info">
+                <strong>${m.icon || '📋'} ${escapeHtml(m.name)}</strong>
+                <div class="muted-text" style="font-size:0.78rem;">${escapeHtml(m.desc)}${m.rule ? ` • <em>${escapeHtml(m.rule)}</em>` : ''}</div>
+                <div class="xp-bar-track" style="margin-top:6px;"><div class="xp-bar-fill" style="width:${m.percent}%"></div></div>
+                <div class="mission-rewards">
+                  <span>Progres: ${m.progress}/${m.target} (${m.percent}%)</span>
+                  ${m.xp ? `<span>+${m.xp} XP</span>` : ''}
+                  ${m.credits ? `<span>🪙 +${m.credits}</span>` : ''}
+                  ${m.crystals ? `<span>💎 +${m.crystals}</span>` : ''}
+                </div>
+              </div>
+              <button type="button" class="btn ${isComp ? 'btn-primary' : ''}" data-claim-kind="${kind}" data-claim-id="${escapeHtml(m.id)}" ${isComp ? '' : 'disabled'}>
+                ${isComp ? 'Klaim' : statusLbl}
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+    };
+
+    if (this._missionTab === 'login') {
+      const login = view.login;
+      listEl.innerHTML = `
+        <div class="login-grid">
+          ${login.rewards
+            .map(
+              (r) => `
+              <div class="login-day-card ${r.isToday ? 'is-today' : ''} ${r.claimed ? 'is-claimed' : ''}">
+                <strong>${escapeHtml(r.label)}</strong>
+                <div style="margin:6px 0;">
+                  ${r.xp ? `<div>+${r.xp} XP</div>` : ''}
+                  ${r.credits ? `<div>🪙 +${r.credits}</div>` : ''}
+                  ${r.crystals ? `<div>💎 +${r.crystals}</div>` : ''}
+                </div>
+                <small>${r.claimed ? '✓ Diklaim' : r.isToday ? 'Hari Ini' : 'Terkunci'}</small>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+        <div class="panel-actions" style="margin-top:10px;">
+          <button type="button" class="btn btn-primary" id="btn-claim-login" ${login.canClaim ? '' : 'disabled'}>
+            ${login.canClaim ? `🎁 Klaim Hadiah Hari ${login.currentCycleDay}` : login.alreadyClaimedToday ? '✓ Sudah Diklaim Hari Ini' : 'Tidak Tersedia'}
+          </button>
+        </div>
+      `;
+      const btnLogin = listEl.querySelector('#btn-claim-login');
+      if (btnLogin) {
+        btnLogin.onclick = () => {
+          const res = this.missionSystem.claimDailyLogin();
+          if (msgEl) {
+            msgEl.textContent = res.ok
+              ? `✓ Hadiah Login ${res.reward.label} berhasil diklaim!`
+              : 'Hadiah login hari ini sudah diklaim.';
+          }
+          this.refreshAll();
+          this._renderMissions();
+        };
+      }
+      return;
+    }
+
+    if (this._missionTab === 'history') {
+      const inboxHtml =
+        view.unclaimedInbox.length > 0
+          ? `<h4 style="margin:4px 0;">Hadiah Tertunda (${view.unclaimedInbox.length})</h4>` +
+            view.unclaimedInbox
+              .map(
+                (i) => `
+                <div class="mission-card is-completed">
+                  <div class="mission-info">
+                    <strong>🎁 ${escapeHtml(i.name)}</strong> (${escapeHtml(i.periodId)})
+                    <div class="mission-rewards">
+                      ${i.xp ? `<span>+${i.xp} XP</span>` : ''}
+                      ${i.credits ? `<span>🪙 +${i.credits}</span>` : ''}
+                      ${i.crystals ? `<span>💎 +${i.crystals}</span>` : ''}
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-primary" data-claim-kind="inbox" data-claim-id="${escapeHtml(i.claimKey)}">Klaim</button>
+                </div>`
+              )
+              .join('')
+          : '';
+      const histHtml =
+        view.history.length > 0
+          ? view.history
+              .slice(0, 30)
+              .map(
+                (h) => `
+                <div class="score-row">
+                  <span><strong>${escapeHtml(h.name)}</strong> (${escapeHtml(h.kind)} • ${escapeHtml(h.periodId)})</span>
+                  <small>+${h.xp || 0} XP • 🪙${h.credits || 0}${h.crystals ? ` • 💎${h.crystals}` : ''}</small>
+                </div>`
+              )
+              .join('')
+          : '<div class="score-row"><span>Belum ada riwayat klaim misi.</span></div>';
+      listEl.innerHTML = inboxHtml + histHtml;
+    } else if (this._missionTab === 'daily') {
+      listEl.innerHTML = renderMissionCards('daily', view.daily.missions);
+    } else if (this._missionTab === 'weekly') {
+      listEl.innerHTML = renderMissionCards('weekly', view.weekly.missions);
+    } else if (this._missionTab === 'challenges') {
+      listEl.innerHTML = renderMissionCards('challenge', view.challenges.missions);
+    } else if (this._missionTab === 'career') {
+      listEl.innerHTML = renderMissionCards('career', view.career.missions);
+    }
+
+    listEl.querySelectorAll('[data-claim-kind]').forEach((btn) => {
+      btn.onclick = () => {
+        const res = this.missionSystem.claimMission(btn.dataset.claimKind, btn.dataset.claimId);
+        if (msgEl) {
+          msgEl.textContent = res.ok
+            ? `✓ Hadiah diklaim! (+${res.xp || 0} XP, +${res.credits || 0} Credits${res.crystals ? `, +${res.crystals} Crystal` : ''})${res.bonusGranted ? ` • BONUS: ${res.bonusGranted.name}!` : ''}`
+            : 'Gagal mengklaim hadiah.';
+        }
+        this.refreshAll();
+        this._renderMissions();
+      };
+    });
   }
 }

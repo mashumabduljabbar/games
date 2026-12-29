@@ -1,6 +1,7 @@
 import { createDefaultProgressionData } from './ProgressionSystem.js';
 import { createDefaultResourceData } from './ResourceSystem.js';
 import { createDefaultUpgradeData } from './UnitUpgradeSystem.js';
+import { createDefaultMissionData } from './MissionSystem.js';
 
 export const STORAGE_KEY = 'space_impact_reborn_save';
 export const STORAGE_SCHEMA_VERSION = 4;
@@ -97,6 +98,7 @@ export function createDefaultSaveData() {
     progression: createDefaultProgressionData(),
     resources: createDefaultResourceData(),
     unitUpgrades: createDefaultUpgradeData(),
+    missions: createDefaultMissionData(),
   };
 }
 
@@ -115,7 +117,8 @@ function deepMergeDefaults(defaults, incoming) {
       !Array.isArray(defVal) &&
       key !== 'highScores' &&
       key !== 'achievements' &&
-      key !== 'units'
+      key !== 'units' &&
+      key !== 'progress'
     ) {
       result[key] = deepMergeDefaults(defVal, incVal);
     } else if (incVal !== undefined) {
@@ -596,6 +599,22 @@ export class StorageSystem {
     };
     this.save();
     return this.data.unitUpgrades;
+  }
+
+  getMissionData() {
+    if (!this.data.missions || typeof this.data.missions !== 'object') {
+      this.data.missions = createDefaultMissionData();
+    }
+    return this.data.missions;
+  }
+
+  saveMissionData(missionData) {
+    this.data.missions = {
+      ...createDefaultMissionData(),
+      ...(missionData || {}),
+    };
+    this.save();
+    return this.data.missions;
   }
 
   resetControlSettings() {

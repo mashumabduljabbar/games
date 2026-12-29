@@ -11,6 +11,7 @@ import { HangarSystem } from './systems/HangarSystem.js';
 import { ProgressionSystem } from './systems/ProgressionSystem.js';
 import { ResourceSystem } from './systems/ResourceSystem.js';
 import { UnitUpgradeSystem } from './systems/UnitUpgradeSystem.js';
+import { MissionSystem } from './systems/MissionSystem.js';
 import {
   RESOURCE_REWARDS,
   getEnemyCreditsReward,
@@ -75,6 +76,13 @@ const unitUpgradeSystem = new UnitUpgradeSystem({
   resourceSystem,
   hangarSystem,
   progressionSystem,
+});
+const missionSystem = new MissionSystem({
+  storage,
+  progressionSystem,
+  resourceSystem,
+  hangarSystem,
+  unitUpgradeSystem,
 });
 const initialSettings = storage.getSettings();
 let engine = null;
@@ -202,6 +210,7 @@ const menu = new MenuController({
   progressionSystem,
   resourceSystem,
   unitUpgradeSystem,
+  missionSystem,
   onStartGame: (sessionOptions) => {
     audioSystem.unlock();
     const bestScore = storage.getBestScore(
@@ -285,6 +294,9 @@ function ensureRunXpTracker() {
       totalRunXp: 0,
       creditsEarned: 0,
       crystalsEarned: 0,
+      bombsUsed: 0,
+      elitesDestroyed: 0,
+      newlyCompletedMissions: [],
       killSeq: 0,
       leveledUp: false,
       promoted: false,
@@ -360,6 +372,7 @@ engine.eventBus.on('enemy:destroyed', ({ enemy }) => {
       reason: 'enemy_kill',
     });
     if (credRes.ok) tracker.creditsEarned += credRes.creditsAdded;
+    if (isElite) tracker.elitesDestroyed += 1;
   }
 });
 engine.eventBus.on('boss:warning', () => {
@@ -455,6 +468,8 @@ engine.eventBus.on('player:damaged', (res) => {
   }
 });
 engine.eventBus.on('weapon:megabomb', () => {
+  const tracker = ensureRunXpTracker();
+  tracker.bombsUsed += 1;
   audioSystem.playMegaBomb();
   hapticSystem.trigger('megaBomb');
   if (engine.renderer === modernRenderer) {
@@ -666,6 +681,48 @@ function finalizeRun(summary, completed) {
   }
 
   const snapAfter = progressionSystem.getSnapshot();
+  const accuracyPct = summary.shotsFired > 0 ? Math.round((summary.shotsHit / summary.shotsFired) * 100) : 0;
+  const startingLives = engine.difficultyConfig?.startingLives ?? 3;
+  const noLifeLost = completed && (summary.livesRemaining ?? 0) >= startingLives;
+  const isDefaultUnit =
+    summary.selectedUnitId === 'starfighter_default' || summary.selectedUnitId === 'classic_nokia_ship';
+  const missionEval = missionSystem.recordGameplayEvent(
+    {
+      enemiesDestroyed: summary.enemiesDestroyed || 0,
+      elitesDestroyed: tracker.elitesDestroyed || 0,
+      bossesDefeated: summary.bossesDefeated || 0,
+      levelsCompleted: completed && summary.gameType === 'campaign' ? 1 : 0,
+      bombsUsed: tracker.bombsUsed || 0,
+      powerUpsCollected: summary.powerUpsCollected || 0,
+      skillActivations: summary.skillActivations || 0,
+      ultimateActivations: summary.ultimateActivations || 0,
+      specialOrBombUses: (summary.skillActivations || 0) + (tracker.bombsUsed || 0),
+      noLifeLostClears: noLifeLost ? 1 : 0,
+      defaultShipWins: completed && isDefaultUnit ? 1 : 0,
+      noBombWins: completed && (tracker.bombsUsed || 0) === 0 ? 1 : 0,
+      speedClearWins: completed && (summary.durationSeconds || 999) < 120 ? 1 : 0,
+      hardGamesPlayed: summary.difficulty === 'hard' ? 1 : 0,
+      hardWins: completed && summary.difficulty === 'hard' ? 1 : 0,
+      classicGamesPlayed: summary.visualMode === 'classic' ? 1 : 0,
+      modernGamesPlayed: summary.visualMode === 'modern' ? 1 : 0,
+      bossRushPlayed: summary.gameType === 'bossRush' ? 1 : 0,
+      classicBossRushWins: completed && summary.gameType === 'bossRush' && summary.visualMode === 'classic' ? 1 : 0,
+      modernBossRushWins: completed && summary.gameType === 'bossRush' && summary.visualMode === 'modern' ? 1 : 0,
+      hardBossRushWins: completed && summary.gameType === 'bossRush' && summary.difficulty === 'hard' ? 1 : 0,
+      highAccuracyRuns: summary.shotsFired >= 10 && accuracyPct >= 60 ? 1 : 0,
+      gamesPlayed: 1,
+      wins: completed ? 1 : 0,
+    },
+    {
+      survivalWaveReached: summary.gameType === 'survival' ? summary.reached || 0 : 0,
+      bestRunScore: summary.score || 0,
+      bestCombo: summary.bestCombo || 0,
+      bossRushDefeated: summary.gameType === 'bossRush' ? summary.bossesDefeated || 0 : 0,
+      modernBossRushDefeated:
+        summary.gameType === 'bossRush' && summary.visualMode === 'modern' ? summary.bossesDefeated || 0 : 0,
+    }
+  );
+  const missionView = missionSystem.getMissionCenterView();
   progressionSystem.recordSessionSummary({
     runId: tracker.runId,
     visualMode: summary.visualMode,
@@ -717,6 +774,11 @@ function finalizeRun(summary, completed) {
       creditsEarned: tracker.creditsEarned,
       crystalsEarned: tracker.crystalsEarned,
       balance: resourceSystem.getBalance(),
+    },
+    missionSummary: {
+      progressedCount: missionEval.progressed.length,
+      newlyCompleted: missionEval.newlyCompleted,
+      claimableCount: missionView.claimableCount,
     },
     onSaveScore: (playerName) => {
       const saveRes = storage.saveScoreEntry({ ...summary, playerName });
