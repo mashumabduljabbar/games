@@ -2,6 +2,18 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.9.1] - 2026-12-29 — Responsive UI & Visual Polish Fix
+
+### Fixed
+- **Boss Warning Overlay Overflow (`src/renderers/ModernRenderer.js`, `src/renderers/CanvasTextHelper.js`)**: memisahkan judul menjadi 2 baris (*PERINGATAN!* & *MUSUH RAKSASA TERDETEKSI*), menggunakan bounding box terpisah untuk ilustrasi boss (kiri) dan kolom teks (kanan) dengan `measureText()`, dynamic font sizing, dan text wrapping sehingga tidak pernah keluar kotak atau bertumpuk dengan portrait boss pada seluruh 28 boss.
+- **Global CSS Text Overflow (`src/styles/main.css`)**: menambahkan `min-width: 0`, `overflow-wrap: break-word`, dan `clamp()` font sizing pada kartu menu, misi, bengkel upgrade, profil, dan tombol.
+
+### Added
+- `src/renderers/CanvasTextHelper.js`, `tests/v191-responsive-ui.test.mjs`, dan `prompts/v1.9.1_prompt.md`.
+
+### Changed
+- Versi disinkronkan ke `1.9.1` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.9.1`).
+
 ## [1.9.0] - 2026-12-29 — Release Candidate 2.0
 
 ### Added

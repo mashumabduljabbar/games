@@ -1,4 +1,5 @@
 import { BaseRenderer } from './BaseRenderer.js';
+import { fitFontSize, wrapText, computeBossWarningLayout } from './CanvasTextHelper.js';
 import { GAME_STATES } from '../core/GameState.js';
 import { MODERN_ASSETS_MANIFEST } from '../config/assets.config.js';
 
@@ -794,39 +795,55 @@ export class ModernRenderer extends BaseRenderer {
     const assetEntry = bossCfg ? MODERN_ASSETS_MANIFEST.bosses[bossCfg.bossStyle] : null;
     const portraitImg = assetEntry ? this.assetManager?.get(assetEntry.portrait) : null;
     const displayName = assetEntry?.displayName || bossCfg?.name || 'BOSS';
-    const title = assetEntry?.title || 'MUSUH RAKSASA TERDETEKSI';
+    const title = assetEntry?.title || 'ANCAMAN KOSMIK TERDETEKSI';
+    const layout = computeBossWarningLayout({
+      logicalWidth: this.logicalWidth,
+      logicalHeight: this.logicalHeight,
+      hasPortrait: Boolean(portraitImg),
+    });
 
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
-    ctx.fillRect(140, 145, 680, 240);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.fillRect(layout.box.x, layout.box.y, layout.box.w, layout.box.h);
     ctx.strokeStyle = '#ef4444';
     ctx.lineWidth = 3;
-    ctx.strokeRect(140, 145, 680, 240);
+    ctx.strokeRect(layout.box.x, layout.box.y, layout.box.w, layout.box.h);
 
-    if (portraitImg) {
-      ctx.drawImage(portraitImg, 170, 175, 160, 160);
+    if (portraitImg && layout.portrait) {
+      ctx.drawImage(portraitImg, layout.portrait.x, layout.portrait.y, layout.portrait.w, layout.portrait.h);
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 2;
-      ctx.strokeRect(170, 175, 160, 160);
+      ctx.strokeRect(layout.portrait.x, layout.portrait.y, layout.portrait.w, layout.portrait.h);
     }
 
-    const textX = portraitImg ? 560 : this.logicalWidth / 2;
+    const { centerX, w: maxW, y: topY } = layout.textBox;
     ctx.textAlign = 'center';
+
+    // Two-line warning header guaranteed to stay inside textBox
     ctx.fillStyle = '#ef4444';
-    ctx.font = '800 26px system-ui, sans-serif';
-    ctx.fillText('PERINGATAN! MUSUH RAKSASA TERDETEKSI', textX, 198);
+    fitFontSize(ctx, 'PERINGATAN!', { maxWidth: maxW, maxFontSize: 24, minFontSize: 14 });
+    ctx.fillText('PERINGATAN!', centerX, topY + 22, maxW);
 
+    fitFontSize(ctx, 'MUSUH RAKSASA TERDETEKSI', { maxWidth: maxW, maxFontSize: 17, minFontSize: 11 });
+    ctx.fillText('MUSUH RAKSASA TERDETEKSI', centerX, topY + 46, maxW);
+
+    // Boss Name (dynamic font sizing)
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '800 30px system-ui, sans-serif';
-    ctx.fillText(displayName, textX, 242);
+    fitFontSize(ctx, displayName, { maxWidth: maxW, maxFontSize: 28, minFontSize: 16 });
+    ctx.fillText(displayName, centerX, topY + 86, maxW);
 
+    // Boss Title / Subtitle (wrapped up to 2 lines)
     ctx.fillStyle = '#38bdf8';
-    ctx.font = '700 16px system-ui, sans-serif';
-    ctx.fillText(title, textX, 272);
+    fitFontSize(ctx, title, { maxWidth: maxW, maxFontSize: 15, minFontSize: 11, weight: '700' });
+    const titleLines = wrapText(ctx, title, maxW, 2);
+    titleLines.forEach((line, idx) => {
+      ctx.fillText(line, centerX, topY + 114 + idx * 18, maxW);
+    });
 
+    // Countdown
     ctx.fillStyle = '#fbbf24';
-    ctx.font = '800 42px system-ui, sans-serif';
-    ctx.fillText(`${countdown}`, textX, 336);
+    ctx.font = '800 40px system-ui, sans-serif';
+    ctx.fillText(`${countdown}`, centerX, topY + 188, maxW);
     ctx.restore();
   }
 }

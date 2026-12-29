@@ -1250,3 +1250,32 @@ body.preview-controls-mode .floating-joystick-base {
   opacity: 0.65;
   border-color: rgba(34, 197, 94, 0.5);
 }
+
+/* === v1.9.1 Global Responsive Text Overflow Protection === */
+.menu-card,
+.menu-panel,
+.stat-item,
+.score-row,
+.mission-info,
+.workshop-attr-info,
+.pilot-meta,
+.xp-summary-head {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.menu-card h2 {
+  font-size: clamp(1.25rem, 4vw, 1.85rem);
+}
+
+.menu-card h3 {
+  font-size: clamp(1.05rem, 3.2vw, 1.35rem);
+}
+
+.btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
