@@ -2,6 +2,16 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.9.0] - 2026-12-29 — Release Candidate 2.0
+
+### Added
+- **Feature Freeze & Full Integration Audit**: verifikasi penuh seluruh 28 level/boss, 21 unit, 45 achievement, 100 player level, 15 rank, 77 kosmetik, 30/5/7 misi, Life Overflow Conservation of Health, dan PWA UpdateSystem.
+- **9 Suite Pengujian Release Candidate (`tests/v190-*.test.mjs`)** — total **151/151 tests PASSED**.
+- **8 Dokumen Release Candidate**: `prompts/v1.9.0_prompt.md`, `RELEASE_NOTES_v1.9.0.md`, `RELEASE_CANDIDATE_REPORT_v1.9.0.md`, `UAT_CHECKLIST_v1.9.0.md`, `BUG_REGISTER_v1.9.0.md`, `PERFORMANCE_REPORT_v1.9.0.md`, `COMPATIBILITY_MATRIX_v1.9.0.md`, dan `RELEASE_READINESS_v2.0.0.md`.
+
+### Changed
+- Versi disinkronkan ke `1.9.0` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.9.0`).
+
 ## [1.8.0] - 2026-12-29 — Campaign Expansion & Life Overflow Correction
 
 ### Fixed (P0)
