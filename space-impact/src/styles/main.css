@@ -957,3 +957,12 @@ body.preview-controls-mode .floating-joystick-base {
 .ios-install-steps li {
   margin-bottom: 6px;
 }
+
+/* === v1.2.6 iOS/Android double-tap zoom prevention on gameplay controls === */
+.touch-btn,
+.touch-controls,
+.action-bar .btn {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}

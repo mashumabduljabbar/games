@@ -2,6 +2,17 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.2.6] - 2026-12-29 — Final Mobile UAT & Stability Patch
+
+### Added
+- **Adaptive Graphics (`Otomatis`)**: opsi `Otomatis` pada `#set-graphics-quality` & `ModernRenderer.setQuality('auto')` tanpa memengaruhi gameplay balancing.
+- **iOS/Android Double-Tap Zoom Prevention**: `touch-action: manipulation` & `user-select: none` pada kontrol gameplay.
+- 4 suite pengujian baru: `tests/v126-mobile-stability.test.mjs`, `tests/v126-gameplay-regression.test.mjs`, `tests/v126-performance.test.mjs`, `tests/v126-save-integrity.test.mjs`.
+- Dokumentasi `prompts/v1.2.6_prompt.md`, `docs/MOBILE_UAT_REPORT.md`, dan `RELEASE_NOTES_v1.2.6.md`.
+
+### Changed
+- Versi disinkronkan ke `1.2.6` pada `version.json`, `src/config/game.config.js`, `sw.js` (`space-impact-cache-v1.2.6`), dan `ROADMAP.md`.
+
 ## [1.2.4] - 2026-12-29 — Mobile Gameplay, Boss Transition & Touch Control Fix
 
 ### Fixed

@@ -25,7 +25,13 @@ export class ModernRenderer extends BaseRenderer {
   }
 
   setQuality(quality) {
-    this.quality = QUALITY_LIMITS[quality] ? quality : 'medium';
+    if (quality === 'auto') {
+      const cores = globalThis.navigator?.hardwareConcurrency || 4;
+      const isNarrow = (globalThis.window?.innerWidth || 960) < 768;
+      this.quality = cores <= 4 || isNarrow ? 'medium' : 'high';
+    } else {
+      this.quality = QUALITY_LIMITS[quality] ? quality : 'medium';
+    }
     const limit = QUALITY_LIMITS[this.quality].maxParticles;
     if (this.particles.length > limit) {
       this.particles.length = limit;
