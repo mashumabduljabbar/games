@@ -39,7 +39,7 @@ test('v1.1.1: Registry has 16 playable units (11 ships + 5 characters) and all 5
   }
 });
 
-test('v1.1.1: Campaign unlocks (Lv 06/08/09/14) and Doom requires full Modern Campaign Complete (not just Lv 14)', () => {
+test('v1.1.1 (updated v1.10.5): Earlier Campaign unlocks (Lv 04..10 -> playable Lv 05..11)', () => {
   const mem = createMemoryStorage();
   const storage = new StorageSystem(mem);
   const hangar = new HangarSystem(storage);
@@ -49,28 +49,30 @@ test('v1.1.1: Campaign unlocks (Lv 06/08/09/14) and Doom requires full Modern Ca
   assert.equal(hangar.getSummary().charactersUnlocked, 0);
   assert.equal(hangar.selectShip('thor').ok, false);
 
-  // Complete Lv 06 on easy -> Thor unlocks cross-difficulty
-  storage.completeCampaignLevel('modern', 'easy', 6, 15);
+  // Complete Lv 04 -> Thor unlocks (playable Lv 05 before Hela), Iron Man Mark 46 still locked
+  storage.completeCampaignLevel('modern', 'easy', 4, 20);
   hangar.syncRetroactiveUnlocks();
   assert.equal(hangar.isUnlocked('thor'), true);
   assert.equal(hangar.isUnlocked('iron-man-mark-85'), false);
 
-  // Complete Lv 08, 09, 14 -> Iron Man, Captain Marvel, Kang unlock; Doom still locked!
-  storage.completeCampaignLevel('modern', 'normal', 8, 15);
-  storage.completeCampaignLevel('modern', 'normal', 9, 15);
-  storage.completeCampaignLevel('modern', 'hard', 14, 15);
+  // Complete Lv 05..08 -> Iron Man Mark 46, Captain Marvel, Kang, Doom unlock
+  for (const lv of [5, 6, 7, 8]) {
+    storage.completeCampaignLevel('modern', 'normal', lv, 20);
+  }
   hangar.syncRetroactiveUnlocks();
   assert.equal(hangar.isUnlocked('iron-man-mark-85'), true);
   assert.equal(hangar.isUnlocked('captain-marvel'), true);
   assert.equal(hangar.isUnlocked('kang-conqueror'), true);
-  assert.equal(hangar.isUnlocked('god-emperor-doom'), false);
-
-  // Complete Lv 15 (Campaign Complete after Escape Sequence) -> Doom unlocks
-  storage.completeCampaignLevel('modern', 'normal', 15, 15);
-  const newly = hangar.syncRetroactiveUnlocks();
-  assert.ok(newly.some((u) => u.id === 'god-emperor-doom'));
   assert.equal(hangar.isUnlocked('god-emperor-doom'), true);
-  assert.equal(hangar.getSummary().charactersUnlocked, 5);
+  assert.equal(hangar.isUnlocked('void-guardian'), false);
+
+  // Complete Lv 09 & 10 -> Sentry & Stan Lee unlock (all 7 characters unlocked)
+  storage.completeCampaignLevel('modern', 'normal', 9, 20);
+  storage.completeCampaignLevel('modern', 'normal', 10, 20);
+  hangar.syncRetroactiveUnlocks();
+  assert.equal(hangar.isUnlocked('void-guardian'), true);
+  assert.equal(hangar.isUnlocked('eternal-ascendant'), true);
+  assert.equal(hangar.getSummary().charactersUnlocked, 7);
 });
 
 test('v1.1.1: Character selection persists, works in Modern Campaign/Survival/Boss Rush, and records in Score History', () => {

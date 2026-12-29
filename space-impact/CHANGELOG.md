@@ -2,6 +2,20 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.10.5] - 2026-12-29 — Ship Asset Completion, Character Rename & Earlier Unlock
+
+### Added
+- **3 Sprite PNG Pesawat Chapter VI (`assets/modern/ships/`)**: `nexus-phantom.png`, `omega-dreadnought.png`, dan `eternity-interceptor.png` melengkapi seluruh 14 pesawat Modern dengan sprite PNG RGBA transparan.
+- `tests/v1105-ship-rename-unlock.test.mjs` & `prompts/v1.10.5_prompt.md`.
+
+### Changed
+- **Pembaruan Nama Tampilan Karakter (ID internal tetap utuh):**
+  - `iron-man-mark-85` → **Iron Man Mark 46**
+  - `void-guardian` → **Sentry**
+  - `eternal-ascendant` → **Stan Lee**
+- **Aturan Unlock Karakter Lebih Awal (Modern Campaign & Boss Rush):** Thor (Lv 05, sebelum Hela), Iron Man Mark 46 (Lv 06, setelah Hela), Captain Marvel (Lv 07), Kang the Conqueror (Lv 08), God Emperor Doom (Lv 09), Sentry (Lv 10), dan Stan Lee (Lv 11). Karakter yang baru terbuka langsung tersedia melalui **Jeda → Tukar Pesawat/Karakter** tanpa mengulang permainan.
+- Versi disinkronkan ke `1.10.5` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.10.5`).
+
 ## [1.10.4] - 2026-12-29 — Character Visual Refresh & Hangar Consistency
 
 ### Changed

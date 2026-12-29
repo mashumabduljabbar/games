@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.10.4`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.10.5`;
 
 const PRECACHE_ASSETS = [
   './',
@@ -43,6 +43,9 @@ const PRECACHE_ASSETS = [
   './assets/modern/vfx/temporal_rift.png',
   './assets/modern/characters/void-guardian/sprite.png',
   './assets/modern/characters/eternal-ascendant/sprite.png',
+  './assets/modern/ships/nexus-phantom.png',
+  './assets/modern/ships/omega-dreadnought.png',
+  './assets/modern/ships/eternity-interceptor.png',
   './assets/expansion/units/nexus-phantom.svg',
   './assets/expansion/units/omega-dreadnought.svg',
   './assets/expansion/units/eternity-interceptor.svg',

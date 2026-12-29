@@ -27,5 +27,5 @@ test('v1.8.0 save migration: preserves v1.7.0 save and unlocks Chapter VI units 
   const hangar = new HangarSystem(storage);
   hangar.syncRetroactiveUnlocks();
   assert.equal(hangar.isUnlocked('nexus-phantom'), true);
-  assert.equal(hangar.isUnlocked('eternal-ascendant'), false);
+  assert.equal(hangar.isUnlocked('omega-dreadnought'), false);
 });

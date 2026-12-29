@@ -3,23 +3,21 @@ import { DEFAULT_SHIP_ID } from './ships.config.js';
 export const BOSS_RUSH_TRANSITION_SECONDS = 5;
 
 /**
- * Data-driven Independent Unlock Registry for Modern Boss Rush.
- * Boss 1-13 unlock 1 unit each in progression order.
- * Boss 14 unlocks both Kang the Conqueror and God Emperor Doom.
- * Boss 15 completes Modern Boss Rush.
+ * Data-driven Independent Unlock Registry for Modern Boss Rush (v1.10.5 Earlier Character Unlocks).
+ * Characters unlock progressively starting after Boss 4 (Thor available for Boss 5 Hela) through Boss 10 (Stan Lee available for Boss 11).
  */
 export const BOSS_RUSH_UNLOCK_MAP = Object.freeze({
   0: [DEFAULT_SHIP_ID],
   1: ['milano_vanguard'],
   2: ['sakaar_gladiator'],
   3: ['nova_corps_starblaster'],
-  4: ['asgard_valkyrie'],
-  5: ['muspel_phoenix'],
-  6: ['thor'],
-  7: ['celestial_ark'],
-  8: ['iron-man-mark-85'],
-  9: ['captain-marvel'],
-  10: ['knowhere_mining_pod'],
+  4: ['asgard_valkyrie', 'thor'],
+  5: ['muspel_phoenix', 'iron-man-mark-85'],
+  6: ['captain-marvel'],
+  7: ['celestial_ark', 'kang-conqueror'],
+  8: ['god-emperor-doom'],
+  9: ['void-guardian'],
+  10: ['knowhere_mining_pod', 'eternal-ascendant'],
   11: ['titan_dreadnought'],
   12: ['tva_chronocraft'],
   13: ['multiverse_aegis'],
@@ -29,7 +27,6 @@ export const BOSS_RUSH_UNLOCK_MAP = Object.freeze({
 
 /**
  * Expanded Boss Rush (20 Bosses — unlocks after completing Chapter VI Level 20).
- * Keeps Original 15-boss map untouched.
  */
 export const EXPANDED_BOSS_RUSH_UNLOCK_MAP = Object.freeze({
   ...BOSS_RUSH_UNLOCK_MAP,
