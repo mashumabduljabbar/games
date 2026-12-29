@@ -44,6 +44,10 @@ export class GameLoop {
     return true;
   }
 
+  resetClock() {
+    this.lastTimestamp = this.now();
+  }
+
   _tick(timestamp) {
     if (!this.running) return;
 
@@ -61,11 +65,17 @@ export class GameLoop {
       this._fpsTimer = 0;
     }
 
-    if (this.onUpdate) {
-      this.onUpdate(dt);
-    }
-    if (this.onRender) {
-      this.onRender();
+    try {
+      if (this.onUpdate) {
+        this.onUpdate(dt);
+      }
+      if (this.onRender) {
+        this.onRender();
+      }
+    } catch (err) {
+      if (globalThis.console && typeof globalThis.console.error === 'function') {
+        globalThis.console.error('[GameLoop] Frame error recovered:', err);
+      }
     }
 
     if (this.running) {

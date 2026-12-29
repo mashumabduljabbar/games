@@ -9,9 +9,9 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 test('v1.9.0 RC release readiness: version 1.9.0 synced across version.json, game.config.js, sw.js, and RC docs exist', () => {
   const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.equal(v.version, '1.10.8');
-  assert.equal(GAME_CONFIG.version, '1.10.8');
-  assert.ok(sw.includes('v1.10.8'));
+  assert.equal(v.version, '1.10.9');
+  assert.equal(GAME_CONFIG.version, '1.10.9');
+  assert.ok(sw.includes('v1.10.9'));
 
   const requiredDocs = [
     'prompts/v1.9.0_prompt.md',

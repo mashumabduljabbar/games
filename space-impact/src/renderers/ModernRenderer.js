@@ -10,6 +10,29 @@ const QUALITY_LIMITS = Object.freeze({
   high: { maxParticles: 150, glow: true, layers: 6 },
 });
 
+export const ENVIRONMENT_THEME_MAP = Object.freeze({
+  jotunheim: { world: 'frozen-world', nebula: 'nebula-blue' },
+  sakaar: { world: 'scrapyard-world', nebula: 'nebula-warm' },
+  counter_earth: { world: 'engineered-world', nebula: 'nebula-teal' },
+  xandar: { world: 'orbital-city-world', nebula: 'nebula-blue' },
+  asgard: { world: 'celestial-island', nebula: 'nebula-teal' },
+  muspelheim: { world: 'volcanic-world', nebula: 'nebula-warm' },
+  ego: { world: 'living-world', nebula: 'nebula-teal' },
+  shadow_realm: { world: 'shadow-moon', nebula: 'nebula-violet' },
+  knowhere: { world: 'asteroid-outpost', nebula: 'nebula-warm' },
+  celestial_realm: { world: 'celestial-ring', nebula: 'nebula-blue' },
+  titan: { world: 'ruined-world', nebula: 'nebula-warm' },
+  dark_dimension: { world: 'dark-dimension-world', nebula: 'nebula-violet' },
+  shattered_universe: { world: 'shattered-world', nebula: 'nebula-blue' },
+  tva: { world: 'temporal-station', nebula: 'nebula-teal' },
+  battleworld: { world: 'patchwork-world', nebula: 'nebula-warm' },
+  fractured_nexus: { world: 'nexus-crystal-world', nebula: 'nebula-violet' },
+  machine_dominion: { world: 'machine-world', nebula: 'nebula-warm' },
+  eternity_rift: { world: 'eternity-rift', nebula: 'nebula-blue' },
+  endless_void: { world: 'void-singularity', nebula: 'nebula-violet' },
+  origin_cosmic: { world: 'origin-world', nebula: 'nebula-teal' },
+});
+
 export class ModernRenderer extends BaseRenderer {
   constructor(canvas, config, { quality = 'medium', screenShake = true, assetManager = null } = {}) {
     super(canvas, config);
@@ -130,6 +153,12 @@ export class ModernRenderer extends BaseRenderer {
 
     ctx.imageSmoothingEnabled = true;
     ctx.save();
+    // Clip all rendering strictly inside logical arena bounds so no VFX/background leaks out
+    if (typeof ctx.rect === 'function' && typeof ctx.clip === 'function') {
+      ctx.beginPath();
+      ctx.rect(0, 0, this.logicalWidth, this.logicalHeight);
+      ctx.clip();
+    }
 
     if (this.shakeTimer > 0 && this.screenShakeEnabled) {
       const dx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
@@ -273,46 +302,38 @@ export class ModernRenderer extends BaseRenderer {
       ctx.fillRect(s.x, s.y, s.size, s.size);
     }
 
-    // Layer 3: Nebula clouds
-    if (q.layers >= 3) {
-      const nx = (this.scrollOffset * 0.15) % (this.logicalWidth + 320);
-      ctx.fillStyle = palette.nebulaA;
-      ctx.beginPath();
-      ctx.ellipse(this.logicalWidth + 160 - nx, 160, 220, 90, 0, 0, Math.PI * 2);
-      ctx.fill();
+    const envMap = ENVIRONMENT_THEME_MAP[theme] || ENVIRONMENT_THEME_MAP.jotunheim;
+    const nebulaPath = MODERN_ASSETS_MANIFEST.environments?.[envMap.nebula];
+    const worldPath = MODERN_ASSETS_MANIFEST.environments?.[envMap.world];
+    const nebulaImg = nebulaPath ? this.assetManager?.get(nebulaPath) : null;
+    const worldImg = worldPath ? this.assetManager?.get(worldPath) : null;
 
-      ctx.fillStyle = palette.nebulaB;
-      ctx.beginPath();
-      ctx.ellipse((this.logicalWidth * 1.4 - nx * 0.7) % (this.logicalWidth + 240), 390, 200, 80, 0, 0, Math.PI * 2);
-      ctx.fill();
+    // Layer 3: Nebula clouds (PNG sprite with soft alpha, no flat geometric ovals)
+    if (q.layers >= 3 && nebulaImg) {
+      const nx = (this.scrollOffset * 0.1) % (this.logicalWidth + 420);
+      ctx.save();
+      ctx.globalAlpha = 0.42;
+      ctx.drawImage(nebulaImg, this.logicalWidth + 40 - nx, 32, 460, 260);
+      ctx.globalAlpha = 0.28;
+      ctx.drawImage(nebulaImg, (this.logicalWidth * 1.35 - nx * 0.7) % (this.logicalWidth + 420) - 180, 250, 420, 240);
+      ctx.restore();
     }
 
     if (q.layers < 6) return;
 
-    // Layer 4: Planet / Wormhole / Knowhere Celestial Head
-    const px = this.logicalWidth - ((this.scrollOffset * 0.08) % (this.logicalWidth + 240)) + 80;
-    ctx.save();
-    if (theme === 'knowhere') {
-      // Colossal severed Celestial Head silhouette for Knowhere
-      ctx.fillStyle = '#475569';
-      ctx.globalAlpha = 0.4;
-      ctx.beginPath();
-      ctx.arc(px, 165, 86, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#c084fc';
-      ctx.fillRect(px - 44, 148, 28, 14);
-      ctx.fillRect(px + 10, 148, 28, 14);
-    } else {
-      ctx.fillStyle = palette.planet;
-      ctx.globalAlpha = 0.28;
-      ctx.beginPath();
-      ctx.arc(px, 145, 76, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = palette.planetRim;
-      ctx.lineWidth = theme === 'sakaar' ? 5 : 2;
-      ctx.stroke();
+    // Layer 4: Cosmic Planet / World Structure (single proportional PNG per theme)
+    const px = this.logicalWidth - ((this.scrollOffset * 0.06) % (this.logicalWidth + 320)) + 120;
+    if (worldImg) {
+      ctx.save();
+      ctx.globalAlpha = 0.62;
+      const wSize = 230;
+      const aspect = worldImg.naturalWidth && worldImg.naturalHeight
+        ? worldImg.naturalWidth / worldImg.naturalHeight
+        : 1;
+      const drawW = Math.round(wSize * Math.max(0.75, Math.min(1.5, aspect)));
+      ctx.drawImage(worldImg, px - drawW / 2, 165 - wSize / 2, drawW, wSize);
+      ctx.restore();
     }
-    ctx.restore();
 
     // Layer 5: Environmental structures (parallax mid-foreground)
     ctx.fillStyle = palette.structure;

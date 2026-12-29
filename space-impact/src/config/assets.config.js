@@ -151,6 +151,32 @@ export const MODERN_ASSETS_MANIFEST = Object.freeze({
     shadow_blade: './assets/modern/vfx/shadow_blade.png',
     temporal_rift: './assets/modern/vfx/temporal_rift.png',
   },
+  environments: {
+    'frozen-world': './assets/modern/environments/frozen-world.png',
+    'scrapyard-world': './assets/modern/environments/scrapyard-world.png',
+    'engineered-world': './assets/modern/environments/engineered-world.png',
+    'orbital-city-world': './assets/modern/environments/orbital-city-world.png',
+    'celestial-island': './assets/modern/environments/celestial-island.png',
+    'volcanic-world': './assets/modern/environments/volcanic-world.png',
+    'living-world': './assets/modern/environments/living-world.png',
+    'shadow-moon': './assets/modern/environments/shadow-moon.png',
+    'asteroid-outpost': './assets/modern/environments/asteroid-outpost.png',
+    'celestial-ring': './assets/modern/environments/celestial-ring.png',
+    'ruined-world': './assets/modern/environments/ruined-world.png',
+    'dark-dimension-world': './assets/modern/environments/dark-dimension-world.png',
+    'shattered-world': './assets/modern/environments/shattered-world.png',
+    'temporal-station': './assets/modern/environments/temporal-station.png',
+    'patchwork-world': './assets/modern/environments/patchwork-world.png',
+    'nexus-crystal-world': './assets/modern/environments/nexus-crystal-world.png',
+    'machine-world': './assets/modern/environments/machine-world.png',
+    'eternity-rift': './assets/modern/environments/eternity-rift.png',
+    'void-singularity': './assets/modern/environments/void-singularity.png',
+    'origin-world': './assets/modern/environments/origin-world.png',
+    'nebula-blue': './assets/modern/environments/nebula-blue.png',
+    'nebula-teal': './assets/modern/environments/nebula-teal.png',
+    'nebula-violet': './assets/modern/environments/nebula-violet.png',
+    'nebula-warm': './assets/modern/environments/nebula-warm.png',
+  },
   enemies: {
     jotunheim: {
       scout: './assets/modern/enemies/jotunheim/scout.png',
@@ -252,6 +278,9 @@ export function getCategorizedModernAssets() {
   }
   for (const vfxPath of Object.values(MODERN_ASSETS_MANIFEST.vfx || {})) {
     add(vfxPath, 'Efek Serangan Boss');
+  }
+  for (const envPath of Object.values(MODERN_ASSETS_MANIFEST.environments || {})) {
+    add(envPath, 'Lingkungan Kosmik');
   }
   for (const icon of Object.values(MODERN_ASSETS_MANIFEST.powerups)) {
     add(icon, 'Power-Up');

@@ -357,6 +357,11 @@ export class GameEngine {
     });
     if (res.ok && !res.unchanged) {
       this.session.selectedUnitId = unitId;
+      if (this.player) {
+        this.player.active = true;
+        this.player.x = Math.max(40, Math.min(this.bounds.width - 40, this.player.x || 120));
+        this.player.y = Math.max(40, Math.min(this.bounds.height - 40, this.player.y || this.bounds.height / 2));
+      }
     }
     return res;
   }
@@ -391,6 +396,11 @@ export class GameEngine {
 
   resumeGame() {
     if (this.state.is(GAME_STATES.PAUSED)) {
+      if (this.inputSystem) this.inputSystem.reset();
+      if (this.loop) {
+        if (typeof this.loop.resetClock === 'function') this.loop.resetClock();
+        if (!this.loop.running) this.startLoop();
+      }
       this.state.setState(GAME_STATES.PLAYING);
     }
   }

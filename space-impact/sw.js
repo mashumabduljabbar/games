@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.10.8`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.10.9`;
 
 const PRECACHE_ASSETS = [
   './',
@@ -41,6 +41,30 @@ const PRECACHE_ASSETS = [
   './assets/modern/vfx/mechanical_missile.png',
   './assets/modern/vfx/shadow_blade.png',
   './assets/modern/vfx/temporal_rift.png',
+  './assets/modern/environments/frozen-world.png',
+  './assets/modern/environments/scrapyard-world.png',
+  './assets/modern/environments/engineered-world.png',
+  './assets/modern/environments/orbital-city-world.png',
+  './assets/modern/environments/celestial-island.png',
+  './assets/modern/environments/volcanic-world.png',
+  './assets/modern/environments/living-world.png',
+  './assets/modern/environments/shadow-moon.png',
+  './assets/modern/environments/asteroid-outpost.png',
+  './assets/modern/environments/celestial-ring.png',
+  './assets/modern/environments/ruined-world.png',
+  './assets/modern/environments/dark-dimension-world.png',
+  './assets/modern/environments/shattered-world.png',
+  './assets/modern/environments/temporal-station.png',
+  './assets/modern/environments/patchwork-world.png',
+  './assets/modern/environments/nexus-crystal-world.png',
+  './assets/modern/environments/machine-world.png',
+  './assets/modern/environments/eternity-rift.png',
+  './assets/modern/environments/void-singularity.png',
+  './assets/modern/environments/origin-world.png',
+  './assets/modern/environments/nebula-blue.png',
+  './assets/modern/environments/nebula-teal.png',
+  './assets/modern/environments/nebula-violet.png',
+  './assets/modern/environments/nebula-warm.png',
   './assets/modern/characters/void-guardian/sprite.png',
   './assets/modern/characters/eternal-ascendant/sprite.png',
   './assets/modern/ships/nexus-phantom.png',
