@@ -10,20 +10,67 @@ class AudioManager {
     this.musicTimer = null;
     this.currentTrack = null;
     this.settings = loadSettings();
+    this.lastError = null;
+    this.bindGlobalUnlock();
+  }
+
+  bindGlobalUnlock() {
+    if (typeof window === 'undefined') return;
+    const unlock = () => {
+      this.ensureContext();
+      if (this.ctx && this.ctx.state === 'running') {
+        window.removeEventListener('touchstart', unlock, true);
+        window.removeEventListener('pointerdown', unlock, true);
+        window.removeEventListener('keydown', unlock, true);
+      }
+    };
+    window.addEventListener('touchstart', unlock, { capture: true, passive: true });
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    window.addEventListener('keydown', unlock, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && this.ctx && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted')) {
+        this.ctx.resume().catch(() => {});
+      }
+    });
   }
 
   ensureContext() {
     if (typeof window === 'undefined') return null;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!this.ctx) {
-      this.ctx = new AudioCtx();
+    if (!AudioCtx) {
+      this.lastError = 'Web Audio API tidak didukung browser ini.';
+      return null;
     }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+    try {
+      if (!this.ctx || this.ctx.state === 'closed') {
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+        this.ctx.resume().catch((e) => { this.lastError = e?.message || 'Resume gagal'; });
+      }
+      // iOS/iPadOS Safari unlock: play a 1-sample silent buffer inside user gesture
+      if (!this.unlocked && this.ctx) {
+        const silentBuf = this.ctx.createBuffer(1, 1, 22050);
+        const src = this.ctx.createBufferSource();
+        src.buffer = silentBuf;
+        src.connect(this.ctx.destination);
+        src.start(0);
+        this.unlocked = true;
+      }
+    } catch (e) {
+      this.lastError = e?.message || 'Gagal inisialisasi audio';
     }
-    this.unlocked = true;
     return this.ctx;
+  }
+
+  getDiagnostics() {
+    return {
+      contextState: this.ctx ? this.ctx.state : 'uninitialized',
+      unlocked: this.unlocked,
+      musicEnabled: Boolean(this.settings.musicEnabled),
+      sfxEnabled: Boolean(this.settings.sfxEnabled),
+      lastError: this.lastError
+    };
   }
 
   refreshSettings() {

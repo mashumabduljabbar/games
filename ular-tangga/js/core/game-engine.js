@@ -133,34 +133,63 @@ export class GameEngine {
     let ladder = null;
     let snake = null;
     let shieldBlocked = false;
+    let shieldSource = null; // 'snake_pity_protection' | 'powerup_shield'
+    let snakeProtectionEarnedNow = false;
     let gainedPowerUp = null;
 
     // Check ladder or snake
     const foundLadder = findLadderAt(this.state.board, player.position);
     const foundSnake = findSnakeAt(this.state.board, player.position);
+    const pityEnabled = this.state.config.snakeProtectionEnabled !== false;
 
     if (foundLadder) {
       this.sm.transition(GAME_STATES.LADDER_CLIMBING);
       ladder = foundLadder;
       player.position = foundLadder.to;
       player.stats.laddersClimbed += 1;
+      if (!player.snakeProtectionAvailable) player.consecutiveSnakeHits = 0;
       this.addLog(`Hore! ${player.name} naik tangga dari kotak ${foundLadder.from} ke ${foundLadder.to}.`);
     } else if (foundSnake) {
-      if (player.hasShield) {
+      // Priority 1: Perlindungan Pantang Menyerah (snake_pity_protection)
+      if (pityEnabled && player.snakeProtectionAvailable) {
+        player.snakeProtectionAvailable = false;
+        player.consecutiveSnakeHits = 0;
+        player.stats.snakeProtectionUsed = (player.stats.snakeProtectionUsed || 0) + 1;
+        player.stats.shieldsBlocked += 1;
+        shieldBlocked = true;
+        shieldSource = 'snake_pity_protection';
+        this.addLog(`PERISAI BERHASIL! ${player.name} terlindungi dari ular di kotak ${foundSnake.from} dan tidak turun!`);
+      } else if (player.hasShield) {
+        // Priority 2: Power Up Perisai aktif (powerup_shield)
         player.hasShield = false;
         player.stats.shieldsBlocked += 1;
         shieldBlocked = true;
-        this.addLog(`Perisai melindungi ${player.name} dari ular di kotak ${foundSnake.from}!`);
+        shieldSource = 'powerup_shield';
+        this.addLog(`Perisai Power Up melindungi ${player.name} dari ular di kotak ${foundSnake.from}!`);
       } else {
+        // Normal snake slide
         this.sm.transition(GAME_STATES.SNAKE_SLIDING);
         snake = foundSnake;
         player.position = foundSnake.to;
         player.stats.snakesHit += 1;
         this.addLog(`Oh tidak! ${player.name} terkena ular dari kotak ${foundSnake.from} ke ${foundSnake.to}.`);
+
+        if (pityEnabled && !player.snakeProtectionAvailable) {
+          player.consecutiveSnakeHits = (player.consecutiveSnakeHits || 0) + 1;
+          if (player.consecutiveSnakeHits >= 3) {
+            player.snakeProtectionAvailable = true;
+            player.consecutiveSnakeHits = 0;
+            player.stats.snakeProtectionEarned = (player.stats.snakeProtectionEarned || 0) + 1;
+            snakeProtectionEarnedNow = true;
+            this.addLog(`PERLINDUNGAN TERBUKA! ${player.name} memperoleh Perisai Anti Ular!`);
+          }
+        }
       }
     } else if (move.blocked) {
+      if (!player.snakeProtectionAvailable) player.consecutiveSnakeHits = 0;
       this.addLog(`${player.name} melempar ${diceValue}, tetapi melebihi garis akhir (aturan tepat).`);
     } else {
+      if (!player.snakeProtectionAvailable) player.consecutiveSnakeHits = 0;
       const bonusNote = bonus > 0 ? ` (+${bonus})` : '';
       this.addLog(`${player.name} melempar ${diceValue}${bonusNote} dan maju ke kotak ${player.position}.`);
     }
@@ -254,6 +283,8 @@ export class GameEngine {
       ladder,
       snake,
       shieldBlocked,
+      shieldSource,
+      snakeProtectionEarnedNow,
       gainedPowerUp,
       finalPos: player.position,
       justFinished,

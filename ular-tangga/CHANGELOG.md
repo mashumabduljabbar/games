@@ -1,5 +1,22 @@
 # Changelog — Ular Tangga Nusantara
 
+## [2.1.0] — 2026-12-29 — Local Multiplayer & Gameplay Experience Update
+
+### Added
+- **Snake Protection System (Perlindungan Pantang Menyerah / Perisai Anti Ular)**: 3× turun ular berturut-turut membuka 1 Perisai Anti Ular otomatis (prioritas di atas Power Up Perisai, berlaku untuk manusia & bot, dapat diaktifkan/nonaktifkan di Setup).
+- **Custom Character (Karakter Saya)**: Ambil foto dari kamera depan atau pilih dari galeri, otomatis crop 1:1 & kompresi 256×256 JPEG, tersimpan lokal di IndexedDB (`js/storage/custom-avatar.js`).
+- **6 Pencapaian Baru** (total **66 pencapaian unik**): Pantang Menyerah, Terlindungi, Pelindung Tangguh, Bangkit Kembali, Karakter Pribadi, Petualangan Karakter Kustom.
+- **Audio Diagnostics & tombol Aktifkan Suara** di halaman Pengaturan.
+
+### Improved
+- **Layout Fit-to-Screen & Gesture Control**: Papan 1:1 proporsional (`min(92vw, 52dvh)`), `touch-action: manipulation`, dan `overscroll-behavior: contain` pada layar permainan untuk meminimalkan zoom/scroll tak disengaja.
+- **Daftar Pemain Vertikal**: Urutan giliran tetap 1..6 dengan indikator progres perlindungan ular (`0/3`–`2/3` / `🛡️ Perisai Aktif`).
+- **Riwayat Permainan Collapsible**: Tertutup secara default agar tidak mendorong papan ke bawah.
+- **Multiplayer LAN Lobby**: Alur 2 langkah sederhana dengan kode manual dipindahkan ke *Opsi Koneksi Lanjutan*.
+
+### Fixed
+- **iOS & iPadOS Audio Unlock**: Global gesture unlock + 1-sample silent buffer + `visibilitychange` resume pada `AudioManager` (perlu verifikasi fisik pada perangkat iOS/iPadOS).
+
 ## [2.0.0] — 2026-12-27 — Stable Release
 
 ### Summary

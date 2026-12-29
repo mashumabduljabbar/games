@@ -50,7 +50,7 @@ export async function renderGameScreen(root, ctx) {
   audioManager.playMusic('game');
 
   root.innerHTML = `
-    <section class="screen">
+    <section class="screen game-screen">
       <header class="topbar">
         <div>
           <h1 class="topbar__title">${APP_CONFIG.NAME}</h1>
@@ -105,9 +105,12 @@ export async function renderGameScreen(root, ctx) {
             </div>
           </div>
 
-          <div class="card" style="padding:14px;">
-            <strong style="display:block;margin-bottom:8px;">Riwayat Aktivitas</strong>
-            <div class="history-list" id="history-list"></div>
+          <div class="card" style="padding:10px 14px;">
+            <button class="btn btn--secondary" id="btn-toggle-history" style="width:100%;justify-content:space-between;" aria-expanded="false">
+              <span style="display:inline-flex;align-items:center;gap:6px;">${ICONS.history} Riwayat Permainan (<span id="history-count">0</span>)</span>
+              <span id="history-chevron">▼</span>
+            </button>
+            <div class="history-list" id="history-list" style="display:none;margin-top:8px;"></div>
           </div>
 
           ${isWebRTC ? `
@@ -136,6 +139,17 @@ export async function renderGameScreen(root, ctx) {
   const powerupSection = root.querySelector('#powerup-section');
   const powerupBar = root.querySelector('#powerup-bar');
   const historyList = root.querySelector('#history-list');
+  const historyToggleBtn = root.querySelector('#btn-toggle-history');
+  const historyCountEl = root.querySelector('#history-count');
+  const historyChevron = root.querySelector('#history-chevron');
+  let historyExpanded = false;
+
+  historyToggleBtn.addEventListener('click', () => {
+    historyExpanded = !historyExpanded;
+    historyList.style.display = historyExpanded ? 'flex' : 'none';
+    historyChevron.textContent = historyExpanded ? '▲' : '▼';
+    historyToggleBtn.setAttribute('aria-expanded', String(historyExpanded));
+  });
   const modeBadge = root.querySelector('#game-mode-badge');
   const pmMask = root.querySelector('#power-meter-mask');
   const pmLabel = root.querySelector('#power-meter-label');
@@ -216,17 +230,23 @@ export async function renderGameScreen(root, ctx) {
       const char = charMap.get(pl.characterId);
       const badgeLabel = pl.finished
         ? `SELESAI (#${pl.rank})`
-        : isAct ? '🎲 SEDANG BERMAIN' : 'MENUNGGU';
+        : isAct ? '🎲 SEDANG BERMAIN' : (pl.isBot ? '🤖 KOMPUTER' : 'MENUNGGU');
+      const pityBadge = st.config.snakeProtectionEnabled !== false
+        ? (pl.snakeProtectionAvailable ? ' • 🛡️ Perisai Aktif' : ` • 🐍 ${pl.consecutiveSnakeHits || 0}/3`)
+        : '';
       const posText = pl.finished
         ? `Peringkat #${pl.rank}`
-        : `Kotak ${pl.position}${pl.hasShield ? ' 🛡️' : ''}${pl.frozenTurns > 0 ? ' ❄️' : ''}`;
+        : `Kotak ${pl.position}${pl.hasShield ? ' 🛡️' : ''}${pl.frozenTurns > 0 ? ' ❄️' : ''}${pityBadge}`;
       return `
-        <div class="player-chip ${isAct ? 'player-chip--active' : ''} ${pl.finished ? 'player-chip--finished' : ''}">
-          <span class="player-chip__avatar" style="background:${pl.color};">${char?.emoji || '🐯'}</span>
-          <div style="min-width:0;">
-            <div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeText(pl.name)}</div>
-            <div style="font-size:0.74rem;font-weight:800;color:${isAct ? '#B45309' : '#64748B'};">${badgeLabel}</div>
-            <div style="font-size:0.76rem;color:#475569;">${posText}</div>
+        <div class="player-chip ${isAct ? 'player-chip--active' : ''} ${pl.finished ? 'player-chip--finished' : ''}" style="padding:6px 10px;">
+          <strong style="font-size:0.8rem;min-width:18px;color:#475569;">${idx + 1}.</strong>
+          <span class="player-chip__avatar" style="background:${pl.color};width:30px;height:30px;font-size:1.1rem;">${char?.emoji || '🐯'}</span>
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeText(pl.name)}</span>
+              <span style="font-size:0.72rem;font-weight:800;color:${isAct ? '#B45309' : '#64748B'};flex-shrink:0;">${badgeLabel}</span>
+            </div>
+            <div style="font-size:0.74rem;color:#475569;">${posText}</div>
           </div>
         </div>
       `;
@@ -270,6 +290,7 @@ export async function renderGameScreen(root, ctx) {
       powerupSection.style.display = 'none';
     }
 
+    if (historyCountEl) historyCountEl.textContent = String(st.history.length);
     historyList.innerHTML = st.history.slice(0, 20).map(h =>
       `<div class="history-item">${escapeText(h.text)}</div>`
     ).join('');
@@ -470,7 +491,15 @@ export async function renderGameScreen(root, ctx) {
       }
     } else if (outcome.shieldBlocked) {
       audioManager.playSfx('powerup_use');
-      notificationManager.show('PERISAI BERHASIL MELINDUNGIMU!', 'success', 2400, { priority: 2 });
+      const shieldMsg = outcome.shieldSource === 'snake_pity_protection'
+        ? 'PERISAI BERHASIL! Kamu terlindungi dari ular dan tidak turun.'
+        : 'PERISAI BERHASIL MELINDUNGIMU!';
+      notificationManager.show(shieldMsg, 'success', 2600, { priority: 2 });
+    }
+
+    if (outcome.snakeProtectionEarnedNow) {
+      audioManager.playSfx('achievement');
+      notificationManager.show('PERLINDUNGAN TERBUKA! Perisai Anti Ular aktif untuk ular berikutnya.', 'success', 3200, { priority: 2 });
     }
 
     if (outcome.gainedPowerUp) {

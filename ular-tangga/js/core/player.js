@@ -26,6 +26,9 @@ export function createPlayer({
     frozenTurns: 0,
     hasShield: false,
     hasAnchor: false,
+    consecutiveSnakeHits: 0,
+    snakeProtectionAvailable: false,
+    customAvatarDataUrl: null,
     bonusSteps: 0,
     doubleDiceActive: false,
     choiceDiceActive: false,
@@ -35,6 +38,8 @@ export function createPlayer({
       sixesRolled: 0,
       laddersClimbed: 0,
       snakesHit: 0,
+      snakeProtectionEarned: 0,
+      snakeProtectionUsed: 0,
       powerupsUsed: 0,
       shieldsBlocked: 0
     }

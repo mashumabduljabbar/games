@@ -1,17 +1,16 @@
 {
   "appId": "ular-tangga-nusantara",
-  "version": "2.0.0",
-  "buildId": "20261227-200",
-  "releaseName": "Stable Release",
-  "releaseDate": "2026-12-27",
+  "version": "2.1.0",
+  "buildId": "20261229-210",
+  "releaseName": "Local Multiplayer & Gameplay Experience Update",
+  "releaseDate": "2026-12-29",
   "minimumSupportedVersion": "1.0.0",
   "mandatory": false,
   "changelog": [
-    "Rilis Stabil Ular Tangga Nusantara v2.0.0 (Profil GitHub Pages Offline-First)",
-    "Lengkap: 4 ukuran papan (36/64/100/144), 24 karakter, 10 tema, 12 Power Up, 12 desain dadu, 16 aksesori, 60 pencapaian",
-    "Interactive Dice (Press, Hold & Release + Power Meter + Quick Roll) dengan RNG adil teruji 100.000 simulasi",
-    "Mode lengkap: Lawan Komputer, Multiplayer 1 Perangkat (2–6), Campuran, Team Mode (2v2/3v3), Turnamen, Papan Kustom, Tantangan Harian, Profil, Papan Peringkat Lokal",
-    "Multiplayer Lokal Antarperangkat (WebRTC DataChannel, Lobby, Quick Chat, Penonton, Diagnostik)",
-    "App Update Manager (cek version.json & safe PWA update), Keluar Aplikasi aman (ikon SVG Power), dan optimasi performa"
+    "Snake Protection System (Perlindungan Pantang Menyerah / Perisai Anti Ular setelah 3× ular berturut-turut) + 6 pencapaian baru (total 66)",
+    "Perbaikan iOS/iPadOS Audio Unlock (1-sample silent buffer + visibility resume) & tombol Aktifkan Suara + diagnostik AudioContext",
+    "Custom Character 'Karakter Saya' dari Kamera & Galeri (crop 1:1, resize 256px, simpan di IndexedDB)",
+    "Layout Fit-to-Screen, pencegahan zoom/scroll tak disengaja, Daftar Pemain Vertikal berurutan, dan Riwayat Permainan Collapsible",
+    "Penyederhanaan alur Multiplayer LAN dengan Opsi Koneksi Lanjutan terpisah"
   ]
 }

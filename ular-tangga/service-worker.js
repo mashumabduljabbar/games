@@ -1,6 +1,6 @@
 const APP_NAME = 'ular-tangga-nusantara';
-const APP_VERSION = '2.0.0';
-const BUILD_ID = '20261227-200';
+const APP_VERSION = '2.1.0';
+const BUILD_ID = '20261229-210';
 const CACHE_PREFIX = `${APP_NAME}-`;
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}-${BUILD_ID}`;
 
@@ -51,6 +51,7 @@ const PRECACHE_URLS = [
   './js/storage/statistics.js',
   './js/storage/backup.js',
   './js/storage/profiles.js',
+  './js/storage/custom-avatar.js',
   './js/services/audio-manager.js',
   './js/services/achievement-manager.js',
   './js/services/notification-manager.js',

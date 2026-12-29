@@ -231,19 +231,25 @@ export function renderLobbyScreen(root, ctx) {
         statusEl.textContent = 'Langkah 1/3: Kirim Kode Undangan ke perangkat pemain.';
         const box = ws.querySelector('#host-invite-box');
         box.innerHTML = `
-          <div class="field" style="margin-bottom:8px;">
-            <label>1. Kode Undangan Host</label>
-            <textarea id="txt-offer" rows="3" readonly>${offerCode}</textarea>
+          <div style="background:#F0FDF4;border:1.5px solid #86EFAC;border-radius:12px;padding:12px;margin-bottom:10px;">
+            <strong>Langkah 1: Bagikan undangan ke HP temanmu</strong>
+            <p style="font-size:0.84rem;color:#334155;margin:6px 0 10px;">Kirim file atau salin kode undangan, lalu terima kode balasan dari temanmu.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn--secondary" id="btn-copy-off">📋 Salin Kode</button>
-              <button class="btn btn--secondary" id="btn-dl-off">💾 Unduh File Offer</button>
+              <button class="btn btn--primary" id="btn-copy-off">📋 Salin Undangan</button>
+              <button class="btn btn--secondary" id="btn-dl-off">💾 Kirim File Undangan</button>
             </div>
           </div>
+          <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;font-weight:700;font-size:0.86rem;color:#475569;">⚙️ Opsi Koneksi Lanjutan (Kode Manual)</summary>
+            <div class="field" style="margin-top:8px;">
+              <textarea id="txt-offer" rows="2" readonly>${offerCode}</textarea>
+            </div>
+          </details>
           <div class="field" style="margin-bottom:8px;">
-            <label>2. Tempel Kode Jawaban dari Pemain</label>
-            <textarea id="txt-ans-in" rows="3" placeholder="Tempel kode jawaban di sini..."></textarea>
+            <label>Langkah 2: Tempel Kode Balasan dari HP Temanmu</label>
+            <textarea id="txt-ans-in" rows="2" placeholder="Tempel balasan dari temanmu di sini..."></textarea>
           </div>
-          <button class="btn btn--primary" id="btn-accept-ans">Hubungkan Pemain</button>
+          <button class="btn btn--success" id="btn-accept-ans">🔗 Hubungkan Pemain</button>
         `;
         box.querySelector('#btn-copy-off').addEventListener('click', () => {
           navigator.clipboard?.writeText(offerCode);

@@ -128,6 +128,10 @@ export async function renderSetupScreen(root, ctx) {
               <input type="checkbox" id="chk-six" ${state.extraTurnOnSix ? 'checked' : ''} />
             </label>
             <label class="toggle-row">
+              <span><strong>Perlindungan Pantang Menyerah (Perisai Anti Ular 3×)</strong></span>
+              <input type="checkbox" id="chk-pity" ${state.snakeProtectionEnabled !== false ? 'checked' : ''} />
+            </label>
+            <label class="toggle-row">
               <span><strong>Tentukan Seluruh Peringkat</strong></span>
               <input type="checkbox" id="chk-allranks" ${state.determineAllRanks ? 'checked' : ''} />
             </label>
@@ -196,6 +200,7 @@ export async function renderSetupScreen(root, ctx) {
 
     root.querySelector('#chk-powerup').addEventListener('change', (e) => { state.powerUpMode = e.target.checked; });
     root.querySelector('#chk-six').addEventListener('change', (e) => { state.extraTurnOnSix = e.target.checked; });
+    root.querySelector('#chk-pity').addEventListener('change', (e) => { state.snakeProtectionEnabled = e.target.checked; });
     root.querySelector('#chk-allranks').addEventListener('change', (e) => { state.determineAllRanks = e.target.checked; });
     root.querySelector('#chk-shuffle').addEventListener('change', (e) => { state.shuffleOrder = e.target.checked; });
 

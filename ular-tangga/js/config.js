@@ -1,11 +1,11 @@
 export const APP_CONFIG = Object.freeze({
   NAME: 'Ular Tangga Nusantara',
   SHORT_NAME: 'Ular Tangga',
-  VERSION: '2.0.0',
-  BUILD_ID: '20261227-200',
+  VERSION: '2.1.0',
+  BUILD_ID: '20261229-210',
   PROTOCOL_VERSION: 1,
-  RELEASE_NAME: 'Stable Release',
-  RELEASE_DATE: '2026-12-27',
+  RELEASE_NAME: 'Local Multiplayer & Gameplay Experience Update',
+  RELEASE_DATE: '2026-12-29',
   YEAR: 2026,
   DB_NAME: 'ular-tangga-nusantara-db',
   DB_VERSION: 1,
@@ -33,6 +33,7 @@ export const APP_CONFIG = Object.freeze({
     botDifficulty: 'sedang', // 'mudah' | 'sedang' | 'sulit'
     animationSpeed: 'normal',
     extraTurnOnSix: true,
+    snakeProtectionEnabled: true,
     finishRule: 'bounce', // 'bounce' | 'exact' | 'direct'
     determineAllRanks: true,
     shuffleOrder: false,

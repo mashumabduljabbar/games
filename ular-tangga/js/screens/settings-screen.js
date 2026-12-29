@@ -67,8 +67,12 @@ export function renderSettingsScreen(root, ctx) {
             ${Object.entries(APP_CONFIG.ANIMATION_SPEEDS).map(([k, v]) => `<option value="${k}" ${s.animationSpeed === k ? 'selected' : ''}>${v.label}</option>`).join('')}
           </select>
         </div>
-        <div style="margin-top:12px;">
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn--secondary" id="btn-unlock-audio">🔊 Aktifkan Suara (iOS/Safari)</button>
           <button class="btn btn--secondary" id="btn-replay-tutorial">📖 Buka Tutorial Interaktif</button>
+        </div>
+        <div id="audio-diag" style="font-size:0.78rem;color:#64748B;margin-top:8px;">
+          Status AudioContext: <code>${audioManager.getDiagnostics().contextState}</code>
         </div>
       </div>
 
@@ -120,6 +124,13 @@ export function renderSettingsScreen(root, ctx) {
   root.querySelector('#set-turn-popup').addEventListener('change', (e) => update({ turnPopupMode: e.target.value }));
   root.querySelector('#set-reduced').addEventListener('change', (e) => update({ reducedMotion: e.target.checked }));
   root.querySelector('#set-speed').addEventListener('change', (e) => update({ animationSpeed: e.target.value }));
+  root.querySelector('#btn-unlock-audio').addEventListener('click', () => {
+    audioManager.ensureContext();
+    audioManager.playSfx('click');
+    const d = audioManager.getDiagnostics();
+    root.querySelector('#audio-diag').innerHTML = `Status AudioContext: <code>${d.contextState}</code>`;
+    notificationManager.show(`Audio aktif (${d.contextState}).`, 'success', 1800);
+  });
   root.querySelector('#btn-replay-tutorial').addEventListener('click', () => ctx.router.navigate('tutorial'));
   root.querySelector('#btn-check-update').addEventListener('click', async () => {
     notificationManager.show('Memeriksa pembaruan...', 'info', 1800);
