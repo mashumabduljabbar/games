@@ -1291,12 +1291,13 @@ body.is-playing .app-shell {
 
 body.is-playing .app-header {
   position: fixed;
-  top: max(6px, env(safe-area-inset-top));
-  right: max(8px, env(safe-area-inset-right));
+  top: auto;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  right: max(10px, env(safe-area-inset-right));
   left: auto;
   width: auto;
   padding: 4px 8px;
-  background: rgba(7, 11, 20, 0.55);
+  background: rgba(7, 11, 20, 0.58);
   border-radius: 10px;
   z-index: 40;
 }

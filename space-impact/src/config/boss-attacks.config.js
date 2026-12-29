@@ -1,4 +1,4 @@
-export const ADVANCED_BOSS_RUSH_VERSION = '1.10.3';
+export const ADVANCED_BOSS_RUSH_VERSION = '1.10.6';
 
 export const BOSS_VFX_SPRITES = Object.freeze({
   combat_drone: './assets/modern/vfx/combat_drone.png',
@@ -122,6 +122,8 @@ function mk(bossId, suffix, name, attackType, phaseRequirement, damage, opts = {
     bossId,
     name,
     attackType,
+    vfxId: opts.vfxId || ATTACK_TYPE_TO_VFX[attackType] || 'cosmic_beam',
+    secondaryVfxId: opts.secondaryVfxId || null,
     phaseRequirement,
     damage,
     damageInterval: opts.damageInterval ?? 0.35,
@@ -141,9 +143,9 @@ function mk(bossId, suffix, name, attackType, phaseRequirement, damage, opts = {
 // 20 Modern Bosses × 3 Unique Themed Attacks each = 60 Attacks
 export const BOSS_ATTACK_REGISTRY = Object.freeze({
   modern_01: [
-    mk('modern_01', 'frost_wave', 'Frost Wave', 'frost_wave', 1, 18, { hazardHeight: 110 }),
-    mk('modern_01', 'ice_spear', 'Ice Crystal Barrage', 'bullet_wall', 2, 16, { hazardHeight: 90 }),
-    mk('modern_01', 'glacial_beam', 'Glacial Beam', 'energy_laser', 3, 22, { damageInterval: 0.35 }),
+    mk('modern_01', 'frost_wave', 'Frost Wave', 'frost_wave', 1, 18, { hazardHeight: 110, vfxId: 'ice_crystal' }),
+    mk('modern_01', 'ice_spear', 'Ice Crystal Barrage', 'bullet_wall', 2, 16, { hazardHeight: 90, vfxId: 'energy_spear', secondaryVfxId: 'ice_crystal' }),
+    mk('modern_01', 'glacial_beam', 'Glacial Beam', 'energy_laser', 3, 22, { damageInterval: 0.35, vfxId: 'cosmic_beam', secondaryVfxId: 'ice_crystal' }),
   ],
   modern_02: [
     mk('modern_02', 'arena_laser', 'Sakaar Arena Laser', 'energy_laser', 1, 18),
@@ -161,24 +163,24 @@ export const BOSS_ATTACK_REGISTRY = Object.freeze({
     mk('modern_04', 'power_beam', 'Accuser Energy Beam', 'energy_laser', 3, 26),
   ],
   modern_05: [
-    mk('modern_05', 'necrosword_wall', 'Necrosword Barrage', 'bullet_wall', 1, 20),
-    mk('modern_05', 'asgard_mines', 'Necro Energy Mines', 'energy_mine', 2, 22),
-    mk('modern_05', 'death_beam', 'Goddess of Death Beam', 'lightning_beam', 3, 26),
+    mk('modern_05', 'necrosword_wall', 'Necrosword Barrage', 'bullet_wall', 1, 20, { vfxId: 'flying_sword' }),
+    mk('modern_05', 'asgard_mines', 'Necro Sword Rain', 'energy_mine', 2, 22, { vfxId: 'flying_sword', secondaryVfxId: 'shadow_blade' }),
+    mk('modern_05', 'death_beam', 'Goddess of Death Beam', 'lightning_beam', 3, 26, { vfxId: 'shadow_blade', secondaryVfxId: 'lightning_bolt' }),
   ],
   modern_06: [
-    mk('modern_06', 'meteor_rain', 'Muspelheim Meteor Strike', 'meteor_strike', 1, 22),
-    mk('modern_06', 'firestorm', 'Eternal Firestorm', 'firestorm', 2, 24),
-    mk('modern_06', 'twilight_beam', 'Twilight Sword Beam', 'energy_laser', 3, 28),
+    mk('modern_06', 'meteor_rain', 'Muspelheim Meteor Strike', 'meteor_strike', 1, 22, { vfxId: 'flaming_meteor' }),
+    mk('modern_06', 'firestorm', 'Eternal Firestorm', 'firestorm', 2, 24, { vfxId: 'fireball' }),
+    mk('modern_06', 'twilight_beam', 'Twilight Sword Beam', 'energy_laser', 3, 28, { vfxId: 'cosmic_beam', secondaryVfxId: 'fireball' }),
   ],
   modern_07: [
-    mk('modern_07', 'tendril_wall', 'Celestial Tendril Wall', 'bullet_wall', 1, 20),
-    mk('modern_07', 'core_gravity', 'Planetary Gravity Pull', 'gravity_singularity', 2, 22),
-    mk('modern_07', 'light_beam', 'Celestial Light Beam', 'rotating_beam', 3, 26),
+    mk('modern_07', 'tendril_wall', 'Celestial Tendril Wall', 'bullet_wall', 1, 20, { vfxId: 'energy_tentacle' }),
+    mk('modern_07', 'core_gravity', 'Planetary Gravity Pull', 'gravity_singularity', 2, 22, { vfxId: 'gravity_singularity' }),
+    mk('modern_07', 'light_beam', 'Celestial Light Beam', 'rotating_beam', 3, 26, { vfxId: 'energy_shockwave', secondaryVfxId: 'cosmic_orb' }),
   ],
   modern_08: [
-    mk('modern_08', 'shadow_portal', 'Shadow Portal Strike', 'portal_attack', 1, 22),
-    mk('modern_08', 'shadow_minions', 'Shadow Beasts', 'enemy_reinforcement', 2, 18),
-    mk('modern_08', 'godbutcher_slash', 'All-Black Lightning Beam', 'lightning_beam', 3, 28),
+    mk('modern_08', 'shadow_portal', 'Shadow Portal Strike', 'portal_attack', 1, 22, { vfxId: 'dimensional_portal', secondaryVfxId: 'shadow_blade' }),
+    mk('modern_08', 'shadow_minions', 'Shadow Beasts', 'enemy_reinforcement', 2, 18, { vfxId: 'shadow_blade' }),
+    mk('modern_08', 'godbutcher_slash', 'All-Black Lightning Beam', 'lightning_beam', 3, 28, { vfxId: 'lightning_bolt', secondaryVfxId: 'shadow_blade' }),
   ],
   modern_09: [
     mk('modern_09', 'cosmic_devour', 'Gravity Singularity', 'gravity_singularity', 1, 24),

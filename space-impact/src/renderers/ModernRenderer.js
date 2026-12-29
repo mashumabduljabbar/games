@@ -16,6 +16,7 @@ export class ModernRenderer extends BaseRenderer {
     this.quality = QUALITY_LIMITS[quality] ? quality : 'medium';
     this.screenShakeEnabled = Boolean(screenShake);
     this.assetManager = assetManager;
+    this.time = 0;
     this.particles = [];
     this.shockwaves = [];
     this.shakeTimer = 0;
@@ -84,6 +85,7 @@ export class ModernRenderer extends BaseRenderer {
 
   updateBackground(dt) {
     super.updateBackground(dt);
+    this.time = (this.time || 0) + dt;
     this.scrollOffset += dt * 70;
     if (this.muzzleFlashTimer > 0) {
       this.muzzleFlashTimer = Math.max(0, this.muzzleFlashTimer - dt);
@@ -883,9 +885,15 @@ export class ModernRenderer extends BaseRenderer {
     if (!atk || !atk.spec) return;
     const { stage, hazardTop, hazardBottom, lockedY, spec } = atk;
     const bandH = Math.max(24, hazardBottom - hazardTop);
-    const pulse = 0.5 + 0.5 * Math.sin(this.time * 14);
+    const t = Number.isFinite(this.time) ? this.time : 0;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 14);
 
     ctx.save();
+    // Clip all boss VFX strictly inside arena bounds
+    ctx.beginPath();
+    ctx.rect(0, 0, this.logicalWidth, this.logicalHeight);
+    ctx.clip();
+
     if (stage === 'preparation') {
       if (boss && boss.active) {
         ctx.strokeStyle = '#facc15';
@@ -899,20 +907,24 @@ export class ModernRenderer extends BaseRenderer {
       ctx.textAlign = 'center';
       ctx.fillText(`⚡ MENGISI ENERGI: ${spec.name}`, this.logicalWidth / 2, 114, 460);
     } else if (stage === 'warning') {
-      ctx.fillStyle = `rgba(239, 68, 68, ${(0.18 + pulse * 0.16).toFixed(2)})`;
+      // Subtle translucent telegraph zone so player ship & arena remain clearly visible
+      ctx.fillStyle = `rgba(239, 68, 68, ${(0.09 + pulse * 0.07).toFixed(2)})`;
       ctx.fillRect(0, hazardTop, this.logicalWidth, bandH);
-      ctx.strokeStyle = '#ef4444';
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
       ctx.lineWidth = 2;
       ctx.setLineDash([12, 8]);
-      ctx.strokeRect(0, hazardTop, this.logicalWidth, bandH);
+      ctx.strokeRect(2, hazardTop, this.logicalWidth - 4, bandH);
       ctx.setLineDash([]);
-      ctx.fillStyle = '#fecaca';
-      ctx.font = '800 15px system-ui, sans-serif';
+      ctx.fillStyle = '#fef2f2';
+      ctx.font = '800 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`⚠️ HINDARI! ${spec.name}`, this.logicalWidth / 2, lockedY + 5, 520);
-    } else if (stage === 'attack') {
+    } else if (stage === 'attack' || stage === 'recovery') {
+      const fadeAlpha = stage === 'recovery' ? Math.max(0.05, Math.min(0.6, (atk.timer || 0) / Math.max(0.1, spec.recoveryDuration || 0.9))) : 1.0;
       const vfxPath = getVfxPathForAttack(spec);
       const vfxImg = this.assetManager?.get(vfxPath);
+      const secPath = spec.secondaryVfxId ? getVfxPathForAttack({ vfxId: spec.secondaryVfxId }) : null;
+      const secImg = secPath ? this.assetManager?.get(secPath) : null;
       const isBeam =
         spec.attackType === 'lightning_beam' ||
         spec.attackType === 'energy_laser' ||
@@ -925,38 +937,48 @@ export class ModernRenderer extends BaseRenderer {
 
       if (vfxImg) {
         if (isBeam) {
-          // Stretch beam/lightning texture along length axis only; keep height matched to hazard band
-          const startX = boss && boss.active ? boss.x - 40 : this.logicalWidth;
-          ctx.globalAlpha = 0.88 + pulse * 0.12;
-          ctx.drawImage(vfxImg, 0, hazardTop, Math.max(200, startX), bandH);
+          // Tile beam texture proportionally along length axis (no extreme distortion) + origin flare
+          const beamEnd = boss && boss.active ? Math.max(220, boss.x - 36) : this.logicalWidth;
+          const tileW = Math.max(160, Math.round(bandH * 2.4));
+          const scroll = (t * 480) % tileW;
+          ctx.globalAlpha = (0.86 + pulse * 0.14) * fadeAlpha;
+          for (let x = beamEnd - tileW + scroll; x > -tileW; x -= tileW * 0.78) {
+            ctx.drawImage(vfxImg, x, hazardTop, tileW, bandH);
+          }
+          // Overlay secondary themed VFX sprites (e.g. ice crystals on Glacial Beam, fireballs on Twilight Beam)
+          if (secImg) {
+            const sSize = Math.min(64, bandH * 0.7);
+            const sScroll = (t * 540) % 160;
+            for (let x = beamEnd - sScroll; x > -sSize; x -= 160) {
+              ctx.drawImage(secImg, x - sSize / 2, lockedY - sSize / 2 + Math.sin(t * 8 + x) * 14, sSize, sSize);
+            }
+          }
         } else if (isZone) {
-          // Animated pulsing/rotating zone VFX sprites across the locked hazard band
-          const size = Math.min(130, bandH * 1.25) * (0.92 + pulse * 0.14);
+          const size = Math.min(126, bandH * 1.2) * (0.92 + pulse * 0.12);
+          ctx.globalAlpha = 0.9 * fadeAlpha;
           for (let i = 0; i < 3; i++) {
             const cx = 180 + i * 240;
             ctx.save();
             ctx.translate(cx, lockedY);
-            ctx.rotate(this.time * (i % 2 === 0 ? 1.8 : -1.8));
-            ctx.globalAlpha = 0.88;
+            ctx.rotate(t * (i % 2 === 0 ? 1.8 : -1.8));
             ctx.drawImage(vfxImg, -size / 2, -size / 2, size, size);
             ctx.restore();
           }
         } else {
-          // Animated flying barrage of VFX sprites (meteors, crystals, swords, missiles, drones, mines)
-          const size = Math.min(82, bandH * 0.85);
-          const scroll = (this.time * 420) % 190;
-          for (let x = this.logicalWidth - scroll; x > -size; x -= 190) {
-            ctx.save();
-            ctx.translate(x, lockedY + Math.sin(this.time * 6 + x * 0.02) * (bandH * 0.18));
-            ctx.globalAlpha = 0.95;
-            ctx.drawImage(vfxImg, -size / 2, -size / 2, size, size);
-            ctx.restore();
+          // Proportional flying barrage (swords, ice spears, meteors, fireballs, tentacles, drones, mines)
+          const aspect = vfxImg.naturalWidth && vfxImg.naturalHeight ? vfxImg.naturalWidth / vfxImg.naturalHeight : 1.2;
+          const h = Math.min(76, bandH * 0.82);
+          const w = Math.round(h * Math.max(0.7, Math.min(2.2, aspect)));
+          const scroll = (t * 440) % 175;
+          ctx.globalAlpha = 0.96 * fadeAlpha;
+          for (let x = this.logicalWidth - scroll; x > -w; x -= 175) {
+            const py = lockedY + Math.sin(t * 6 + x * 0.025) * (bandH * 0.18);
+            ctx.drawImage(vfxImg, x - w / 2, py - h / 2, w, h);
           }
         }
       } else {
-        // Safe fallback only if image has not finished loading yet
-        ctx.fillStyle = '#facc15';
-        ctx.globalAlpha = 0.38 + pulse * 0.2;
+        ctx.fillStyle = '#38bdf8';
+        ctx.globalAlpha = 0.25 * fadeAlpha;
         ctx.fillRect(0, hazardTop, this.logicalWidth, bandH);
       }
     }

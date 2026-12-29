@@ -2,6 +2,20 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.10.6] - 2026-12-29 — Boss Attack VFX Runtime Hotfix
+
+### Fixed
+- **Explicit Per-Boss `vfxId` & `secondaryVfxId` (`src/config/boss-attacks.config.js`)**: memetakan sprite PNG spesifik per boss (Laufey `ice_crystal` / `energy_spear` / `cosmic_beam + ice_crystal`, Hela `flying_sword` / `shadow_blade`, Surtur `flaming_meteor` / `fireball`, Ego `energy_tentacle` / `gravity_singularity`, Gorr `dimensional_portal` / `shadow_blade`).
+- **Proportional Tiled Beam & Arena Clipping (`src/renderers/ModernRenderer.js`)**: mengganti stretching 1-frame beam yang terlihat seperti garis lurus dengan tiling proporsional + overlay sprite sekunder (mis. kristal es pada Glacial Beam), menambahkan `ctx.clip()` pada batas arena, menurunkan opasitas zona warning (`0.09–0.16`), dan menambahkan fade-out fase `RECOVERY`.
+- **AssetManager Lazy-Load Fallback (`src/systems/AssetManager.js`)**: otomatis memicu `preload([path])` jika sprite diminta sebelum preload selesai agar tidak terjebak fallback `fillRect`.
+- **HUD Non-Overlap (`src/styles/main.css`)**: memindahkan kontrol header mengambang ke kanan bawah saat gameplay aktif agar tidak menutupi HUD Skor di kanan atas.
+
+### Added
+- `tests/v1106-boss-vfx-hotfix.test.mjs` & `prompts/v1.10.6_prompt.md` — total **174/174 tests PASSED**.
+
+### Changed
+- Versi disinkronkan ke `1.10.6` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.10.6`).
+
 ## [1.10.5] - 2026-12-29 — Ship Asset Completion, Character Rename & Earlier Unlock
 
 ### Added

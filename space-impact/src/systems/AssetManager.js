@@ -40,8 +40,14 @@ export class AssetManager {
   }
 
   get(path) {
+    if (!path) return null;
     const img = this.images.get(path);
-    if (!img) return null;
+    if (!img) {
+      if (this.ImageCtor && !this.loadingPromises.has(path)) {
+        this.preload([path]);
+      }
+      return null;
+    }
     if (typeof img.complete === 'boolean' && !img.complete) return null;
     if (typeof img.naturalWidth === 'number' && img.naturalWidth === 0) return null;
     return img;
