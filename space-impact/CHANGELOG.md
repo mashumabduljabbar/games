@@ -2,6 +2,22 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.6.0] - 2026-12-29 — Advanced Combat & Life Overflow System
+
+### Added
+- **Maximum Life Expansion (5 → 10 Nyawa) & Partial Reserve Life System (`src/entities/Player.js`)**: menyimpan `reserveLives` dalam persentase presisi (`0..100%`), respawn otomatis menggunakan cadangan parsial terlebih dahulu dengan HP akurat, serta pergantian unit Boss Rush mempertahankan persentase cadangan lintas `maxHP`.
+- **HP Overflow System (`Player.heal(..., { allowOverflow: true })`, `CombatSystem.js`)**: kelebihan healing di atas `maxHP` otomatis mengisi cadangan nyawa parsial dan membentuk nyawa baru hingga maksimum 10; 1UP pada batas 10 melengkapi cadangan parsial yang belum penuh.
+- **AdvancedCombatSystem (`src/systems/AdvancedCombatSystem.js`, `src/config/combat.config.js`)**:
+  - **Advanced Combo:** jendela 5 detik (berhenti saat pause, reset saat timeout atau kehilangan nyawa), multiplier skor 1.00×–2.00× (cap 4.0× dengan X2).
+  - **Critical Hit Deterministik:** base 5% / 150% damage, cap 25% / 200%, serta proteksi fase boss (`bossPhaseDamageCapRatio: 0.34`).
+  - **Near Miss:** margin terpisah `26px`, 1 kali per proyektil, bonus skor kecil +25 (cap 2.500/run), tanpa invulnerability.
+  - **Combat Performance Ranking (Grade D–S+)** & **Advanced Combat Statistics** tampil di Result Screen.
+- 7 suite pengujian baru (`v160-*`) — total **128/128 tests PASSED**.
+- Dokumentasi `prompts/v1.6.0_prompt.md`, `docs/ADVANCED_COMBAT_SYSTEM.md`, `docs/LIFE_OVERFLOW_SYSTEM.md`, `docs/COMBO_SYSTEM.md`, `docs/CRITICAL_HIT_SYSTEM.md`, dan `docs/COMBAT_RANKING.md`.
+
+### Changed
+- Versi disinkronkan ke `1.6.0` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.6.0`).
+
 ## [1.5.0] - 2026-12-29 — Missions, Daily Challenges & Weekly Rewards
 
 ### Added

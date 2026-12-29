@@ -105,14 +105,28 @@ export class CombatSystem {
       player.activateShield(def.duration ?? 12.0);
       detail = wasActive ? 'SHIELD DIPERBARUI' : `Perisai aktif — ${Math.round(def.duration ?? 12)} dtk`;
     } else if (def.kind === 'heal') {
-      const before = player.hp;
-      player.heal(def.amount ?? 35);
-      const gained = Math.round(player.hp - before);
-      detail = gained > 0 ? `+${gained} HP` : 'HP SUDAH PENUH';
+      const healRes = player.heal(def.amount ?? 35, { allowOverflow: true });
+      const gained = Math.round(healRes.healedActive);
+      if (gained > 0 && healRes.reservePercentAdded > 0) {
+        detail = `+${gained} HP • Overflow +${Math.round(healRes.reservePercentAdded)}%`;
+      } else if (gained > 0) {
+        detail = `+${gained} HP`;
+      } else if (healRes.reservePercentAdded > 0) {
+        detail = `HP Overflow +${Math.round(healRes.reservePercentAdded)}% Cadangan`;
+      } else if (healRes.atMaxCapacity) {
+        detail = 'NYAWA MAKSIMUM';
+      } else {
+        detail = 'HP SUDAH PENUH';
+      }
     } else if (def.kind === 'life') {
-      const before = player.lives;
-      player.addLife(def.amount ?? 1);
-      detail = player.lives > before ? '+1 Nyawa' : 'NYAWA MAKSIMUM';
+      const lifeRes = player.addLife(def.amount ?? 1);
+      if (lifeRes.added > 0) {
+        detail = '+1 Nyawa';
+      } else if (lifeRes.filledPartial) {
+        detail = 'Cadangan Nyawa Penuh!';
+      } else {
+        detail = 'NYAWA MAKSIMUM';
+      }
     } else if (def.kind === 'buff') {
       const dur = Math.round(def.duration ?? 12);
       if (def.buff === 'scoreMultiplier' && this.scoreSystem) {

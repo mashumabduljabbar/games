@@ -122,6 +122,11 @@ export class MenuController {
         <div class="stat-item"><span>Musuh / Boss</span><strong>${summary.enemiesDestroyed} / ${summary.bossesDefeated}</strong></div>
         <div class="stat-item"><span>Durasi</span><strong>${Math.round(summary.durationSeconds)} dtk</strong></div>
         <div class="stat-item"><span>Akurasi / Combo</span><strong>${accuracy}% • x${summary.bestCombo || 1}</strong></div>
+        ${
+          summary.combatRanking
+            ? `<div class="stat-item"><span>Peringkat Tempur</span><strong>Grade ${escapeHtml(summary.combatRanking.grade)} (${escapeHtml(summary.combatRanking.label)})</strong></div>`
+            : ''
+        }
       `;
     }
     const xpBoxEl = document.getElementById('result-xp-box');

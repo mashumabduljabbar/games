@@ -74,7 +74,11 @@ export class Player {
     this.x = this.config.startX;
     this.y = this.config.startY;
     this.hp = this.maxHp;
-    this.lives = this.startingLives;
+    this.maxLives = Math.max(10, this.config.maxLives ?? 10);
+    const initialTotal = Math.max(1, Math.min(this.maxLives, this.startingLives || 5));
+    this.reserveLives = Array(Math.max(0, initialTotal - 1)).fill(100);
+    this.lives = 1 + this.reserveLives.length;
+    this.lifeOverflowVersion = 1;
     this.bombs = this.startingBombs;
     this.weaponId = 'blaster';
     this.cooldownRemaining = 0;
@@ -96,12 +100,101 @@ export class Player {
     }
   }
 
-  heal(amount) {
-    this.hp = Math.min(this.maxHp, this.hp + amount);
+  getLifeSnapshot() {
+    const reserves = Array.isArray(this.reserveLives) ? [...this.reserveLives] : [];
+    const partialReserves = reserves.filter((p) => p < 100);
+    return {
+      activeHP: this.hp,
+      maxHP: this.maxHp,
+      lives: this.active ? 1 + reserves.length : 0,
+      maxLives: this.maxLives,
+      reserveLives: reserves,
+      fullReservesCount: reserves.filter((p) => p >= 100).length,
+      partialReservePercent: partialReserves.length > 0 ? Math.round(partialReserves[0]) : 0,
+      lifeOverflowVersion: this.lifeOverflowVersion || 1,
+    };
+  }
+
+  heal(amount, { allowOverflow = false } = {}) {
+    const cleanAmt = Math.max(0, Number(amount) || 0);
+    if (cleanAmt <= 0 || !this.active) {
+      return { healedActive: 0, overflowHP: 0, reservePercentAdded: 0, livesAdded: 0, atMaxCapacity: false };
+    }
+
+    const beforeHp = this.hp;
+    const needed = Math.max(0, this.maxHp - this.hp);
+    const healedActive = Math.min(needed, cleanAmt);
+    this.hp = Math.min(this.maxHp, this.hp + healedActive);
+
+    const overflowHP = Math.max(0, beforeHp + cleanAmt - this.maxHp);
+    if (!allowOverflow || overflowHP <= 0) {
+      return { healedActive, overflowHP: 0, reservePercentAdded: 0, livesAdded: 0, atMaxCapacity: false };
+    }
+
+    if (!Array.isArray(this.reserveLives)) {
+      this.reserveLives = Array(Math.max(0, (this.lives || 1) - 1)).fill(100);
+    }
+
+    let remainingPct = (overflowHP / Math.max(1, this.maxHp)) * 100;
+    let reservePercentAdded = 0;
+    let livesAdded = 0;
+
+    // 1. Fill existing partial reserve lives first
+    for (let i = 0; i < this.reserveLives.length && remainingPct > 0; i++) {
+      if (this.reserveLives[i] < 100) {
+        const room = 100 - this.reserveLives[i];
+        const add = Math.min(room, remainingPct);
+        this.reserveLives[i] = Math.min(100, Math.round((this.reserveLives[i] + add) * 100) / 100);
+        remainingPct -= add;
+        reservePercentAdded += add;
+      }
+    }
+
+    // 2. Create new reserve lives while total lives < maxLives
+    while (remainingPct > 0 && 1 + this.reserveLives.length < this.maxLives) {
+      const add = Math.min(100, remainingPct);
+      this.reserveLives.push(Math.round(add * 100) / 100);
+      remainingPct -= add;
+      reservePercentAdded += add;
+      livesAdded += 1;
+    }
+
+    this.lives = 1 + this.reserveLives.length;
+    const allFull = this.lives >= this.maxLives && this.reserveLives.every((p) => p >= 100);
+    return {
+      healedActive,
+      overflowHP,
+      reservePercentAdded: Math.round(reservePercentAdded * 100) / 100,
+      livesAdded,
+      atMaxCapacity: allFull && remainingPct > 0,
+    };
   }
 
   addLife(amount = 1) {
-    this.lives = Math.min(this.maxLives, this.lives + amount);
+    if (!Array.isArray(this.reserveLives)) {
+      this.reserveLives = Array(Math.max(0, (this.lives || 1) - 1)).fill(100);
+    }
+    let added = 0;
+    let filledPartial = false;
+    const count = Math.max(1, Math.floor(Number(amount) || 1));
+
+    for (let i = 0; i < count; i++) {
+      if (1 + this.reserveLives.length < this.maxLives) {
+        this.reserveLives.push(100);
+        added += 1;
+      } else {
+        // Fallback at max lives (10): complete an existing partial reserve if present
+        const partialIdx = this.reserveLives.findIndex((p) => p < 100);
+        if (partialIdx !== -1) {
+          this.reserveLives[partialIdx] = 100;
+          filledPartial = true;
+        }
+      }
+    }
+
+    this.lives = this.active ? 1 + this.reserveLives.length : 0;
+    const atMax = this.lives >= this.maxLives && this.reserveLives.every((p) => p >= 100);
+    return { added, filledPartial, atMax, lives: this.lives };
   }
 
   addBomb(amount = 1) {
@@ -139,15 +232,33 @@ export class Player {
       return { damaged: true, absorbedByShield: false, lostLife: false, gameOver: false };
     }
 
-    // HP reached 0 -> lose a life
-    this.lives -= 1;
-    if (this.lives > 0) {
-      this.hp = this.maxHp;
+    // HP reached 0 -> lose a life (consume partial reserve first if available)
+    if (!Array.isArray(this.reserveLives)) {
+      this.reserveLives = Array(Math.max(0, (this.lives || 1) - 1)).fill(100);
+    }
+    // Sync if external code directly mutated player.lives (e.g. player.lives = 1)
+    const expectedReserves = Math.max(0, (this.lives || 1) - 1);
+    if (this.reserveLives.length > expectedReserves) {
+      this.reserveLives = this.reserveLives.slice(0, expectedReserves);
+    }
+    if (this.reserveLives.length > 0) {
+      const partialIdx = this.reserveLives.findIndex((p) => p < 100);
+      const useIdx = partialIdx !== -1 ? partialIdx : this.reserveLives.length - 1;
+      const pct = this.reserveLives.splice(useIdx, 1)[0];
+      this.lives = 1 + this.reserveLives.length;
+      this.hp = Math.max(1, Math.round(this.maxHp * (pct / 100)));
       this.weaponId = 'blaster';
       this.invulnerableTimer = this.invulnerabilityDuration;
-      return { damaged: true, absorbedByShield: false, lostLife: true, gameOver: false };
+      return {
+        damaged: true,
+        absorbedByShield: false,
+        lostLife: true,
+        gameOver: false,
+        respawnPercent: pct,
+      };
     }
 
+    this.lives = 0;
     this.active = false;
     return { damaged: true, absorbedByShield: false, lostLife: true, gameOver: true };
   }

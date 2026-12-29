@@ -25,7 +25,7 @@ test('Player HP, lives, shield, i-frames, and game over flow', () => {
   const { player } = engine;
 
   assert.equal(player.hp, 100);
-  assert.equal(player.lives, 3);
+  assert.equal(player.lives, 5);
 
   // Shield absorbs damage
   player.activateShield(5);
@@ -44,7 +44,7 @@ test('Player HP, lives, shield, i-frames, and game over flow', () => {
   const lifeRes = player.takeDamage(120);
   assert.equal(lifeRes.lostLife, true);
   assert.equal(lifeRes.gameOver, false);
-  assert.equal(player.lives, 2);
+  assert.equal(player.lives, 4);
   assert.equal(player.hp, 100);
 
   // Exhaust remaining lives -> game over
@@ -143,7 +143,7 @@ test('Power-ups apply heal, extra life, rapid fire, speed boost, and score multi
 
   const lifeDef = POWERUPS_CONFIG.types.find((t) => t.id === 'extra_life');
   engine.combatSystem.applyPowerUp(player, new PowerUp({ x: 0, y: 0, definition: lifeDef }));
-  assert.equal(player.lives, 4);
+  assert.equal(player.lives, 6);
 
   const multDef = POWERUPS_CONFIG.types.find((t) => t.id === 'score_multiplier');
   engine.combatSystem.applyPowerUp(player, new PowerUp({ x: 0, y: 0, definition: multDef }));

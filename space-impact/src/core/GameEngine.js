@@ -17,6 +17,8 @@ import { CombatSystem } from '../systems/CombatSystem.js';
 import { LevelSystem } from '../systems/LevelSystem.js';
 import { CharacterCombatSystem } from '../systems/CharacterCombatSystem.js';
 import { BossRushSystem } from '../systems/BossRushSystem.js';
+import { AdvancedCombatSystem, calculateCombatRanking } from '../systems/AdvancedCombatSystem.js';
+import { COMBAT_VERSION } from '../config/combat.config.js';
 
 export class GameEngine {
   constructor({
@@ -51,6 +53,7 @@ export class GameEngine {
     this.levelSystem = new LevelSystem({ eventBus: this.eventBus });
     this.characterCombat = new CharacterCombatSystem(this.eventBus);
     this.bossRush = new BossRushSystem(this.eventBus);
+    this.advancedCombat = new AdvancedCombatSystem({ random: this.random, enabled: true });
 
     this.eventBus.on('enemy:destroyed', () => {
       this.levelSystem.onEnemyDestroyed();
@@ -208,6 +211,8 @@ export class GameEngine {
         ? this.unitUpgradeSystem.getEffectiveShipConfig(baseShipCfg)
         : baseShipCfg;
     this.player.applyShipConfig(shipCfg, visualMode);
+    this.advancedCombat.enabled = visualMode === 'modern';
+    this.advancedCombat.reset();
     this.characterCombat.configure(visualMode === 'modern' ? effectiveUnitId : null);
     this.bossRush.startSession(isModernBossRush ? 'modern' : 'classic');
     this.combatSystem.dropChance = this.difficultyConfig.powerUpDropChance;
@@ -229,6 +234,7 @@ export class GameEngine {
       runRecorded: false,
     };
     this.scoreSystem.reset();
+    this.advancedCombat.reset();
     this.entities.clearDynamicEntities();
     this.player.reset();
     this.spawnTimer = 0.4;
@@ -291,6 +297,22 @@ export class GameEngine {
           ? getShipConfig(this.session.selectedUnitId).tier
           : 'Common',
       balanceVersion: BALANCE_VERSION,
+      combatVersion: COMBAT_VERSION,
+      combatRanking: calculateCombatRanking({
+        completed,
+        gameType: this.session.gameType,
+        difficulty: this.session.difficulty,
+        accuracyPercent:
+          this.runMetrics.shotsFired > 0
+            ? Math.round((this.runMetrics.shotsHit / this.runMetrics.shotsFired) * 100)
+            : 0,
+        damageReceived: this.advancedCombat.stats.damageReceived,
+        bossesDefeated: this.state.bossesDefeated || 0,
+        highestCombo: Math.max(this.scoreSystem.maxComboReached || 0, this.advancedCombat.stats.highestCombo || 0),
+        survivalWave: this.session.gameType === 'survival' ? this.levelSystem.wave : 0,
+      }),
+      advancedCombatStats: this.advancedCombat.getStatsSnapshot(),
+      lifeSnapshot: this.player.getLifeSnapshot(),
       skillActivations: this.characterCombat.stats.skillActivations,
       ultimateActivations: this.characterCombat.stats.ultimateActivations,
       abilityDamage: this.characterCombat.stats.abilityDamage,

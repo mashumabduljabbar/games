@@ -1,5 +1,5 @@
 export const GAME_CONFIG = Object.freeze({
-  version: '1.5.0',
+  version: '1.6.0',
   logicalWidth: 960,
   logicalHeight: 540,
   maxDeltaSeconds: 0.05,
@@ -16,8 +16,8 @@ export const GAME_CONFIG = Object.freeze({
     fireCooldown: 0.18,
     padding: 16,
     maxHp: 100,
-    startingLives: 3,
-    maxLives: 5,
+    startingLives: 5,
+    maxLives: 10,
     invulnerabilityDuration: 1.5,
     startingBombs: 1,
     maxBombs: 3,

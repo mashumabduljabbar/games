@@ -52,7 +52,7 @@ test('Power-Up pickup notification reports actual healed HP and respects max HP 
   assert.equal(engine.player.hp, 100);
   assert.ok(engine.pickupNotice.detail.includes('+10 HP'));
 
-  // Picking up again at full HP reports HP SUDAH PENUH
+  // Picking up again at full HP triggers HP Overflow reserve life (v1.6.0)
   engine.combatSystem.applyPowerUp(engine.player, new PowerUp({ x: 0, y: 0, definition: healDef }));
-  assert.equal(engine.pickupNotice.detail, 'HP SUDAH PENUH');
+  assert.ok(engine.pickupNotice.detail.includes('HP Overflow'));
 });

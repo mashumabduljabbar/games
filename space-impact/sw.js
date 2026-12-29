@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.5.0`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.6.0`;
 
 const PRECACHE_ASSETS = [
   './',
@@ -14,6 +14,8 @@ const PRECACHE_ASSETS = [
   './src/config/missions.config.js',
   './src/systems/CalendarSystem.js',
   './src/systems/MissionSystem.js',
+  './src/config/combat.config.js',
+  './src/systems/AdvancedCombatSystem.js',
   './assets/missions/daily.svg',
   './assets/missions/weekly.svg',
   './assets/missions/career.svg',
