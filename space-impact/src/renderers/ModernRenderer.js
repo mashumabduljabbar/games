@@ -551,7 +551,9 @@ export class ModernRenderer extends BaseRenderer {
         ? bossImg.naturalWidth / bossImg.naturalHeight
         : 0.85;
       const targetW = targetH * aspect;
-      ctx.drawImage(bossImg, -targetW / 2, -targetH / 2, targetW, targetH);
+      if (Number.isFinite(targetW) && Number.isFinite(targetH) && targetW > 0 && targetH > 0) {
+        ctx.drawImage(bossImg, -targetW / 2, -targetH / 2, targetW, targetH);
+      }
 
       if (anim.damageFlash) {
         ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
@@ -564,6 +566,25 @@ export class ModernRenderer extends BaseRenderer {
       ctx.beginPath();
       ctx.ellipse(0, 0, hw, hh, 0, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Dev-only Visual Debug Mode (disabled in production unless ?debug=1 or __SPACE_IMPACT_DEBUG__ = true)
+    const isDebug = Boolean(
+      globalThis.__SPACE_IMPACT_DEBUG__ ||
+      (globalThis.location && String(globalThis.location.search || '').includes('debug=1'))
+    );
+    if (isDebug) {
+      ctx.strokeStyle = bossImg ? '#22c55e' : '#ef4444';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-hw, -hh, width, height);
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '700 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `${bossImg ? 'LOADED' : 'FALLBACK'}: ${assetEntry?.sprite || 'unknown'}`,
+        0,
+        -hh - 8
+      );
     }
 
     ctx.restore();

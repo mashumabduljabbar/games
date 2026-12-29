@@ -32,6 +32,7 @@ import {
 import { AudioSystem } from './systems/AudioSystem.js';
 import { HapticSystem } from './systems/HapticSystem.js';
 import { AssetManager } from './systems/AssetManager.js';
+import { AssetPreloader, ASSET_PRELOAD_STATES } from './systems/AssetPreloader.js';
 import { AchievementSystem } from './systems/AchievementSystem.js';
 import { BaseRenderer } from './renderers/BaseRenderer.js';
 import { ClassicRenderer } from './renderers/ClassicRenderer.js';
@@ -130,7 +131,58 @@ if (btnTestHaptic && hapticStatusEl) {
 }
 
 const assetManager = new AssetManager();
-assetManager.preload(getAllModernAssetPaths());
+const loadingOverlayEl = document.getElementById('asset-loading-overlay');
+const loadingVersionEl = document.getElementById('asset-loading-version');
+const loadingFillEl = document.getElementById('asset-progress-fill');
+const loadingCategoryEl = document.getElementById('asset-loading-category');
+const loadingPercentEl = document.getElementById('asset-loading-percent');
+const loadingCountEl = document.getElementById('asset-loading-count');
+const loadingOfflineEl = document.getElementById('asset-offline-status');
+const loadingErrorBoxEl = document.getElementById('asset-error-box');
+const loadingErrorTextEl = document.getElementById('asset-error-text');
+const btnRetryAssets = document.getElementById('btn-retry-assets');
+
+if (loadingVersionEl) loadingVersionEl.textContent = `v${GAME_CONFIG.version}`;
+
+function renderAssetLoadingUI(snap) {
+  if (!loadingOverlayEl) return;
+  const shouldShow =
+    snap.state === ASSET_PRELOAD_STATES.ERROR ||
+    (!snap.ready && snap.mode !== 'quick');
+  loadingOverlayEl.classList.toggle('is-hidden', !shouldShow);
+
+  if (loadingFillEl) loadingFillEl.style.width = `${snap.percent || 0}%`;
+  if (loadingPercentEl) loadingPercentEl.textContent = `${snap.percent || 0}%`;
+  if (loadingCategoryEl) loadingCategoryEl.textContent = snap.category || 'Memuat aset...';
+  if (loadingCountEl) loadingCountEl.textContent = `${snap.loaded || 0} / ${snap.total || 0} aset terverifikasi`;
+  if (loadingOfflineEl) {
+    loadingOfflineEl.textContent = snap.ready
+      ? 'Status Offline: Siap Dimainkan Offline'
+      : 'Status Offline: Memverifikasi cache lokal...';
+  }
+  if (loadingErrorBoxEl) {
+    const hasErr = snap.state === ASSET_PRELOAD_STATES.ERROR;
+    loadingErrorBoxEl.classList.toggle('is-hidden', !hasErr);
+    if (hasErr && loadingErrorTextEl) {
+      const sample = (snap.failed || []).slice(0, 3).map((f) => f.category).join(', ');
+      loadingErrorTextEl.textContent = `${snap.failed.length} aset gagal dimuat (${sample || 'Sprite'}). Periksa koneksi internet lalu tekan Coba Lagi.`;
+    }
+  }
+}
+
+const assetPreloader = new AssetPreloader({
+  assetManager,
+  appVersion: GAME_CONFIG.version,
+  onStateChange: renderAssetLoadingUI,
+});
+
+if (btnRetryAssets) {
+  btnRetryAssets.addEventListener('click', () => {
+    assetPreloader.retry();
+  });
+}
+
+assetPreloader.start();
 
 const classicRenderer = new ClassicRenderer(canvas, GAME_CONFIG, {
   theme: initialSettings.lcdTheme,
@@ -226,6 +278,11 @@ const menu = new MenuController({
   cosmeticSystem,
   updateSystem,
   onStartGame: (sessionOptions) => {
+    if (!assetPreloader.isReady()) {
+      renderAssetLoadingUI({ ...assetPreloader.getSnapshot(), mode: 'full' });
+      assetPreloader.start();
+      return;
+    }
     audioSystem.unlock();
     const bestScore = storage.getBestScore(
       sessionOptions.visualMode,

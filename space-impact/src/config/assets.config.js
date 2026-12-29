@@ -12,6 +12,9 @@ export const MODERN_ASSETS_MANIFEST = Object.freeze({
     titan_dreadnought: './assets/modern/ships/titan_dreadnought.png',
     tva_chronocraft: './assets/modern/ships/tva_chronocraft.png',
     multiverse_aegis: './assets/modern/ships/multiverse_aegis.png',
+    nexus_phantom: './assets/modern/ships/nexus-phantom.png',
+    omega_dreadnought: './assets/modern/ships/omega-dreadnought.png',
+    eternity_interceptor: './assets/modern/ships/eternity-interceptor.png',
   },
   characters: {
     thor: './assets/modern/characters/thor/sprite.png',
@@ -19,6 +22,8 @@ export const MODERN_ASSETS_MANIFEST = Object.freeze({
     'captain-marvel': './assets/modern/characters/captain-marvel/sprite.png',
     'kang-conqueror': './assets/modern/characters/kang-conqueror/sprite.png',
     'god-emperor-doom': './assets/modern/characters/god-emperor-doom/sprite.png',
+    'void-guardian': './assets/modern/characters/void-guardian/sprite.png',
+    'eternal-ascendant': './assets/modern/characters/eternal-ascendant/sprite.png',
   },
   bosses: {
     jotunheim_boss: {
@@ -225,28 +230,40 @@ export const MODERN_ASSETS_MANIFEST = Object.freeze({
   },
 });
 
-export function getAllModernAssetPaths() {
-  const paths = new Set([MODERN_ASSETS_MANIFEST.starfighter]);
+export function getCategorizedModernAssets() {
+  const entries = [];
+  const seen = new Set();
+  const add = (path, category) => {
+    if (!path || seen.has(path)) return;
+    seen.add(path);
+    entries.push({ path, category });
+  };
+
+  add(MODERN_ASSETS_MANIFEST.starfighter, 'Pesawat');
   for (const shipPath of Object.values(MODERN_ASSETS_MANIFEST.ships || {})) {
-    paths.add(shipPath);
+    add(shipPath, 'Pesawat');
   }
   for (const charPath of Object.values(MODERN_ASSETS_MANIFEST.characters || {})) {
-    paths.add(charPath);
+    add(charPath, 'Karakter');
   }
   for (const boss of Object.values(MODERN_ASSETS_MANIFEST.bosses)) {
-    paths.add(boss.sprite);
-    paths.add(boss.portrait);
-  }
-  for (const icon of Object.values(MODERN_ASSETS_MANIFEST.powerups)) {
-    paths.add(icon);
-  }
-  for (const group of Object.values(MODERN_ASSETS_MANIFEST.enemies)) {
-    paths.add(group.scout);
-    paths.add(group.striker);
-    paths.add(group.heavy);
+    add(boss.sprite, 'Boss');
+    add(boss.portrait, 'Boss');
   }
   for (const vfxPath of Object.values(MODERN_ASSETS_MANIFEST.vfx || {})) {
-    paths.add(vfxPath);
+    add(vfxPath, 'Efek Serangan Boss');
   }
-  return Array.from(paths);
+  for (const icon of Object.values(MODERN_ASSETS_MANIFEST.powerups)) {
+    add(icon, 'Power-Up');
+  }
+  for (const group of Object.values(MODERN_ASSETS_MANIFEST.enemies)) {
+    add(group.scout, 'Musuh');
+    add(group.striker, 'Musuh');
+    add(group.heavy, 'Musuh');
+  }
+  return entries;
+}
+
+export function getAllModernAssetPaths() {
+  return getCategorizedModernAssets().map((entry) => entry.path);
 }
