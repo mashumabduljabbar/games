@@ -26,3 +26,17 @@ export const BOSS_RUSH_UNLOCK_MAP = Object.freeze({
   14: ['kang-conqueror', 'god-emperor-doom'],
   15: [],
 });
+
+/**
+ * Expanded Boss Rush (20 Bosses — unlocks after completing Chapter VI Level 20).
+ * Keeps Original 15-boss map untouched.
+ */
+export const EXPANDED_BOSS_RUSH_UNLOCK_MAP = Object.freeze({
+  ...BOSS_RUSH_UNLOCK_MAP,
+  15: ['nexus-phantom'],
+  16: ['omega-dreadnought'],
+  17: ['eternity-interceptor'],
+  18: ['void-guardian'],
+  19: ['eternal-ascendant'],
+  20: [],
+});

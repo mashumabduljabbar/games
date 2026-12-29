@@ -2,6 +2,21 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.8.0] - 2026-12-29 — Campaign Expansion & Life Overflow Correction
+
+### Fixed (P0)
+- **Life Overflow Correction (`src/entities/Player.js`, `src/systems/CombatSystem.js`)**: mengganti mekanisme partial-reserve overflow v1.6.0 dengan rumus **Conservation of Health** (`while (totalHP > maxHP && lives < 10) { totalHP -= maxHP; lives++; } currentHP = Math.min(totalHP, maxHP);`). Contoh: 5 nyawa, HP 80/100 + 30 HP → 6 nyawa, HP 10/100. 1UP tetap menambah +1 nyawa penuh tanpa mereset HP aktif.
+
+### Added
+- **Chapter VI — Beyond the Multiverse (Levels 16–20, `src/levels/modern/chapter6.levels.js`)**: 5 level baru (*The Fractured Nexus*, *The Machine Dominion*, *The Eternity Rift*, *The Endless Void*, *The Origin Beyond*) dan 5 boss baru (*Nexus Sentinel*, *Omega Architect*, *Chronos Prime*, *Void Sovereign*, *The Eternal Origin*) — total **8 Classic + 20 Modern = 28 Boss**.
+- **5 Playable Units Baru (Total 21 Unit)**: `nexus-phantom`, `omega-dreadnought`, `eternity-interceptor`, `void-guardian` (*Gravity Pulse* / *Void Collapse*), dan `eternal-ascendant` (*Radiant Surge* / *Eternal Flare*).
+- **Expanded Boss Rush (20 Boss)** di `src/config/boss-rush.config.js` tanpa mengubah Original 15-boss Boss Rush.
+- **5 Achievement Chapter VI Baru (Total 45 Achievement)**: `nexus_explorer`, `machine_breaker`, `beyond_eternity`, `void_conqueror`, `eternal_champion`.
+- **35 Aset SVG Lokal Orisinal Chapter VI (`assets/expansion/`)** & 6 suite pengujian baru (`v180-*`).
+
+### Changed
+- Versi disinkronkan ke `1.8.0` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.8.0`).
+
 ## [1.7.0] - 2026-12-29 — Skin, Customization & PWA Update Enhancement
 
 ### Added

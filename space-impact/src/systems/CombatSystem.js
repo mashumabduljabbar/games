@@ -106,13 +106,10 @@ export class CombatSystem {
       detail = wasActive ? 'SHIELD DIPERBARUI' : `Perisai aktif — ${Math.round(def.duration ?? 12)} dtk`;
     } else if (def.kind === 'heal') {
       const healRes = player.heal(def.amount ?? 35, { allowOverflow: true });
-      const gained = Math.round(healRes.healedActive);
-      if (gained > 0 && healRes.reservePercentAdded > 0) {
-        detail = `+${gained} HP • Overflow +${Math.round(healRes.reservePercentAdded)}%`;
-      } else if (gained > 0) {
-        detail = `+${gained} HP`;
-      } else if (healRes.reservePercentAdded > 0) {
-        detail = `HP Overflow +${Math.round(healRes.reservePercentAdded)}% Cadangan`;
+      if (healRes.livesAdded > 0) {
+        detail = `+${healRes.livesAdded} Nyawa (HP Overflow • HP ${Math.round(player.hp)}/${player.maxHp})`;
+      } else if (healRes.healedActive > 0) {
+        detail = `+${Math.round(healRes.healedActive)} HP`;
       } else if (healRes.atMaxCapacity) {
         detail = 'NYAWA MAKSIMUM';
       } else {

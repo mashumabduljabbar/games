@@ -118,55 +118,44 @@ export class Player {
   heal(amount, { allowOverflow = false } = {}) {
     const cleanAmt = Math.max(0, Number(amount) || 0);
     if (cleanAmt <= 0 || !this.active) {
-      return { healedActive: 0, overflowHP: 0, reservePercentAdded: 0, livesAdded: 0, atMaxCapacity: false };
-    }
-
-    const beforeHp = this.hp;
-    const needed = Math.max(0, this.maxHp - this.hp);
-    const healedActive = Math.min(needed, cleanAmt);
-    this.hp = Math.min(this.maxHp, this.hp + healedActive);
-
-    const overflowHP = Math.max(0, beforeHp + cleanAmt - this.maxHp);
-    if (!allowOverflow || overflowHP <= 0) {
-      return { healedActive, overflowHP: 0, reservePercentAdded: 0, livesAdded: 0, atMaxCapacity: false };
+      return { healedActive: 0, overflowHP: 0, livesAdded: 0, atMaxCapacity: false };
     }
 
     if (!Array.isArray(this.reserveLives)) {
       this.reserveLives = Array(Math.max(0, (this.lives || 1) - 1)).fill(100);
     }
 
-    let remainingPct = (overflowHP / Math.max(1, this.maxHp)) * 100;
-    let reservePercentAdded = 0;
-    let livesAdded = 0;
-
-    // 1. Fill existing partial reserve lives first
-    for (let i = 0; i < this.reserveLives.length && remainingPct > 0; i++) {
-      if (this.reserveLives[i] < 100) {
-        const room = 100 - this.reserveLives[i];
-        const add = Math.min(room, remainingPct);
-        this.reserveLives[i] = Math.min(100, Math.round((this.reserveLives[i] + add) * 100) / 100);
-        remainingPct -= add;
-        reservePercentAdded += add;
-      }
+    if (!allowOverflow) {
+      const before = this.hp;
+      this.hp = Math.min(this.maxHp, this.hp + cleanAmt);
+      return { healedActive: this.hp - before, overflowHP: 0, livesAdded: 0, atMaxCapacity: false };
     }
 
-    // 2. Create new reserve lives while total lives < maxLives
-    while (remainingPct > 0 && 1 + this.reserveLives.length < this.maxLives) {
-      const add = Math.min(100, remainingPct);
-      this.reserveLives.push(Math.round(add * 100) / 100);
-      remainingPct -= add;
-      reservePercentAdded += add;
+    // v1.8.0 P0 Corrected Life Overflow (Conservation of Health):
+    // totalHP = currentHP + healingAmount;
+    // while (totalHP > maxHP && lives < maxLives) { totalHP -= maxHP; lives++; }
+    // currentHP = Math.min(totalHP, maxHP);
+    const beforeTotalCapacity = this.hp + this.reserveLives.reduce((acc, pct) => acc + (this.maxHp * pct) / 100, 0);
+    let totalHP = this.hp + cleanAmt;
+    let livesAdded = 0;
+
+    while (totalHP > this.maxHp && 1 + this.reserveLives.length < this.maxLives) {
+      totalHP -= this.maxHp;
+      this.reserveLives.push(100);
       livesAdded += 1;
     }
 
+    const capped = totalHP > this.maxHp;
+    this.hp = Math.min(this.maxHp, Math.round(totalHP * 100) / 100);
     this.lives = 1 + this.reserveLives.length;
-    const allFull = this.lives >= this.maxLives && this.reserveLives.every((p) => p >= 100);
+    const afterTotalCapacity = this.hp + this.reserveLives.reduce((acc, pct) => acc + (this.maxHp * pct) / 100, 0);
+    const overflowHP = Math.max(0, livesAdded * this.maxHp);
+
     return {
-      healedActive,
+      healedActive: Math.max(0, Math.round((afterTotalCapacity - beforeTotalCapacity) * 100) / 100),
       overflowHP,
-      reservePercentAdded: Math.round(reservePercentAdded * 100) / 100,
       livesAdded,
-      atMaxCapacity: allFull && remainingPct > 0,
+      atMaxCapacity: capped && this.lives >= this.maxLives,
     };
   }
 

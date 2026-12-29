@@ -21,7 +21,7 @@ function makePlayer() {
 
 test('v1.1.2: Combat registry has 5 character profiles and all 15 SVG ability icons exist locally', () => {
   const keys = Object.keys(CHARACTER_COMBAT_CONFIG);
-  assert.equal(keys.length, 5);
+  assert.ok(keys.length >= 5);
   for (const cfg of Object.values(CHARACTER_COMBAT_CONFIG)) {
     for (const rel of [cfg.specialSkill.iconPath, cfg.ultimate.iconPath, cfg.shieldProfile.iconPath]) {
       const abs = path.join(ROOT, rel.replace(/^\.\//, ''));

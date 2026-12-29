@@ -56,4 +56,11 @@ export const ACHIEVEMENTS_CATALOG = Object.freeze([
   { id: 'weapon_collector', name: 'Weapon Collector', desc: 'Menggunakan seluruh 6 tipe senjata utama.', category: 'mastery', tier: 'silver' },
   { id: 'multiverse_explorer', name: 'Multiverse Explorer', desc: 'Menyelesaikan 8 level Classic dan 15 level Modern.', category: 'mastery', tier: 'platinum' },
   { id: 'space_impact_legend', name: 'Space Impact Legend', desc: 'Membuka seluruh 39 pencapaian lainnya.', category: 'mastery', tier: 'legendary' },
+
+  // F. Chapter VI — Beyond the Multiverse (5)
+  { id: 'nexus_explorer', name: 'Nexus Explorer', desc: 'Menyelesaikan Level 16 — The Fractured Nexus.', category: 'campaign', tier: 'gold' },
+  { id: 'machine_breaker', name: 'Machine Breaker', desc: 'Menyelesaikan Level 17 — The Machine Dominion.', category: 'campaign', tier: 'gold' },
+  { id: 'beyond_eternity', name: 'Beyond Eternity', desc: 'Menyelesaikan Level 18 — The Eternity Rift.', category: 'campaign', tier: 'platinum' },
+  { id: 'void_conqueror', name: 'Void Conqueror', desc: 'Menyelesaikan Level 19 — The Endless Void.', category: 'campaign', tier: 'platinum' },
+  { id: 'eternal_champion', name: 'Eternal Champion', desc: 'Menamatkan Chapter VI (Level 20 — The Origin Beyond).', category: 'mastery', tier: 'legendary' },
 ]);

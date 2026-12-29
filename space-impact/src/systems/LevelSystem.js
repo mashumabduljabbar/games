@@ -384,7 +384,8 @@ export class LevelSystem {
     }
 
     if (this.gameType === 'bossRush') {
-      const totalBosses = this.getTotalLevels();
+      const totalBosses =
+        this.mode === 'modern' ? (this.expandedBossRush ? 20 : 15) : this.getTotalLevels();
       const defeatedCount = this.bossIndex + 1;
       const isFinal = defeatedCount >= totalBosses;
       if (isFinal) {
@@ -411,11 +412,12 @@ export class LevelSystem {
       });
     }
 
+    if (this.mode === 'modern' && completedNumber === 15) {
+      // Trigger Battleworld Escape Sequence (preserved from v0.9.0)
+      return { campaignComplete: false, startEscape: true, nextLevel: null };
+    }
+
     if (isFinal) {
-      if (this.mode === 'modern' && completedNumber === 15) {
-        // Trigger Battleworld Escape Sequence instead of immediate victory
-        return { campaignComplete: false, startEscape: true, nextLevel: null };
-      }
       this.campaignComplete = true;
       this.encounterState = ENCOUNTER_STATES.LEVEL_COMPLETE;
       return { campaignComplete: true, nextLevel: null };

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.7.0`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.8.0`;
 
 const PRECACHE_ASSETS = [
   './',
@@ -19,6 +19,17 @@ const PRECACHE_ASSETS = [
   './src/systems/UpdateSystem.js',
   './src/config/cosmetics.config.js',
   './src/systems/CosmeticSystem.js',
+  './src/levels/modern/chapter6.levels.js',
+  './assets/expansion/units/nexus-phantom.svg',
+  './assets/expansion/units/omega-dreadnought.svg',
+  './assets/expansion/units/eternity-interceptor.svg',
+  './assets/expansion/units/void-guardian.svg',
+  './assets/expansion/units/eternal-ascendant.svg',
+  './assets/expansion/bosses/nexus-sentinel.svg',
+  './assets/expansion/bosses/omega-architect.svg',
+  './assets/expansion/bosses/chronos-prime.svg',
+  './assets/expansion/bosses/void-sovereign.svg',
+  './assets/expansion/bosses/eternal-origin.svg',
   './assets/missions/daily.svg',
   './assets/missions/weekly.svg',
   './assets/missions/career.svg',
