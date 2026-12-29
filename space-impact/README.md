@@ -2,7 +2,7 @@
 
 **Subtitle:** The Multiverse War  
 **Tagline:** Two Eras. One Galaxy.  
-**Versi Aktif:** `v1.2.3` (Mobile Responsive, Auto Rotation & PWA Reliability)  
+**Versi Aktif:** `v1.2.4` (Mobile Gameplay, Boss Transition & Touch Control Fix)  
 **Target Rilis Stabil:** `v1.2.0` (Tercapai)  
 **Arsip Prompt Historis:** Lihat folder [`prompts/`](prompts/README.md) (`MASTER_ROADMAP.md`, `FUTURE_ROADMAP.md`, `MAINTENANCE_GUIDE.md`, dan 20 prompt versi `v0.1.0`–`v1.2.0`).
 

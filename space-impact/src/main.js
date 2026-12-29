@@ -129,8 +129,11 @@ function applyMobileControlSettings(settings) {
   const scheme = settings.mobileControlScheme || 'dpad';
   dpadControlEl?.classList.toggle('is-hidden', scheme !== 'dpad');
   joystickBaseEl?.classList.toggle('is-hidden', scheme !== 'joystick');
-  inputSystem.setDragEnabled(scheme === 'drag');
+  inputSystem.setDragEnabled(scheme === 'drag' || scheme === 'drag_autofire');
   inputSystem.setSensitivity(settings.mobileSensitivity ?? 1.0);
+  if (engine) {
+    engine.autoFire = Boolean(settings.autoFire) || scheme === 'drag_autofire';
+  }
 }
 
 applyMobileControlSettings(initialSettings);
@@ -443,6 +446,7 @@ function openPauseOverlay() {
 
 engine.eventBus.on('state:change', ({ current }) => {
   syncControls(current);
+  document.body.classList.toggle('is-playing', current === GAME_STATES.PLAYING);
   if (current === GAME_STATES.PAUSED) {
     audioSystem.stopMusic();
     hapticSystem.stop();

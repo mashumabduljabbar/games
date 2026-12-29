@@ -45,9 +45,22 @@ export class BaseRenderer {
       this.canvas.height = targetHeight;
     }
 
-    const scaleX = targetWidth / this.logicalWidth;
-    const scaleY = targetHeight / this.logicalHeight;
-    this.ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    // Uniform scaling preserving exact logical aspect ratio (no stretching/compression)
+    const scale = Math.min(targetWidth / this.logicalWidth, targetHeight / this.logicalHeight);
+    const renderWidth = this.logicalWidth * scale;
+    const renderHeight = this.logicalHeight * scale;
+    const offsetX = Math.floor((targetWidth - renderWidth) / 2);
+    const offsetY = Math.floor((targetHeight - renderHeight) / 2);
+
+    this.renderScale = scale;
+    this.renderOffsetX = offsetX;
+    this.renderOffsetY = offsetY;
+
+    // Clear full backing buffer (letterbox/pillarbox bars) before setting uniform transform
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.fillStyle = '#050811';
+    this.ctx.fillRect(0, 0, targetWidth, targetHeight);
+    this.ctx.setTransform(scale, 0, 0, scale, offsetX, offsetY);
   }
 
   updateBackground(dt) {

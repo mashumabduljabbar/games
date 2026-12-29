@@ -358,6 +358,20 @@ body {
   display: none !important;
 }
 
+/* === v1.2.4 Immersive Gameplay Mode on Mobile/Tablet === */
+@media (max-width: 1024px) {
+  body.is-playing .brand-title,
+  body.is-playing .debug-bar,
+  body.is-playing #btn-menu,
+  body.is-playing #btn-restart {
+    display: none !important;
+  }
+}
+
+#game-canvas {
+  touch-action: none;
+}
+
 .menu-overlay {
   position: fixed;
   inset: 0;
@@ -734,6 +748,20 @@ body.is-portrait .portrait-rotate-hint {
   body.is-landscape .touch-controls .fire-pad {
     pointer-events: auto;
   }
+}
+
+/* === v1.2.4 Immersive Gameplay Mode on Mobile/Tablet === */
+@media (max-width: 1024px) {
+  body.is-playing .brand-title,
+  body.is-playing .debug-bar,
+  body.is-playing #btn-menu,
+  body.is-playing #btn-restart {
+    display: none !important;
+  }
+}
+
+#game-canvas {
+  touch-action: none;
 }
 
 .menu-overlay {

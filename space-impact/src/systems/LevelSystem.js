@@ -363,7 +363,14 @@ export class LevelSystem {
   }
 
   onBossDefeated() {
-    if (!this.active || !this.currentLevel) return { campaignComplete: false, nextLevel: null };
+    if (
+      !this.active ||
+      !this.currentLevel ||
+      this.encounterState === ENCOUNTER_STATES.BOSS_DEFEATED ||
+      this.encounterState === ENCOUNTER_STATES.LEVEL_COMPLETE
+    ) {
+      return { campaignComplete: false, nextLevel: null };
+    }
     this.encounterState = ENCOUNTER_STATES.BOSS_DEFEATED;
 
     if (this.gameType === 'survival') {
@@ -456,7 +463,10 @@ export class LevelSystem {
           if (this.gameType === 'bossRush') {
             this.bossIndex += 1;
             this.currentLevelNumber = this.bossIndex + 1;
-            this.currentLevel = getClassicLevel(this.currentLevelNumber);
+            this.currentLevel =
+              this.mode === 'modern'
+                ? getModernLevel(this.currentLevelNumber)
+                : getClassicLevel(this.currentLevelNumber);
             this.bossSpawned = false;
             this.bossWarningTriggered = false;
             this.introTimer = 1.2;

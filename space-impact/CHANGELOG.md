@@ -2,6 +2,20 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.2.4] - 2026-12-29 — Mobile Gameplay, Boss Transition & Touch Control Fix
+
+### Fixed
+- **Landscape Stretching / Gepeng (`src/renderers/BaseRenderer.js`)**: mengganti non-uniform scaling (`scaleX !== scaleY`) menjadi **uniform scaling** (`scale = Math.min(targetW/logicalW, targetH/logicalH)`) dengan centering letterbox/pillarbox agar pesawat, karakter, boss, planet, dan HUD selalu proporsional di semua rasio layar.
+- **Boss Transition Hang / Freeze (`src/systems/LevelSystem.js`)**: memperbaiki bug kritis di mana transisi **Modern Boss Rush** memanggil `getClassicLevel()` alih-alih `getModernLevel()` (menyebabkan `level.location === undefined` dan crash `TypeError` saat masuk boss berikutnya), serta menambahkan guard anti-duplikasi pada `onBossDefeated()`.
+
+### Added
+- **Immersive Gameplay Mode (`src/styles/main.css`, `src/main.js`)**: menyembunyikan header besar & debug bar pada mobile/tablet saat `GAME_STATES.PLAYING` (`body.is-playing`) untuk memaksimalkan arena.
+- **Skema Kontrol `Swipe + Auto Fire` (`index.html`, `src/main.js`)**: melengkapi 4 skema kontrol mobile (*D-Pad*, *Virtual Joystick*, *Swipe / Touch Drag*, *Swipe + Auto Fire*) dengan `touch-action: none` pada canvas.
+- 3 suite pengujian baru: `tests/v124-boss-transition.test.mjs`, `tests/v124-responsive-canvas.test.mjs`, `tests/v124-touch-controls.test.mjs`, serta `prompts/v1.2.4_prompt.md`.
+
+### Changed
+- Versi disinkronkan ke `1.2.4` pada `version.json`, `src/config/game.config.js`, `sw.js` (`space-impact-cache-v1.2.4`), `index.html`, `README.md`, dan `ROADMAP.md`.
+
 ## [1.2.3] - 2026-12-28 — Mobile Responsive, Auto Rotation & PWA Reliability
 
 ### Added
