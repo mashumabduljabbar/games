@@ -12,10 +12,10 @@ test('v1.0.0 version consistency across version.json, game.config.js, and sw.js'
   const versionJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const swText = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-  assert.equal(versionJson.version, '1.10.9');
+  assert.equal(versionJson.version, '1.10.10');
   assert.equal(versionJson.status, 'stable');
-  assert.equal(GAME_CONFIG.version, '1.10.9');
-  assert.ok(swText.includes('v1.10.9'), 'sw.js cache must match v1.10.9');
+  assert.equal(GAME_CONFIG.version, '1.10.10');
+  assert.ok(swText.includes('v1.10.10'), 'sw.js cache must match v1.10.10');
 });
 
 test('manifest.webmanifest is valid JSON, uses relative paths, and all listed icons exist', () => {

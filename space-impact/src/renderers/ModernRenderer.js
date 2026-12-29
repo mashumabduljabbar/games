@@ -153,12 +153,13 @@ export class ModernRenderer extends BaseRenderer {
 
     ctx.imageSmoothingEnabled = true;
     ctx.save();
-    // Clip all rendering strictly inside logical arena bounds so no VFX/background leaks out
-    if (typeof ctx.rect === 'function' && typeof ctx.clip === 'function') {
-      ctx.beginPath();
-      ctx.rect(0, 0, this.logicalWidth, this.logicalHeight);
-      ctx.clip();
-    }
+    try {
+      // Clip all rendering strictly inside logical arena bounds so no VFX/background leaks out
+      if (typeof ctx.rect === 'function' && typeof ctx.clip === 'function') {
+        ctx.beginPath();
+        ctx.rect(0, 0, this.logicalWidth, this.logicalHeight);
+        ctx.clip();
+      }
 
     if (this.shakeTimer > 0 && this.screenShakeEnabled) {
       const dx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
@@ -241,8 +242,9 @@ export class ModernRenderer extends BaseRenderer {
     if (systems.levelSystem?.gameType === 'bossRush') {
       this._drawBossRushVariantBadge(ctx, systems.levelSystem, systems.bossRushVariant);
     }
-
-    ctx.restore();
+    } finally {
+      ctx.restore();
+    }
 
     // Modern HUD + Active Power-Up HUD + Pickup Notification
     if (!gameState.is(GAME_STATES.IDLE) && entityManager.player) {
@@ -387,25 +389,27 @@ export class ModernRenderer extends BaseRenderer {
     ctx.translate(x, y);
     ctx.rotate(this.playerTilt);
 
-    // Dual plasma thrusters
-    const flameLen = player.speedBoostTimer > 0 ? 22 : 14;
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.moveTo(-hw + 2, -9);
-    ctx.lineTo(-hw - flameLen, -6);
-    ctx.lineTo(-hw + 2, -3);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(-hw + 2, 3);
-    ctx.lineTo(-hw - flameLen, 6);
-    ctx.lineTo(-hw + 2, 9);
-    ctx.closePath();
-    ctx.fill();
-
+    const t = Number.isFinite(this.time) ? this.time : 0;
     const isCharacter = player.shipConfig?.type === 'character';
-    if (isCharacter) {
+
+    if (!isCharacter) {
+      // Dual plasma thrusters (ships only)
+      const flameLen = player.speedBoostTimer > 0 ? 22 : 14;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(-hw + 2, -9);
+      ctx.lineTo(-hw - flameLen, -6);
+      ctx.lineTo(-hw + 2, -3);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-hw + 2, 3);
+      ctx.lineTo(-hw - flameLen, 6);
+      ctx.lineTo(-hw + 2, 9);
+      ctx.closePath();
+      ctx.fill();
+    } else {
       // Humanoid floating hover & energy aura (no ship engine exhaust)
       const hoverY = Math.sin(t * 6) * 2.5;
       ctx.translate(0, hoverY);

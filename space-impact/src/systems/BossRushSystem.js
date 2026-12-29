@@ -108,42 +108,73 @@ export class BossRushSystem {
     }
 
     const newUnit = getUnitConfig(newUnitId);
-
-    if (player) {
-      // Preserve position, HP percentage, lives, bombs, weapon, i-frames, and active buffs (anti-exploit)
-      const hpRatio = player.maxHp > 0 ? Math.max(0, Math.min(1, player.hp / player.maxHp)) : 1;
-      const savedX = player.x;
-      const savedY = player.y;
-      const savedLives = player.lives;
-      const savedBombs = player.bombs;
-      const savedWeapon = player.weaponId;
-      const savedInvuln = player.invulnerableTimer;
-      const savedShield = player.shieldTimer;
-      const savedRapid = player.rapidFireTimer;
-      const savedSpeed = player.speedBoostTimer;
-
-      player.applyShipConfig(newUnit, 'modern');
-      player.x = savedX;
-      player.y = savedY;
-      player.hp = Math.max(1, Math.min(player.maxHp, Math.round(player.maxHp * hpRatio)));
-      player.lives = savedLives;
-      player.bombs = savedBombs;
-      player.weaponId = savedWeapon;
-      player.invulnerableTimer = savedInvuln;
-      player.shieldTimer = savedShield;
-      player.rapidFireTimer = savedRapid;
-      player.speedBoostTimer = savedSpeed;
+    if (!newUnit || !newUnit.id || !newUnit.spritePath) {
+      return { ok: false, message: 'Konfigurasi unit tidak valid.' };
     }
 
-    if (characterCombat) {
-      // Preserve remaining skill cooldown & ultimate lock (prevent cooldown reset exploit)
-      const prevSkillCd = characterCombat.skillCooldownRemaining || 0;
-      const prevUltLock = characterCombat.ultimateLockRemaining || 0;
-      const prevStats = { ...characterCombat.stats };
-      characterCombat.configure(newUnitId);
-      characterCombat.skillCooldownRemaining = prevSkillCd;
-      characterCombat.ultimateLockRemaining = prevUltLock;
-      characterCombat.stats = prevStats;
+    // Transactional snapshot for atomic rollback if switching fails
+    const prevUnitId = this.currentUnitId;
+    const prevUnit = getUnitConfig(prevUnitId);
+    const prevPlayerSnap = player
+      ? {
+          hpRatio: player.maxHp > 0 ? Math.max(0, Math.min(1, player.hp / player.maxHp)) : 1,
+          hp: player.hp,
+          x: player.x,
+          y: player.y,
+          lives: player.lives,
+          bombs: player.bombs,
+          weaponId: player.weaponId,
+          invuln: player.invulnerableTimer,
+          shield: player.shieldTimer,
+          rapid: player.rapidFireTimer,
+          speed: player.speedBoostTimer,
+        }
+      : null;
+
+    try {
+      if (player && prevPlayerSnap) {
+        player.applyShipConfig(newUnit, 'modern');
+        player.active = true;
+        player.x = Number.isFinite(prevPlayerSnap.x) ? prevPlayerSnap.x : 120;
+        player.y = Number.isFinite(prevPlayerSnap.y) ? prevPlayerSnap.y : 270;
+        player.hp = Math.max(1, Math.min(player.maxHp, Math.round(player.maxHp * prevPlayerSnap.hpRatio)));
+        player.lives = prevPlayerSnap.lives;
+        player.bombs = prevPlayerSnap.bombs;
+        player.weaponId = prevPlayerSnap.weaponId;
+        player.invulnerableTimer = prevPlayerSnap.invuln;
+        player.shieldTimer = prevPlayerSnap.shield;
+        player.rapidFireTimer = prevPlayerSnap.rapid;
+        player.speedBoostTimer = prevPlayerSnap.speed;
+        if (!Number.isFinite(player.width) || !Number.isFinite(player.height) || !Number.isFinite(player.maxHp)) {
+          throw new Error('Invalid player dimensions or maxHp after unit swap');
+        }
+      }
+
+      if (characterCombat) {
+        const prevSkillCd = characterCombat.skillCooldownRemaining || 0;
+        const prevUltLock = characterCombat.ultimateLockRemaining || 0;
+        const prevStats = { ...characterCombat.stats };
+        characterCombat.configure(newUnitId);
+        characterCombat.skillCooldownRemaining = prevSkillCd;
+        characterCombat.ultimateLockRemaining = prevUltLock;
+        characterCombat.stats = prevStats;
+      }
+    } catch (err) {
+      // Atomic rollback to previous unit
+      if (player && prevUnit && prevPlayerSnap) {
+        player.applyShipConfig(prevUnit, 'modern');
+        player.active = true;
+        player.x = prevPlayerSnap.x;
+        player.y = prevPlayerSnap.y;
+        player.hp = prevPlayerSnap.hp;
+        player.lives = prevPlayerSnap.lives;
+        player.bombs = prevPlayerSnap.bombs;
+        player.weaponId = prevPlayerSnap.weaponId;
+      }
+      if (characterCombat && prevUnitId) {
+        characterCombat.configure(prevUnitId);
+      }
+      return { ok: false, message: `Gagal mengganti unit: ${err.message}` };
     }
 
     this.currentUnitId = newUnitId;

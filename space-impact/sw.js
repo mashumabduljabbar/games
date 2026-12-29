@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.10.9`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.10.10`;
 
 const PRECACHE_ASSETS = [
   './',
