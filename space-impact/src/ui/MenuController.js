@@ -37,6 +37,8 @@ export class MenuController {
     resourceSystem = null,
     unitUpgradeSystem = null,
     missionSystem = null,
+    cosmeticSystem = null,
+    updateSystem = null,
     onStartGame,
     onSettingsChanged,
   }) {
@@ -47,8 +49,11 @@ export class MenuController {
     this.resourceSystem = resourceSystem;
     this.unitUpgradeSystem = unitUpgradeSystem;
     this.missionSystem = missionSystem;
+    this.cosmeticSystem = cosmeticSystem;
+    this.updateSystem = updateSystem;
     this._workshopUnitId = null;
     this._missionTab = 'daily';
+    this._shopCategory = 'skin';
     this.onStartGame = onStartGame;
     this.onSettingsChanged = onSettingsChanged;
 
@@ -367,6 +372,7 @@ export class MenuController {
     if (panelName === 'galaxymap') this._renderGalaxyMap();
     if (panelName === 'hangar') this._renderHangar();
     if (panelName === 'missions') this._renderMissions();
+    if (panelName === 'settings') this._renderUpdateManager();
     if (panelName === 'achievements') this._renderAchievements();
     if (panelName === 'profile') this._renderProfileHallOfFame();
     if (panelName === 'encyclopedia') this._renderEncyclopedia();
@@ -863,9 +869,13 @@ export class MenuController {
     const nextEl = document.getElementById('hangar-next-reward');
     const compareBox = document.getElementById('hangar-compare-box');
     const workshopBox = document.getElementById('hangar-workshop-box');
+    const customBox = document.getElementById('hangar-custom-box');
+    const shopBox = document.getElementById('hangar-shop-box');
     const tabShips = document.getElementById('btn-hangar-tab-ships');
     const tabChars = document.getElementById('btn-hangar-tab-chars');
     const tabWorkshop = document.getElementById('btn-hangar-tab-workshop');
+    const tabCustom = document.getElementById('btn-hangar-tab-custom');
+    const tabShop = document.getElementById('btn-hangar-tab-shop');
     const tabCompare = document.getElementById('btn-hangar-tab-compare');
     if (!grid || !this.hangarSystem) return;
 
@@ -884,6 +894,14 @@ export class MenuController {
     if (tabWorkshop) {
       tabWorkshop.classList.toggle('btn-primary', this._hangarTab === 'workshop');
       tabWorkshop.onclick = () => setTab('workshop');
+    }
+    if (tabCustom) {
+      tabCustom.classList.toggle('btn-primary', this._hangarTab === 'custom');
+      tabCustom.onclick = () => setTab('custom');
+    }
+    if (tabShop) {
+      tabShop.classList.toggle('btn-primary', this._hangarTab === 'shop');
+      tabShop.onclick = () => setTab('shop');
     }
     if (tabCompare) {
       tabCompare.classList.toggle('btn-primary', this._hangarTab === 'compare');
@@ -910,10 +928,25 @@ export class MenuController {
     }
 
     if (workshopBox) workshopBox.style.display = this._hangarTab === 'workshop' ? 'block' : 'none';
+    if (customBox) customBox.style.display = this._hangarTab === 'custom' ? 'block' : 'none';
+    if (shopBox) shopBox.style.display = this._hangarTab === 'shop' ? 'block' : 'none';
+
     if (this._hangarTab === 'workshop') {
       if (compareBox) compareBox.style.display = 'none';
       grid.style.display = 'none';
       this._renderWorkshop(workshopBox, allUnits);
+      return;
+    }
+    if (this._hangarTab === 'custom') {
+      if (compareBox) compareBox.style.display = 'none';
+      grid.style.display = 'none';
+      this._renderCustomization(customBox, allUnits);
+      return;
+    }
+    if (this._hangarTab === 'shop') {
+      if (compareBox) compareBox.style.display = 'none';
+      grid.style.display = 'none';
+      this._renderCosmeticShop(shopBox);
       return;
     }
 
@@ -1401,6 +1434,189 @@ export class MenuController {
         }
         this.refreshAll();
         this._renderMissions();
+      };
+    });
+  }
+
+  _renderUpdateManager() {
+    if (!this.updateSystem) return;
+    const metaEl = document.getElementById('update-meta-info');
+    const statusEl = document.getElementById('update-check-status');
+    const btnCheck = document.getElementById('btn-check-update');
+    const btnNow = document.getElementById('btn-update-now');
+    const btnLater = document.getElementById('btn-update-later');
+    const btnRetry = document.getElementById('btn-update-retry');
+    const btnRestart = document.getElementById('btn-update-restart');
+
+    const st = this.updateSystem.getState();
+    const lastChk = st.lastCheckedAt
+      ? new Date(st.lastCheckedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      : 'Belum diperiksa';
+    if (metaEl) {
+      metaEl.textContent = `Terpasang: v${st.installedVersion} • Terbaru: v${st.latestVersion} • Koneksi: ${st.online ? 'Online' : 'Offline'} • Cek Terakhir: ${lastChk}`;
+    }
+    if (statusEl) statusEl.textContent = st.message;
+    if (btnNow) btnNow.style.display = st.canApplyNow ? '' : 'none';
+    if (btnLater) btnLater.style.display = st.updateAvailable ? '' : 'none';
+    if (btnRetry) btnRetry.style.display = st.canRetry ? '' : 'none';
+    if (btnRestart) btnRestart.style.display = st.status === 'ready_to_reload' ? '' : 'none';
+
+    if (btnCheck) {
+      btnCheck.onclick = async () => {
+        btnCheck.disabled = true;
+        if (statusEl) statusEl.textContent = 'Memeriksa pembaruan...';
+        await this.updateSystem.checkForUpdates();
+        btnCheck.disabled = false;
+        this._renderUpdateManager();
+      };
+    }
+    if (btnNow) {
+      btnNow.onclick = async () => {
+        btnNow.disabled = true;
+        await this.updateSystem.applyUpdate();
+        btnNow.disabled = false;
+        this._renderUpdateManager();
+      };
+    }
+    if (btnLater) {
+      btnLater.onclick = () => {
+        this.updateSystem.deferUpdate();
+        if (statusEl) statusEl.textContent = 'Pembaruan ditunda. Anda dapat memperbarui kapan saja dari menu ini.';
+      };
+    }
+    if (btnRetry) {
+      btnRetry.onclick = async () => {
+        await this.updateSystem.checkForUpdates();
+        this._renderUpdateManager();
+      };
+    }
+    if (btnRestart) {
+      btnRestart.onclick = () => globalThis.location?.reload?.();
+    }
+  }
+
+  _renderCustomization(container, allUnits) {
+    if (!container || !this.cosmeticSystem) return;
+    if (!this._workshopUnitId || !allUnits.some((u) => u.id === this._workshopUnitId)) {
+      this._workshopUnitId = this.storage.getSettings().selectedUnitId || allUnits[0]?.id || 'starfighter_default';
+    }
+    const unit = allUnits.find((u) => u.id === this._workshopUnitId) || allUnits[0];
+    const eq = this.cosmeticSystem.getUnitCosmetics(unit.id);
+    const catalog = this.cosmeticSystem.getCatalogWithStatus();
+    const activeSkin = catalog.find((c) => c.id === eq.skin);
+    const activeAura = catalog.find((c) => c.id === eq.aura);
+
+    const slotOptions = (cat, currentId) =>
+      catalog
+        .filter((c) => c.category === cat)
+        .map(
+          (c) =>
+            `<option value="${escapeHtml(c.id)}" ${c.id === currentId ? 'selected' : ''} ${c.owned ? '' : 'disabled'}>${escapeHtml(c.name)} (${escapeHtml(c.rarity)})${c.owned ? '' : ` 🔒 ${escapeHtml(c.requirementLabel)}`}</option>`
+        )
+        .join('');
+
+    container.innerHTML = `
+      <div class="workshop-unit-head">
+        <img src="${escapeHtml(unit.spritePath || './assets/modern/ships/starfighter.png')}" alt="${escapeHtml(unit.name)}" class="workshop-unit-img" style="filter:${activeSkin?.filter || 'none'};box-shadow:${activeAura?.color ? `0 0 18px ${activeAura.color}` : 'none'};" />
+        <div style="flex:1;min-width:0;">
+          <label class="field">
+            <span>Pilih Unit untuk Kustomisasi</span>
+            <select id="cust-unit-select">${allUnits.map((u) => `<option value="${escapeHtml(u.id)}" ${u.id === unit.id ? 'selected' : ''}>${escapeHtml(u.name)}</option>`).join('')}</select>
+          </label>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label class="field"><span>Tema Skin</span><select data-cust-slot="skin">${slotOptions('skin', eq.skin)}</select></label>
+        <label class="field"><span>Engine Trail</span><select data-cust-slot="trail">${slotOptions('trail', eq.trail)}</select></label>
+        <label class="field"><span>Efek Proyektil</span><select data-cust-slot="projectile">${slotOptions('projectile', eq.projectile)}</select></label>
+        <label class="field"><span>Aura Karakter</span><select data-cust-slot="aura">${slotOptions('aura', eq.aura)}</select></label>
+        <label class="field"><span>Efek Ledakan</span><select data-cust-slot="explosion">${slotOptions('explosion', eq.explosion)}</select></label>
+      </div>
+      <div class="panel-actions" style="margin-top:10px;">
+        <button type="button" class="btn" id="btn-cust-reset">🔄 Reset Default</button>
+      </div>
+      <div class="workshop-rule-note">ℹ️ Kosmetik hanya mengubah tampilan visual dan <strong>tidak</strong> memengaruhi statistik tempur, hitbox, atau balancing.</div>
+    `;
+
+    const uSel = container.querySelector('#cust-unit-select');
+    if (uSel) {
+      uSel.onchange = () => {
+        this._workshopUnitId = uSel.value;
+        this._renderHangar();
+      };
+    }
+    container.querySelectorAll('[data-cust-slot]').forEach((sel) => {
+      sel.onchange = () => {
+        this.cosmeticSystem.equipForUnit(unit.id, sel.value);
+        this._renderHangar();
+      };
+    });
+    const resetBtn = container.querySelector('#btn-cust-reset');
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        this.cosmeticSystem.resetUnitCosmetics(unit.id);
+        this._renderHangar();
+      };
+    }
+  }
+
+  _renderCosmeticShop(container) {
+    if (!container || !this.cosmeticSystem || !this.resourceSystem) return;
+    const bal = this.resourceSystem.getBalance();
+    const cats = [
+      { id: 'skin', label: 'Skin' },
+      { id: 'trail', label: 'Trail' },
+      { id: 'projectile', label: 'Proyektil' },
+      { id: 'aura', label: 'Aura' },
+      { id: 'explosion', label: 'Ledakan' },
+      { id: 'avatar', label: 'Avatar' },
+      { id: 'frame', label: 'Bingkai' },
+      { id: 'title', label: 'Gelar' },
+    ];
+    const items = this.cosmeticSystem.getCatalogWithStatus(this._shopCategory);
+
+    container.innerHTML = `
+      <div class="workshop-bar">
+        <span>🪙 Credits: <strong>${bal.credits.toLocaleString('id-ID')}</strong> • 💎 Crystal: <strong>${bal.crystals}</strong></span>
+        <span>Total Katalog: <strong>77 Kosmetik</strong></span>
+      </div>
+      <div class="panel-actions" style="margin-bottom:8px;flex-wrap:wrap;">
+        ${cats.map((c) => `<button type="button" class="btn ${c.id === this._shopCategory ? 'btn-primary' : ''}" data-shop-cat="${c.id}">${c.label}</button>`).join('')}
+      </div>
+      <div class="missions-list">
+        ${items
+          .map((item) => {
+            const isShop = item.unlock?.type === 'shop';
+            const btnLabel = item.owned ? '✓ Dimiliki' : isShop ? `Beli (${item.requirementLabel})` : 'Terkunci';
+            return `
+              <div class="mission-card ${item.owned ? 'is-claimed' : ''}">
+                <div class="mission-info">
+                  <strong>${item.icon ? `${item.icon} ` : ''}${escapeHtml(item.name)}</strong> <small>(${escapeHtml(item.rarity)})</small>
+                  <div class="muted-text" style="font-size:0.76rem;">${escapeHtml(item.requirementLabel)}</div>
+                </div>
+                <button type="button" class="btn ${!item.owned && isShop ? 'btn-primary' : ''}" data-buy-cosmetic="${escapeHtml(item.id)}" ${!item.owned && isShop ? '' : 'disabled'}>
+                  ${btnLabel}
+                </button>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+      <p id="shop-status-msg" class="muted-text" aria-live="polite" style="margin-top:6px;"></p>
+    `;
+
+    container.querySelectorAll('[data-shop-cat]').forEach((btn) => {
+      btn.onclick = () => {
+        this._shopCategory = btn.dataset.shopCat;
+        this._renderHangar();
+      };
+    });
+    container.querySelectorAll('[data-buy-cosmetic]').forEach((btn) => {
+      btn.onclick = () => {
+        const res = this.cosmeticSystem.purchaseCosmetic(btn.dataset.buyCosmetic);
+        this._renderHangar();
+        const msgEl = container.querySelector('#shop-status-msg');
+        if (msgEl) msgEl.textContent = res.ok ? `✓ ${res.item.name} berhasil dibeli!` : res.message || 'Pembelian gagal.';
       };
     });
   }

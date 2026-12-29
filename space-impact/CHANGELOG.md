@@ -2,6 +2,18 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.7.0] - 2026-12-29 — Skin, Customization & PWA Update Enhancement
+
+### Added
+- **PWA Update Management (`src/systems/UpdateSystem.js`)**: perbandingan versi semantik (`compareSemver`, mis. `1.10.0 > 1.9.0`), pemeriksaan `version.json` no-cache, penanganan offline/timeout/HTTP error, serta tombol **Cek Pembaruan**, **Perbarui Sekarang**, **Nanti Saja**, **Coba Lagi**, dan **Mulai Ulang Aplikasi** langsung di Pengaturan dengan proteksi gameplay aktif & anti reload-loop.
+- **CosmeticSystem & 77-Item Catalog (`src/config/cosmetics.config.js`, `src/systems/CosmeticSystem.js`)**: 10 Tema Skin, 8 Engine Trail, 8 Efek Proyektil, 8 Aura Karakter, 6 Efek Ledakan, 12 Avatar Pilot, 10 Bingkai Profil, dan 15 Gelar Pemain (total 77 entri).
+- **Tab Kustomisasi (`🎨 Kustomisasi`) & Toko Kosmetik (`🛍️ Toko Kosmetik`) di Hangar**: preview visual real-time, equip per unit, Reset Default, dan pembelian menggunakan Galactic Credits / Cosmic Crystal dengan anti-duplikasi `txId` tanpa mengubah statistik tempur.
+- 7 suite pengujian baru (`v170-*`) — total **135/135 tests PASSED**.
+- Dokumentasi `prompts/v1.7.0_prompt.md`, `docs/COSMETIC_SYSTEM.md`, `docs/COSMETIC_REGISTRY.md`, dan `docs/PWA_UPDATE_SYSTEM.md`.
+
+### Changed
+- Versi disinkronkan ke `1.7.0` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.7.0`).
+
 ## [1.6.0] - 2026-12-29 — Advanced Combat & Life Overflow System
 
 ### Added

@@ -12,6 +12,8 @@ import { ProgressionSystem } from './systems/ProgressionSystem.js';
 import { ResourceSystem } from './systems/ResourceSystem.js';
 import { UnitUpgradeSystem } from './systems/UnitUpgradeSystem.js';
 import { MissionSystem } from './systems/MissionSystem.js';
+import { CosmeticSystem } from './systems/CosmeticSystem.js';
+import { UpdateSystem } from './systems/UpdateSystem.js';
 import {
   RESOURCE_REWARDS,
   getEnemyCreditsReward,
@@ -83,6 +85,16 @@ const missionSystem = new MissionSystem({
   resourceSystem,
   hangarSystem,
   unitUpgradeSystem,
+});
+const cosmeticSystem = new CosmeticSystem({
+  storage,
+  resourceSystem,
+  progressionSystem,
+});
+const updateSystem = new UpdateSystem({
+  currentVersion: GAME_CONFIG.version,
+  isGameplayActive: () => engine?.state?.current === GAME_STATES.PLAYING,
+  onSaveBeforeUpdate: () => storage.save(),
 });
 const initialSettings = storage.getSettings();
 let engine = null;
@@ -211,6 +223,8 @@ const menu = new MenuController({
   resourceSystem,
   unitUpgradeSystem,
   missionSystem,
+  cosmeticSystem,
+  updateSystem,
   onStartGame: (sessionOptions) => {
     audioSystem.unlock();
     const bestScore = storage.getBestScore(
