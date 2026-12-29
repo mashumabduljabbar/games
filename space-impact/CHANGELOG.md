@@ -2,6 +2,18 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.10.3] - 2026-12-29 — Boss Attack Visual Effects & Adaptive Power-Up Balancing
+
+### Added
+- **18 Aset PNG Transparan Boss VFX (`assets/modern/vfx/*.png`)**: diintegrasikan penuh ke `MODERN_ASSETS_MANIFEST.vfx` (`AssetManager` preload), `BOSS_VFX_SPRITES` (`boss-attacks.config.js`), dan precache PWA `space-impact-cache-v1.10.3`.
+- **Sprite-Based Boss Attack Rendering (`ModernRenderer._drawAdvancedBossAttack`)**: seluruh serangan aktif boss kini menggunakan ilustrasi PNG transparan dengan animasi runtime (beam stretch sepanjang sumbu panjang, rotasi/pulsing untuk portal/singularity/shockwave/temporal rift, dan barrage terbang untuk meteor/kristal/pedang/rudal/drone/ranjau) — bukan lagi sekadar garis lurus.
+- **Adaptive Power-Up Balancing (`AdvancedBossAttackSystem.pickSafePowerUpSpawn`)**: menyesuaikan bobot HP/Bomb/Shield secara terbatas berdasarkan kondisi pemain, meniadakan drop 1UP sia-sia saat nyawa sudah 10, dan menjaga spawn aman di luar zona hazard.
+- Suite pengujian baru `tests/v1103-boss-vfx-adaptive.test.mjs` — total **170/170 tests PASSED**.
+- `prompts/v1.10.3_prompt.md`.
+
+### Changed
+- Versi disinkronkan ke `1.10.3` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.10.3`).
+
 ## [1.10.2] - 2026-12-29 — Immersive Display & Advanced Boss Rush Runtime Integration Fix
 
 ### Fixed (3 UAT P0 Findings)

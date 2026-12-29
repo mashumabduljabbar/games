@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.10.2`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.10.3`;
 
 const PRECACHE_ASSETS = [
   './',
@@ -23,6 +23,24 @@ const PRECACHE_ASSETS = [
   './src/renderers/CanvasTextHelper.js',
   './src/config/boss-attacks.config.js',
   './src/systems/AdvancedBossAttackSystem.js',
+  './assets/modern/vfx/combat_drone.png',
+  './assets/modern/vfx/cosmic_beam.png',
+  './assets/modern/vfx/cosmic_orb.png',
+  './assets/modern/vfx/crystal_shard.png',
+  './assets/modern/vfx/dimensional_portal.png',
+  './assets/modern/vfx/energy_mine.png',
+  './assets/modern/vfx/energy_shockwave.png',
+  './assets/modern/vfx/energy_spear.png',
+  './assets/modern/vfx/energy_tentacle.png',
+  './assets/modern/vfx/fireball.png',
+  './assets/modern/vfx/flaming_meteor.png',
+  './assets/modern/vfx/flying_sword.png',
+  './assets/modern/vfx/gravity_singularity.png',
+  './assets/modern/vfx/ice_crystal.png',
+  './assets/modern/vfx/lightning_bolt.png',
+  './assets/modern/vfx/mechanical_missile.png',
+  './assets/modern/vfx/shadow_blade.png',
+  './assets/modern/vfx/temporal_rift.png',
   './assets/expansion/units/nexus-phantom.svg',
   './assets/expansion/units/omega-dreadnought.svg',
   './assets/expansion/units/eternity-interceptor.svg',

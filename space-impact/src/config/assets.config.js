@@ -126,6 +126,26 @@ export const MODERN_ASSETS_MANIFEST = Object.freeze({
     speed_boost: './assets/modern/powerups/speed-boost.png',
     score_multiplier: './assets/modern/powerups/score-multiplier.png',
   },
+  vfx: {
+    combat_drone: './assets/modern/vfx/combat_drone.png',
+    cosmic_beam: './assets/modern/vfx/cosmic_beam.png',
+    cosmic_orb: './assets/modern/vfx/cosmic_orb.png',
+    crystal_shard: './assets/modern/vfx/crystal_shard.png',
+    dimensional_portal: './assets/modern/vfx/dimensional_portal.png',
+    energy_mine: './assets/modern/vfx/energy_mine.png',
+    energy_shockwave: './assets/modern/vfx/energy_shockwave.png',
+    energy_spear: './assets/modern/vfx/energy_spear.png',
+    energy_tentacle: './assets/modern/vfx/energy_tentacle.png',
+    fireball: './assets/modern/vfx/fireball.png',
+    flaming_meteor: './assets/modern/vfx/flaming_meteor.png',
+    flying_sword: './assets/modern/vfx/flying_sword.png',
+    gravity_singularity: './assets/modern/vfx/gravity_singularity.png',
+    ice_crystal: './assets/modern/vfx/ice_crystal.png',
+    lightning_bolt: './assets/modern/vfx/lightning_bolt.png',
+    mechanical_missile: './assets/modern/vfx/mechanical_missile.png',
+    shadow_blade: './assets/modern/vfx/shadow_blade.png',
+    temporal_rift: './assets/modern/vfx/temporal_rift.png',
+  },
   enemies: {
     jotunheim: {
       scout: './assets/modern/enemies/jotunheim/scout.png',
@@ -224,6 +244,9 @@ export function getAllModernAssetPaths() {
     paths.add(group.scout);
     paths.add(group.striker);
     paths.add(group.heavy);
+  }
+  for (const vfxPath of Object.values(MODERN_ASSETS_MANIFEST.vfx || {})) {
+    paths.add(vfxPath);
   }
   return Array.from(paths);
 }

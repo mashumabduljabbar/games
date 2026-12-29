@@ -1,5 +1,6 @@
 import { BaseRenderer } from './BaseRenderer.js';
 import { fitFontSize, wrapText, computeBossWarningLayout } from './CanvasTextHelper.js';
+import { getVfxPathForAttack } from '../config/boss-attacks.config.js';
 import { GAME_STATES } from '../core/GameState.js';
 import { MODERN_ASSETS_MANIFEST } from '../config/assets.config.js';
 
@@ -910,33 +911,54 @@ export class ModernRenderer extends BaseRenderer {
       ctx.textAlign = 'center';
       ctx.fillText(`⚠️ HINDARI! ${spec.name}`, this.logicalWidth / 2, lockedY + 5, 520);
     } else if (stage === 'attack') {
-      const colorMap = {
-        lightning_beam: '#38bdf8',
-        energy_laser: '#f43f5e',
-        frost_wave: '#7dd3fc',
-        firestorm: '#f97316',
-        gravity_singularity: '#a855f7',
-        portal_attack: '#c084fc',
-        meteor_strike: '#fb923c',
-      };
-      const beamColor = colorMap[spec.attackType] || '#facc15';
-      ctx.fillStyle = beamColor;
-      ctx.globalAlpha = 0.42 + pulse * 0.25;
-      ctx.fillRect(0, hazardTop, this.logicalWidth, bandH);
-      // Bright inner core
-      ctx.fillStyle = '#ffffff';
-      ctx.globalAlpha = 0.85;
-      ctx.fillRect(0, lockedY - bandH * 0.16, this.logicalWidth, bandH * 0.32);
-      // Lightning jagged arc overlay
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(0, lockedY);
-      for (let x = 40; x <= this.logicalWidth; x += 40) {
-        const jitter = Math.sin(this.time * 40 + x) * (bandH * 0.22);
-        ctx.lineTo(x, lockedY + jitter);
+      const vfxPath = getVfxPathForAttack(spec);
+      const vfxImg = this.assetManager?.get(vfxPath);
+      const isBeam =
+        spec.attackType === 'lightning_beam' ||
+        spec.attackType === 'energy_laser' ||
+        spec.attackType === 'rotating_beam';
+      const isZone =
+        spec.attackType === 'gravity_singularity' ||
+        spec.attackType === 'portal_attack' ||
+        spec.attackType === 'shockwave' ||
+        spec.attackType === 'temporal_projectile';
+
+      if (vfxImg) {
+        if (isBeam) {
+          // Stretch beam/lightning texture along length axis only; keep height matched to hazard band
+          const startX = boss && boss.active ? boss.x - 40 : this.logicalWidth;
+          ctx.globalAlpha = 0.88 + pulse * 0.12;
+          ctx.drawImage(vfxImg, 0, hazardTop, Math.max(200, startX), bandH);
+        } else if (isZone) {
+          // Animated pulsing/rotating zone VFX sprites across the locked hazard band
+          const size = Math.min(130, bandH * 1.25) * (0.92 + pulse * 0.14);
+          for (let i = 0; i < 3; i++) {
+            const cx = 180 + i * 240;
+            ctx.save();
+            ctx.translate(cx, lockedY);
+            ctx.rotate(this.time * (i % 2 === 0 ? 1.8 : -1.8));
+            ctx.globalAlpha = 0.88;
+            ctx.drawImage(vfxImg, -size / 2, -size / 2, size, size);
+            ctx.restore();
+          }
+        } else {
+          // Animated flying barrage of VFX sprites (meteors, crystals, swords, missiles, drones, mines)
+          const size = Math.min(82, bandH * 0.85);
+          const scroll = (this.time * 420) % 190;
+          for (let x = this.logicalWidth - scroll; x > -size; x -= 190) {
+            ctx.save();
+            ctx.translate(x, lockedY + Math.sin(this.time * 6 + x * 0.02) * (bandH * 0.18));
+            ctx.globalAlpha = 0.95;
+            ctx.drawImage(vfxImg, -size / 2, -size / 2, size, size);
+            ctx.restore();
+          }
+        }
+      } else {
+        // Safe fallback only if image has not finished loading yet
+        ctx.fillStyle = '#facc15';
+        ctx.globalAlpha = 0.38 + pulse * 0.2;
+        ctx.fillRect(0, hazardTop, this.logicalWidth, bandH);
       }
-      ctx.stroke();
     }
     ctx.restore();
   }

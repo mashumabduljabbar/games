@@ -1,4 +1,48 @@
-export const ADVANCED_BOSS_RUSH_VERSION = '1.10.0';
+export const ADVANCED_BOSS_RUSH_VERSION = '1.10.3';
+
+export const BOSS_VFX_SPRITES = Object.freeze({
+  combat_drone: './assets/modern/vfx/combat_drone.png',
+  cosmic_beam: './assets/modern/vfx/cosmic_beam.png',
+  cosmic_orb: './assets/modern/vfx/cosmic_orb.png',
+  crystal_shard: './assets/modern/vfx/crystal_shard.png',
+  dimensional_portal: './assets/modern/vfx/dimensional_portal.png',
+  energy_mine: './assets/modern/vfx/energy_mine.png',
+  energy_shockwave: './assets/modern/vfx/energy_shockwave.png',
+  energy_spear: './assets/modern/vfx/energy_spear.png',
+  energy_tentacle: './assets/modern/vfx/energy_tentacle.png',
+  fireball: './assets/modern/vfx/fireball.png',
+  flaming_meteor: './assets/modern/vfx/flaming_meteor.png',
+  flying_sword: './assets/modern/vfx/flying_sword.png',
+  gravity_singularity: './assets/modern/vfx/gravity_singularity.png',
+  ice_crystal: './assets/modern/vfx/ice_crystal.png',
+  lightning_bolt: './assets/modern/vfx/lightning_bolt.png',
+  mechanical_missile: './assets/modern/vfx/mechanical_missile.png',
+  shadow_blade: './assets/modern/vfx/shadow_blade.png',
+  temporal_rift: './assets/modern/vfx/temporal_rift.png',
+});
+
+export const ATTACK_TYPE_TO_VFX = Object.freeze({
+  lightning_beam: 'lightning_bolt',
+  energy_laser: 'cosmic_beam',
+  rotating_beam: 'cosmic_beam',
+  frost_wave: 'ice_crystal',
+  meteor_strike: 'flaming_meteor',
+  firestorm: 'fireball',
+  shockwave: 'energy_shockwave',
+  gravity_singularity: 'gravity_singularity',
+  portal_attack: 'dimensional_portal',
+  homing_barrage: 'mechanical_missile',
+  bullet_wall: 'crystal_shard',
+  energy_mine: 'energy_mine',
+  temporal_projectile: 'temporal_rift',
+  enemy_reinforcement: 'combat_drone',
+  arena_hazard: 'energy_tentacle',
+});
+
+export function getVfxPathForAttack(spec) {
+  const key = spec?.vfxId || ATTACK_TYPE_TO_VFX[spec?.attackType] || 'cosmic_beam';
+  return BOSS_VFX_SPRITES[key] || BOSS_VFX_SPRITES.cosmic_beam;
+}
 
 export const BOSS_RUSH_VARIANTS = Object.freeze({
   standard_original: {

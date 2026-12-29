@@ -133,22 +133,41 @@ export class AdvancedBossAttackSystem {
       }
     }
 
-    // Dynamic Power-Up Spawner (respects pause, active cap, and safe-zone placement)
+    // Dynamic Power-Up Spawner (respects pause, active cap, adaptive weights, and safe-zone placement)
     let spawnPowerUp = null;
     this.itemSpawnTimer -= dt;
     if (this.itemSpawnTimer <= 0) {
       this.itemSpawnTimer = this._nextItemInterval();
       if (activeItemsCount < DYNAMIC_POWERUP_SPAWN_CONFIG.maxActiveItems) {
-        spawnPowerUp = this.pickSafePowerUpSpawn();
+        spawnPowerUp = this.pickSafePowerUpSpawn(player);
       }
     }
 
     return { stageChanged, damageTick, spawnPowerUp };
   }
 
-  pickSafePowerUpSpawn() {
-    const weights = DYNAMIC_POWERUP_SPAWN_CONFIG.weights;
-    const entries = Object.entries(weights);
+  pickSafePowerUpSpawn(player = null) {
+    const baseWeights = DYNAMIC_POWERUP_SPAWN_CONFIG.weights;
+    const weights = { ...baseWeights };
+
+    // v1.10.3 Adaptive Power-Up Drop (bounded, fair, never guarantees infinite healing)
+    if (player && player.active) {
+      const hpRatio = player.maxHp > 0 ? player.hp / player.maxHp : 1;
+      if (hpRatio < 0.45) {
+        weights.health_recovery = Math.round(baseWeights.health_recovery * 1.65);
+      }
+      if ((player.bombs ?? 1) === 0) {
+        weights.mega_bomb = Math.round(baseWeights.mega_bomb * 1.5);
+      }
+      if ((player.shieldTimer ?? 0) <= 0) {
+        weights.shield = Math.round(baseWeights.shield * 1.25);
+      }
+      if ((player.lives ?? 5) >= (player.maxLives ?? 10)) {
+        weights.extra_life = 0; // No wasted 1UP when already at 10 lives
+      }
+    }
+
+    const entries = Object.entries(weights).filter(([, w]) => w > 0);
     const total = entries.reduce((s, [, w]) => s + w, 0);
     let roll = this.rng() * total;
     let id = entries[0][0];
