@@ -2,6 +2,16 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.10.4] - 2026-12-29 — Character Visual Refresh & Hangar Consistency
+
+### Changed
+- **6 Sprite PNG Karakter Alternatif (`assets/modern/characters/*/sprite.png`)**: mengintegrasikan 6 sprite PNG RGBA transparan dari paket visual v1.10.4 untuk `thor` (*Storm Knight*), `iron-man-mark-85` (*Copper Flight Ace*), `captain-marvel` (*Stellar Pilot*), `god-emperor-doom` (*Ivory Arcanist*), `void-guardian` (*Golden Voyager*), dan `eternal-ascendant` (*Thread Inventor*). Sprite `kang-conqueror` dan seluruh 14 pesawat dipertahankan tanpa perubahan; seluruh ID internal, statistik, unlock, dan kemampuan tempur tetap utuh.
+- **Hangar Tab Consistency (`MenuController.js`, `index.html`)**: jumlah tab **Pesawat (14)** dan **Karakter (7)** kini dihitung dinamis dari `HangarSystem.getSummary()` (tidak lagi hardcode 11/5).
+- Versi disinkronkan ke `1.10.4` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.10.4`).
+
+### Added
+- `tests/v1104-character-refresh.test.mjs` & `prompts/v1.10.4_prompt.md` — total **171/171 tests PASSED**.
+
 ## [1.10.3] - 2026-12-29 — Boss Attack Visual Effects & Adaptive Power-Up Balancing
 
 ### Added

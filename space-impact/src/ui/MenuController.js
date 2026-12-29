@@ -955,6 +955,8 @@ export class MenuController {
 
     this.hangarSystem.syncRetroactiveUnlocks();
     const summary = this.hangarSystem.getSummary();
+    if (tabShips) tabShips.textContent = `🚀 Pesawat (${summary.shipsTotal})`;
+    if (tabChars) tabChars.textContent = `⚡ Karakter (${summary.charactersTotal})`;
     const pct = Math.round((summary.unlocked / Math.max(1, summary.total)) * 100);
     if (summaryEl) {
       const prog = this.progressionSystem ? this.progressionSystem.getSnapshot() : null;
