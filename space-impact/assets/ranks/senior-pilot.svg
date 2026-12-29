@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="senior-pilot">
+  <defs>
+    <linearGradient id="g-senior-pilot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#0b1020" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+  <polygon points="32,4 56,16 52,48 32,60 12,48 8,16" fill="url(#g-senior-pilot)" stroke="#2dd4bf" stroke-width="2.5"/>
+  <polyline points="20,44 32,38 44,44" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="20,37 32,31 44,37" fill="none" stroke="#5eead4" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="22" r="2.6" fill="#5eead4"/>
+</svg>

@@ -2,6 +2,21 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.3.0] - 2026-12-29 — Player XP, Rank & Progression System
+
+### Added
+- **ProgressionSystem (`src/systems/ProgressionSystem.js`, `src/config/progression.config.js`)**: sistem perkembangan pemain permanen offline (Level 1–100, kurva XP kelipatan 50, `totalXP`, `lifetimeXPEarned`, `processedRewardIds` anti-duplikasi, dan `xpHistory` maks 100 sesi).
+- **15 Pangkat Kosmik & SVG Rank Badges (`assets/ranks/*.svg`)**: Cadet hingga Multiverse Legend dengan 15 lencana SVG lokal orisinal.
+- **XP Reward Registry & Difficulty Multiplier**: XP dari musuh (Scout/Striker/Heavy/Elite), Boss Classic/Modern, Level/Chapter/Campaign/Boss Rush Complete, Survival Wave, dan Achievement pertama kali terbuka; multiplier Mudah 1.0x / Normal 1.25x / Sulit 1.5x diterapkan tepat satu kali.
+- **Profil Pilot & Riwayat XP (`index.html`, `src/ui/MenuController.js`)**: avatar inisial, nama pilot, level, badge pangkat, XP bar, statistik seumur hidup, dan riwayat XP.
+- **Level Up & Rank Promotion Ceremony**: notifikasi non-blocking `#xp-toast` (ditunda saat boss aktif agar tidak mengganggu), SFX `playLevelUp()` / `playRankPromotion()`, haptic `levelUp` / `rankPromotion`, serta Ringkasan XP di layar Game Over / Mission Complete.
+- **Migrasi Pemain Lama (`runLegacyMigration`)**: backfill XP satu kali dari statistik v1.2.6 yang valid tanpa menghapus progres/koleksi/skor, kompatibel dengan Export & Import JSON.
+- 4 suite pengujian baru (`v130-progression`, `v130-xp-rewards`, `v130-rank-system`, `v130-progression-migration`) — total **108/108 tests PASSED**.
+- Dokumentasi `prompts/v1.3.0_prompt.md`, `docs/PROGRESSION_SYSTEM.md`, `docs/XP_REWARD_REGISTRY.md`, `docs/RANK_SYSTEM.md`, dan `docs/PLAYER_PROFILE.md`.
+
+### Changed
+- Versi disinkronkan ke `1.3.0` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.3.0`).
+
 ## [1.2.6] - 2026-12-29 — Final Mobile UAT & Stability Patch
 
 ### Added

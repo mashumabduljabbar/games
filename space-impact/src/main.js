@@ -8,6 +8,15 @@ import { PwaInstallSystem } from './systems/PwaInstallSystem.js';
 import { TouchGestureGuard } from './systems/TouchGestureGuard.js';
 import { StorageSystem } from './systems/StorageSystem.js';
 import { HangarSystem } from './systems/HangarSystem.js';
+import { ProgressionSystem } from './systems/ProgressionSystem.js';
+import {
+  XP_REWARDS,
+  getEnemyXpReward,
+  getBossXpReward,
+  getSurvivalWaveXpReward,
+  getAchievementXpReward,
+  getDifficultyXpMultiplier,
+} from './config/progression.config.js';
 import { AudioSystem } from './systems/AudioSystem.js';
 import { HapticSystem } from './systems/HapticSystem.js';
 import { AssetManager } from './systems/AssetManager.js';
@@ -48,6 +57,8 @@ if (menuVersion) menuVersion.textContent = `Versi v${GAME_CONFIG.version}`;
 
 const storage = new StorageSystem();
 const hangarSystem = new HangarSystem(storage);
+const progressionSystem = new ProgressionSystem(storage);
+progressionSystem.runLegacyMigration();
 const initialSettings = storage.getSettings();
 let engine = null;
 let waitingWorker = null;
@@ -170,6 +181,7 @@ const menu = new MenuController({
   storage,
   hangarSystem,
   achievementSystem,
+  progressionSystem,
   onStartGame: (sessionOptions) => {
     audioSystem.unlock();
     const bestScore = storage.getBestScore(
@@ -223,6 +235,77 @@ engine.eventBus.on('player:shoot', () => {
   }
 });
 engine.eventBus.on('enemy:hit', () => audioSystem.playHit());
+let xpToastTimer = null;
+function showXpToast(html, isCeremony = false) {
+  const el = document.getElementById('xp-toast');
+  if (!el) return;
+  el.innerHTML = html;
+  el.classList.remove('is-hidden');
+  el.classList.toggle('is-ceremony', Boolean(isCeremony));
+  if (xpToastTimer) clearTimeout(xpToastTimer);
+  xpToastTimer = setTimeout(() => {
+    el.classList.add('is-hidden');
+    el.classList.remove('is-ceremony');
+  }, isCeremony ? 4200 : 2200);
+}
+
+let runXp = null;
+function ensureRunXpTracker() {
+  const runId = engine.runMetrics?.runId || 'run_default';
+  if (!runXp || runXp.runId !== runId) {
+    const snap = progressionSystem.getSnapshot();
+    runXp = {
+      runId,
+      levelBefore: snap.level,
+      rankBefore: snap.rank,
+      killXp: 0,
+      bossXp: 0,
+      milestoneXp: 0,
+      achievementXp: 0,
+      totalRunXp: 0,
+      killSeq: 0,
+      leveledUp: false,
+      promoted: false,
+      promotedToRank: null,
+      pendingCeremony: null,
+    };
+  }
+  return runXp;
+}
+
+function handleProgressionResult(res, { bucket = 'killXp', announceToast = false, toastLabel = '' } = {}) {
+  const tracker = ensureRunXpTracker();
+  if (!res || !res.awarded) return;
+  tracker[bucket] = (tracker[bucket] || 0) + res.xpAdded;
+  tracker.totalRunXp += res.xpAdded;
+
+  if (res.promoted) {
+    tracker.leveledUp = true;
+    tracker.promoted = true;
+    tracker.promotedToRank = res.newRank;
+    audioSystem.playRankPromotion();
+    hapticSystem.trigger('rankPromotion');
+    const ceremonyHtml = `<strong>🎖️ PROMOSI PANGKAT!</strong> Lv ${res.previousLevel} → <strong>Lv ${res.newLevel}</strong> • <span style="color:${res.newRank.color}">${res.newRank.name}</span>`;
+    if (engine.entities?.boss && engine.entities.boss.active) {
+      tracker.pendingCeremony = ceremonyHtml;
+    } else {
+      showXpToast(ceremonyHtml, true);
+    }
+  } else if (res.leveledUp) {
+    tracker.leveledUp = true;
+    audioSystem.playLevelUp();
+    hapticSystem.trigger('levelUp');
+    const lvlHtml = `<strong>⬆️ LEVEL UP!</strong> Lv ${res.previousLevel} → <strong>Lv ${res.newLevel}</strong>`;
+    if (engine.entities?.boss && engine.entities.boss.active) {
+      tracker.pendingCeremony = lvlHtml;
+    } else {
+      showXpToast(lvlHtml, true);
+    }
+  } else if (announceToast && res.xpAdded > 0) {
+    showXpToast(`+${res.xpAdded} XP${toastLabel ? ` • ${toastLabel}` : ''}`, false);
+  }
+}
+
 engine.eventBus.on('enemy:destroyed', ({ enemy }) => {
   audioSystem.playExplosion();
   if (enemy) {
@@ -232,6 +315,22 @@ engine.eventBus.on('enemy:destroyed', ({ enemy }) => {
       modernRenderer.spawnExplosion(enemy.x, enemy.y, '#f97316', 14);
       modernRenderer.triggerShake(4, 0.14);
     }
+    const tracker = ensureRunXpTracker();
+    tracker.killSeq += 1;
+    const baseXP = getEnemyXpReward(enemy);
+    const isElite = baseXP >= XP_REWARDS.enemies.elite;
+    const res = progressionSystem.awardXP({
+      rewardId: `${tracker.runId}:kill:${tracker.killSeq}`,
+      baseXP,
+      difficulty: engine.session.difficulty,
+      applyDifficultyMultiplier: true,
+      source: 'enemy_kill',
+    });
+    handleProgressionResult(res, {
+      bucket: 'killXp',
+      announceToast: isElite,
+      toastLabel: isElite ? 'Musuh Elite' : '',
+    });
   }
 });
 engine.eventBus.on('boss:warning', () => {
@@ -264,6 +363,25 @@ engine.eventBus.on('boss:defeated', ({ boss }) => {
     } else if (engine.renderer === modernRenderer) {
       modernRenderer.spawnExplosion(boss.x, boss.y, '#facc15', 32);
       modernRenderer.triggerShake(10, 0.35);
+    }
+    const tracker = ensureRunXpTracker();
+    const bossLevel = engine.levelSystem?.currentLevelNumber || engine.state.bossesDefeated || 1;
+    const baseXP = getBossXpReward(engine.session.visualMode, bossLevel);
+    const res = progressionSystem.awardXP({
+      rewardId: `${tracker.runId}:boss:${boss.id || bossLevel}:${engine.state.bossesDefeated || 1}`,
+      baseXP,
+      difficulty: engine.session.difficulty,
+      applyDifficultyMultiplier: true,
+      source: 'boss_defeated',
+    });
+    handleProgressionResult(res, {
+      bucket: 'bossXp',
+      announceToast: true,
+      toastLabel: boss.name || 'Boss Dikalahkan',
+    });
+    if (tracker.pendingCeremony) {
+      showXpToast(tracker.pendingCeremony, true);
+      tracker.pendingCeremony = null;
     }
   }
 });
@@ -350,6 +468,33 @@ engine.eventBus.on('level:completed', ({ mode, levelNumber }) => {
   const totalLevels = mode === 'modern' ? 15 : 8;
   storage.completeCampaignLevel(mode, engine.session.difficulty, levelNumber, totalLevels);
   hangarSystem.syncRetroactiveUnlocks();
+  const tracker = ensureRunXpTracker();
+  const lvlRes = progressionSystem.awardXP({
+    rewardId: `${tracker.runId}:level:${mode}:${levelNumber}`,
+    baseXP: XP_REWARDS.milestones.levelComplete,
+    difficulty: engine.session.difficulty,
+    applyDifficultyMultiplier: true,
+    source: 'level_complete',
+  });
+  handleProgressionResult(lvlRes, {
+    bucket: 'milestoneXp',
+    announceToast: true,
+    toastLabel: `Level ${levelNumber} Selesai`,
+  });
+  if (mode === 'modern' && levelNumber % 3 === 0) {
+    const chapRes = progressionSystem.awardXP({
+      rewardId: `${tracker.runId}:chapter:${mode}:${Math.ceil(levelNumber / 3)}`,
+      baseXP: XP_REWARDS.milestones.chapterComplete,
+      difficulty: engine.session.difficulty,
+      applyDifficultyMultiplier: true,
+      source: 'chapter_complete',
+    });
+    handleProgressionResult(chapRes, {
+      bucket: 'milestoneXp',
+      announceToast: true,
+      toastLabel: `Chapter ${Math.ceil(levelNumber / 3)} Selesai`,
+    });
+  }
   menu.refreshAll();
 });
 
@@ -361,6 +506,95 @@ function finalizeRun(summary, completed) {
   // Record gameplay stats once (separated from player name/score saving)
   const statResult = storage.recordGameplayStats(summary);
   const newAchievements = achievementSystem.evaluateRunSummary(summary) || [];
+
+  const tracker = ensureRunXpTracker();
+  if (summary.gameType === 'survival' && (summary.reached || 0) > 0) {
+    let waveBaseTotal = 0;
+    for (let w = 1; w <= summary.reached; w++) {
+      waveBaseTotal += getSurvivalWaveXpReward(w);
+    }
+    const waveRes = progressionSystem.awardXP({
+      rewardId: `${tracker.runId}:survival_waves:${summary.reached}`,
+      baseXP: waveBaseTotal,
+      difficulty: summary.difficulty,
+      applyDifficultyMultiplier: true,
+      source: 'survival_waves',
+    });
+    handleProgressionResult(waveRes, { bucket: 'milestoneXp', announceToast: false });
+  }
+
+  if (completed) {
+    let completeKey = null;
+    let completeBase = 0;
+    if (summary.gameType === 'campaign' && summary.visualMode === 'classic') {
+      completeKey = 'classic_campaign';
+      completeBase = XP_REWARDS.milestones.classicCampaignComplete;
+    } else if (summary.gameType === 'campaign' && summary.visualMode === 'modern') {
+      completeKey = 'modern_campaign';
+      completeBase = XP_REWARDS.milestones.modernCampaignComplete;
+    } else if (summary.gameType === 'bossRush' && summary.visualMode === 'classic') {
+      completeKey = 'classic_bossrush';
+      completeBase = XP_REWARDS.milestones.classicBossRushComplete;
+    } else if (summary.gameType === 'bossRush' && summary.visualMode === 'modern') {
+      completeKey = 'modern_bossrush';
+      completeBase = XP_REWARDS.milestones.modernBossRushComplete;
+    }
+    if (completeKey && completeBase > 0) {
+      const compRes = progressionSystem.awardXP({
+        rewardId: `${tracker.runId}:complete:${completeKey}`,
+        baseXP: completeBase,
+        difficulty: summary.difficulty,
+        applyDifficultyMultiplier: true,
+        source: completeKey,
+      });
+      handleProgressionResult(compRes, { bucket: 'milestoneXp', announceToast: false });
+    }
+  }
+
+  for (const ach of newAchievements) {
+    const achId = typeof ach === 'string' ? ach : ach.id;
+    if (!achId) continue;
+    const achRes = progressionSystem.awardXP({
+      rewardId: `ach:${achId}`,
+      baseXP: getAchievementXpReward(ach),
+      difficulty: summary.difficulty,
+      applyDifficultyMultiplier: false,
+      source: 'achievement',
+    });
+    handleProgressionResult(achRes, { bucket: 'achievementXp', announceToast: false });
+  }
+
+  const snapAfter = progressionSystem.getSnapshot();
+  progressionSystem.recordSessionSummary({
+    runId: tracker.runId,
+    visualMode: summary.visualMode,
+    gameMode: summary.gameType,
+    difficulty: summary.difficulty,
+    xpEarned: tracker.totalRunXp,
+    levelBefore: tracker.levelBefore,
+    levelAfter: snapAfter.level,
+    promotedToRankId: tracker.promotedToRank ? tracker.promotedToRank.id : null,
+  });
+
+  const xpSummary = {
+    killXp: tracker.killXp,
+    bossXp: tracker.bossXp,
+    milestoneXp: tracker.milestoneXp,
+    achievementXp: tracker.achievementXp,
+    difficultyMultiplier: getDifficultyXpMultiplier(summary.difficulty),
+    totalRunXp: tracker.totalRunXp,
+    levelBefore: tracker.levelBefore,
+    levelAfter: snapAfter.level,
+    rankBefore: tracker.rankBefore,
+    rankAfter: snapAfter.rank,
+    leveledUp: snapAfter.level > tracker.levelBefore,
+    promoted: snapAfter.rank.id !== tracker.rankBefore.id,
+    isMaxLevel: snapAfter.isMaxLevel,
+    progressPercent: snapAfter.progressPercent,
+    currentLevelXP: snapAfter.currentLevelXP,
+    nextLevelXP: snapAfter.nextLevelXP,
+  };
+
   if (statResult.isNewHighScore) {
     audioSystem.playNewRecord();
   } else if (completed) {
@@ -377,6 +611,7 @@ function finalizeRun(summary, completed) {
     isNewHighScore: statResult.isNewHighScore,
     highScore: statResult.highScore,
     newAchievements,
+    xpSummary,
     onSaveScore: (playerName) => {
       const saveRes = storage.saveScoreEntry({ ...summary, playerName });
       if (saveRes.ok) {

@@ -23,7 +23,7 @@
     <header class="app-header">
       <div class="brand">
         <h1>SPACE IMPACT: REBORN</h1>
-        <span class="version-badge" id="version-badge">v1.0.0</span>
+        <span class="version-badge" id="version-badge">v1.3.0</span>
       </div>
 
       <div class="action-bar">
@@ -59,6 +59,7 @@
             <div id="floating-joystick-knob" class="floating-joystick-knob"></div>
           </div>
         </div>
+        <div id="xp-toast" class="xp-toast is-hidden" role="status" aria-live="polite"></div>
       </div>
     </main>
 
@@ -120,7 +121,7 @@
           <button type="button" class="btn btn-lg" id="menu-btn-continue">Lanjutkan Permainan</button>
           <button type="button" class="btn" data-open-panel="galaxymap">Peta Galaksi</button>
           <button type="button" class="btn" data-open-panel="hangar">🚀 Hangar Multiverse</button>
-          <button type="button" class="btn" data-open-panel="profile">Profil &amp; Hall of Fame</button>
+          <button type="button" class="btn" data-open-panel="profile">🎖️ Profil Pilot</button>
           <button type="button" class="btn" data-open-panel="highscores">Skor Tertinggi</button>
           <button type="button" class="btn" data-open-panel="history">Riwayat Permainan</button>
           <button type="button" class="btn" data-open-panel="achievements">Pencapaian</button>
@@ -136,7 +137,7 @@
         </nav>
 
         <div class="menu-footer">
-          <span id="menu-version">Versi v1.2.4 • Stable</span>
+          <span id="menu-version">Versi v1.3.0 • Stable</span>
           <span id="offline-status">Memeriksa dukungan offline...</span>
         </div>
       </section>
@@ -283,8 +284,11 @@
 
       <!-- Local Profile & Hall of Fame Panel -->
       <section class="menu-panel" data-panel="profile">
-        <h3>Profil Pemain &amp; Hall of Fame</h3>
+        <h3>🎖️ Profil Pilot &amp; Pangkat</h3>
+        <div id="profile-header-card" class="profile-header-card"></div>
         <div id="profile-hof-list" class="stats-grid"></div>
+        <h4 style="margin:12px 0 6px;font-size:0.95rem;">Riwayat XP Terbaru</h4>
+        <div id="profile-xp-history" class="score-list" style="max-height:24dvh;overflow-y:auto;"></div>
         <div class="panel-actions">
           <button type="button" class="btn" data-open-panel="home">Kembali</button>
         </div>
@@ -563,6 +567,7 @@
         <h3 id="result-title">PERMAINAN BERAKHIR</h3>
         <p id="result-badge" class="muted-text"></p>
         <div id="result-details" class="stats-grid"></div>
+        <div id="result-xp-box" class="result-xp-box"></div>
         <div id="result-achievements" class="muted-text" style="margin:8px 0;"></div>
         <div class="form-grid" style="margin-top:10px;">
           <label class="field">

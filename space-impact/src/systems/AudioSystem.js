@@ -355,4 +355,19 @@ export class AudioSystem {
     this._playTone({ type: 'square', startFreq: 330, duration: 0.12, gain: 0.14, delay: 0.14 });
     return this._playTone({ type: 'square', startFreq: 262, duration: 0.24, gain: 0.16, delay: 0.28 });
   }
+
+  playLevelUp() {
+    this._playTone({ type: 'triangle', startFreq: 523.25, duration: 0.08, gain: 0.16, delay: 0 });
+    this._playTone({ type: 'triangle', startFreq: 659.25, duration: 0.08, gain: 0.16, delay: 0.08 });
+    this._playTone({ type: 'triangle', startFreq: 783.99, duration: 0.09, gain: 0.17, delay: 0.16 });
+    return this._playTone({ type: 'triangle', startFreq: 1046.5, duration: 0.2, gain: 0.19, delay: 0.25 });
+  }
+
+  playRankPromotion() {
+    this._playTone({ type: 'square', startFreq: 523.25, duration: 0.09, gain: 0.15, delay: 0 });
+    this._playTone({ type: 'square', startFreq: 659.25, duration: 0.09, gain: 0.15, delay: 0.09 });
+    this._playTone({ type: 'square', startFreq: 783.99, duration: 0.09, gain: 0.16, delay: 0.18 });
+    this._playTone({ type: 'triangle', startFreq: 1046.5, duration: 0.12, gain: 0.18, delay: 0.27 });
+    return this._playTone({ type: 'triangle', startFreq: 1318.51, duration: 0.26, gain: 0.2, delay: 0.39 });
+  }
 }

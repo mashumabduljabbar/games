@@ -23,10 +23,11 @@ function escapeHtml(str) {
 }
 
 export class MenuController {
-  constructor({ storage, hangarSystem = null, achievementSystem = null, onStartGame, onSettingsChanged }) {
+  constructor({ storage, hangarSystem = null, achievementSystem = null, progressionSystem = null, onStartGame, onSettingsChanged }) {
     this.storage = storage;
     this.hangarSystem = hangarSystem;
     this.achievementSystem = achievementSystem;
+    this.progressionSystem = progressionSystem;
     this.onStartGame = onStartGame;
     this.onSettingsChanged = onSettingsChanged;
 
@@ -51,6 +52,7 @@ export class MenuController {
     isNewHighScore,
     highScore,
     newAchievements = [],
+    xpSummary = null,
     onSaveScore,
     onReplay,
   }) {
@@ -98,6 +100,36 @@ export class MenuController {
         <div class="stat-item"><span>Durasi</span><strong>${Math.round(summary.durationSeconds)} dtk</strong></div>
         <div class="stat-item"><span>Akurasi / Combo</span><strong>${accuracy}% • x${summary.bestCombo || 1}</strong></div>
       `;
+    }
+    const xpBoxEl = document.getElementById('result-xp-box');
+    if (xpBoxEl) {
+      if (xpSummary) {
+        const promoBanner = xpSummary.promoted
+          ? `<div class="xp-ceremony-banner">🎖️ <strong>PROMOSI PANGKAT!</strong> <img src="${xpSummary.rankBefore.badgePath}" alt="" class="rank-badge-xs"> ${escapeHtml(xpSummary.rankBefore.name)} → <img src="${xpSummary.rankAfter.badgePath}" alt="" class="rank-badge-xs"> <strong style="color:${xpSummary.rankAfter.color}">${escapeHtml(xpSummary.rankAfter.name)}</strong></div>`
+          : xpSummary.leveledUp
+            ? `<div class="xp-ceremony-banner">⬆️ <strong>LEVEL UP!</strong> Lv ${xpSummary.levelBefore} → <strong>Lv ${xpSummary.levelAfter}</strong></div>`
+            : '';
+        const progressLabel = xpSummary.isMaxLevel
+          ? 'MAX LEVEL (100)'
+          : `${xpSummary.currentLevelXP.toLocaleString('id-ID')} / ${xpSummary.nextLevelXP.toLocaleString('id-ID')} XP (${xpSummary.progressPercent}%)`;
+        xpBoxEl.innerHTML = `
+          ${promoBanner}
+          <div class="xp-summary-head">
+            <span><strong>+${xpSummary.totalRunXp.toLocaleString('id-ID')} XP</strong> (Kesulitan ×${xpSummary.difficultyMultiplier.toFixed(2)})</span>
+            <span>Lv ${xpSummary.levelBefore} → <strong>Lv ${xpSummary.levelAfter}</strong></span>
+          </div>
+          <div class="xp-bar-track"><div class="xp-bar-fill" style="width:${xpSummary.progressPercent}%"></div></div>
+          <div class="xp-breakdown-row">
+            <span>Kill: +${xpSummary.killXp}</span>
+            <span>Boss: +${xpSummary.bossXp}</span>
+            <span>Misi/Wave: +${xpSummary.milestoneXp}</span>
+            <span>Ach: +${xpSummary.achievementXp}</span>
+            <span>${progressLabel}</span>
+          </div>
+        `;
+      } else {
+        xpBoxEl.innerHTML = '';
+      }
     }
     if (achEl) {
       achEl.innerHTML =
@@ -432,31 +464,79 @@ export class MenuController {
   }
 
   _renderProfileHallOfFame() {
+    const headerEl = document.getElementById('profile-header-card');
     const el = document.getElementById('profile-hof-list');
+    const histEl = document.getElementById('profile-xp-history');
     if (!el) return;
     const s = this.storage.getStats();
     const set = this.storage.getSettings();
     const ach = this.achievementSystem ? this.achievementSystem.getSummary() : { unlocked: 0, total: 40, percent: 0 };
-    const classicBest = Math.max(
-      this.storage.getBestScore('classic', 'campaign', 'easy'),
-      this.storage.getBestScore('classic', 'campaign', 'normal'),
-      this.storage.getBestScore('classic', 'campaign', 'hard')
-    );
-    const modernBest = Math.max(
-      this.storage.getBestScore('modern', 'campaign', 'easy'),
-      this.storage.getBestScore('modern', 'campaign', 'normal'),
-      this.storage.getBestScore('modern', 'campaign', 'hard')
-    );
+    const hangarSum = this.hangarSystem ? this.hangarSystem.getSummary() : { unlocked: 1, total: 16 };
+    const prog = this.progressionSystem ? this.progressionSystem.getSnapshot() : null;
+    const classicProg = this.storage.getCampaignProgress('classic', set.difficulty || 'normal');
+    const modernProg = this.storage.getCampaignProgress('modern', set.difficulty || 'normal');
+    const pilotName = set.playerName || 'Pilot';
+    const initials = pilotName.slice(0, 2).toUpperCase();
+
+    if (headerEl && prog) {
+      const nextLabel = prog.isMaxLevel
+        ? 'MAX LEVEL — Multiverse Legend'
+        : `${prog.currentLevelXP.toLocaleString('id-ID')} / ${prog.nextLevelXP.toLocaleString('id-ID')} XP (Kurang ${prog.xpToNextLevel.toLocaleString('id-ID')} XP)`;
+      headerEl.innerHTML = `
+        <div class="pilot-avatar" aria-hidden="true">${escapeHtml(initials)}</div>
+        <div class="pilot-meta">
+          <div class="pilot-title-row">
+            <strong>${escapeHtml(pilotName)}</strong>
+            <span class="rank-pill" style="border-color:${prog.rank.color};color:${prog.rank.color}">
+              <img src="${prog.rank.badgePath}" alt="${escapeHtml(prog.rank.name)}" class="rank-badge-sm" />
+              ${escapeHtml(prog.rank.name)} • Lv ${prog.level}${prog.isMaxLevel ? ' (MAX)' : ''}
+            </span>
+          </div>
+          <div class="xp-bar-track"><div class="xp-bar-fill" style="width:${prog.progressPercent}%"></div></div>
+          <div class="muted-text" style="font-size:0.78rem;margin-top:4px;">
+            Total XP: <strong>${prog.totalXP.toLocaleString('id-ID')}</strong> • ${nextLabel}
+          </div>
+        </div>
+      `;
+    }
+
+    const firstPlayedStr = prog?.firstPlayedAt
+      ? new Date(prog.firstPlayedAt).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' })
+      : '-';
+
     el.innerHTML = `
-      <div class="stat-item"><span>Nama Pilot</span><strong>${escapeHtml(set.playerName || 'Pilot')}</strong></div>
-      <div class="stat-item"><span>Total Permainan / Durasi</span><strong>${s.gamesPlayed} • ${Math.round(s.totalDurationSeconds)} dtk</strong></div>
-      <div class="stat-item"><span>Classic Campaign Best</span><strong>${classicBest}</strong></div>
-      <div class="stat-item"><span>Modern Campaign Best</span><strong>${modernBest}</strong></div>
-      <div class="stat-item"><span>Survival Best Wave</span><strong>Gelombang ${s.highestSurvivalWave}</strong></div>
-      <div class="stat-item"><span>Boss Rush Tercepat</span><strong>${s.fastestBossRushSeconds !== null ? `${s.fastestBossRushSeconds} dtk` : '-'}</strong></div>
-      <div class="stat-item"><span>Total Boss Dikalahkan</span><strong>${s.bossesDefeated}</strong></div>
-      <div class="stat-item"><span>Pencapaian</span><strong>${ach.unlocked}/${ach.total} (${ach.percent}%)</strong></div>
+      <div class="stat-item"><span>Total Permainan (M / K)</span><strong>${s.gamesPlayed} (${s.wins}M / ${s.losses}K)</strong></div>
+      <div class="stat-item"><span>Total Kill / Boss</span><strong>${s.enemiesDestroyed} / ${s.bossesDefeated}</strong></div>
+      <div class="stat-item"><span>Total Skor Sepanjang Waktu</span><strong>${(s.totalScore || 0).toLocaleString('id-ID')}</strong></div>
+      <div class="stat-item"><span>Waktu Bermain</span><strong>${Math.round(s.totalDurationSeconds)} dtk</strong></div>
+      <div class="stat-item"><span>Classic / Modern Campaign</span><strong>${classicProg.completedLevels.length}/8 • ${modernProg.completedLevels.length}/15</strong></div>
+      <div class="stat-item"><span>Survival Wave Tertinggi</span><strong>Gelombang ${s.highestSurvivalWave}</strong></div>
+      <div class="stat-item"><span>Boss Rush Terbaik</span><strong>${s.fastestBossRushSeconds !== null ? `${s.fastestBossRushSeconds} dtk` : '-'}</strong></div>
+      <div class="stat-item"><span>Koleksi Unit / Pencapaian</span><strong>${hangarSum.unlocked}/${hangarSum.total} • ${ach.unlocked}/${ach.total}</strong></div>
+      <div class="stat-item"><span>Pertama Bermain</span><strong>${firstPlayedStr}</strong></div>
     `;
+
+    if (histEl && prog) {
+      const items = prog.xpHistory.slice(0, 20);
+      if (items.length === 0) {
+        histEl.innerHTML = '<div class="score-row"><span>Belum ada riwayat XP.</span></div>';
+      } else {
+        histEl.innerHTML = items
+          .map((item) => {
+            const dt = new Date(item.timestamp).toLocaleString('id-ID', {
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+            const mLbl = MODE_LABELS[item.visualMode] || item.visualMode;
+            const gLbl = TYPE_LABELS[item.gameMode] || item.gameMode;
+            const promo = item.promotedToRankName ? ` • 🎖️ ${escapeHtml(item.promotedToRankName)}` : '';
+            return `<div class="score-row"><span><strong>+${item.xpEarned} XP</strong> • ${mLbl} ${gLbl} (${item.difficulty}) • Lv ${item.levelBefore}→${item.levelAfter}${promo}</span><small>${dt}</small></div>`;
+          })
+          .join('');
+      }
+    }
   }
 
   _renderEncyclopedia() {
@@ -761,7 +841,9 @@ export class MenuController {
     const summary = this.hangarSystem.getSummary();
     const pct = Math.round((summary.unlocked / Math.max(1, summary.total)) * 100);
     if (summaryEl) {
-      summaryEl.textContent = `Koleksi: ${summary.unlocked}/${summary.total} (${pct}%) • Pesawat ${summary.shipsUnlocked}/${summary.shipsTotal} • Karakter ${summary.charactersUnlocked}/${summary.charactersTotal} • Aktif: ${summary.selected.name}`;
+      const prog = this.progressionSystem ? this.progressionSystem.getSnapshot() : null;
+      const rankTag = prog ? ` • 🎖️ Lv ${prog.level} ${prog.rank.name}` : '';
+      summaryEl.textContent = `Koleksi: ${summary.unlocked}/${summary.total} (${pct}%) • Pesawat ${summary.shipsUnlocked}/${summary.shipsTotal} • Karakter ${summary.charactersUnlocked}/${summary.charactersTotal} • Aktif: ${summary.selected.name}${rankTag}`;
     }
 
     const allUnits = this.hangarSystem.getAllUnitsWithStatus();

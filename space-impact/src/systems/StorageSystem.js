@@ -1,3 +1,5 @@
+import { createDefaultProgressionData } from './ProgressionSystem.js';
+
 export const STORAGE_KEY = 'space_impact_reborn_save';
 export const STORAGE_SCHEMA_VERSION = 4;
 export const MAX_HIGH_SCORES_PER_CATEGORY = 10;
@@ -90,6 +92,7 @@ export function createDefaultSaveData() {
       bestCombo: 0,
     },
     achievements: {},
+    progression: createDefaultProgressionData(),
   };
 }
 
@@ -537,6 +540,22 @@ export class StorageSystem {
     }
     this.save();
     return diffProg;
+  }
+
+  getProgressionData() {
+    if (!this.data.progression || typeof this.data.progression !== 'object') {
+      this.data.progression = createDefaultProgressionData();
+    }
+    return this.data.progression;
+  }
+
+  saveProgressionData(progressionData) {
+    this.data.progression = {
+      ...createDefaultProgressionData(),
+      ...(progressionData || {}),
+    };
+    this.save();
+    return this.data.progression;
   }
 
   resetControlSettings() {

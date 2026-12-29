@@ -17,6 +17,8 @@ export const HAPTIC_PATTERNS = Object.freeze({
   bossDefeated: { pattern: [80, 50, 80, 50, 150], priority: 5, cooldownMs: 600 },
   gameOver: { pattern: [150, 100, 150], priority: 5, cooldownMs: 600 },
   chapterComplete: { pattern: [60, 40, 60, 40, 140], priority: 5, cooldownMs: 600 },
+  levelUp: { pattern: [40, 35, 65], priority: 4, cooldownMs: 400 },
+  rankPromotion: { pattern: [60, 40, 60, 40, 120], priority: 5, cooldownMs: 600 },
 });
 
 const INTENSITY_SCALES = Object.freeze({

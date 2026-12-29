@@ -1,11 +1,28 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.2.6`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.3.0`;
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './version.json',
+  './src/config/progression.config.js',
+  './src/systems/ProgressionSystem.js',
+  './assets/ranks/cadet.svg',
+  './assets/ranks/rookie-pilot.svg',
+  './assets/ranks/junior-pilot.svg',
+  './assets/ranks/senior-pilot.svg',
+  './assets/ranks/lieutenant.svg',
+  './assets/ranks/captain.svg',
+  './assets/ranks/major.svg',
+  './assets/ranks/commander.svg',
+  './assets/ranks/colonel.svg',
+  './assets/ranks/fleet-captain.svg',
+  './assets/ranks/commodore.svg',
+  './assets/ranks/admiral.svg',
+  './assets/ranks/galactic-admiral.svg',
+  './assets/ranks/supreme-commander.svg',
+  './assets/ranks/multiverse-legend.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/modern/ships/starfighter.png',
