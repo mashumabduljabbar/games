@@ -11,6 +11,8 @@ import { EntityManager } from './EntityManager.js';
 import { Player } from '../entities/Player.js';
 import { Enemy } from '../entities/Enemy.js';
 import { Boss } from '../entities/Boss.js';
+import { PowerUp } from '../entities/PowerUp.js';
+import { POWERUPS_CONFIG } from '../config/weapons.config.js';
 import { CollisionSystem } from '../systems/CollisionSystem.js';
 import { ScoreSystem } from '../systems/ScoreSystem.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
@@ -211,6 +213,7 @@ export class GameEngine {
     this.advancedBossAttackSystem = this.levelSystem.advancedBossRush
       ? new AdvancedBossAttackSystem({ difficulty, arenaWidth: this.bounds.width, arenaHeight: this.bounds.height })
       : null;
+    this._advAttackIdleTimer = 5.0;
     this.bestScoreForSession = bestScore;
     this.difficultyConfig = getDifficultyConfig(difficulty);
     this.player.startingLives = this.difficultyConfig.startingLives;
@@ -457,6 +460,8 @@ export class GameEngine {
     const boss = new Boss(effectiveCfg, this.bounds.width, this.bounds.height);
     if (this.advancedBossAttackSystem) {
       this.advancedBossAttackSystem.reset();
+      this.advancedBossAttackSystem.itemSpawnTimer = 9.0; // First item within 8-12s
+      this._advAttackIdleTimer = 5.5; // First special attack within 5-10s
     }
     this.entities.setBoss(boss);
     this.eventBus.emit('boss:spawned', { boss });
@@ -685,6 +690,39 @@ export class GameEngine {
       if (this.entities.boss.entered && this.levelSystem.active) {
         this.levelSystem.markBossEntered();
       }
+      // 5b. Advanced Boss Rush runtime: unique special attacks + dynamic power-ups
+      if (this.entities.boss.entered && this.advancedBossAttackSystem) {
+        if (!this.advancedBossAttackSystem.activeAttack) {
+          this._advAttackIdleTimer = Math.max(0, (this._advAttackIdleTimer ?? 5.5) - dt);
+          if (this._advAttackIdleTimer <= 0) {
+            const phaseIdx = (this.entities.boss.currentPhaseIndex ?? 0) + 1;
+            const started = this.advancedBossAttackSystem.startAttack(
+              this.entities.boss.id || 'modern_01',
+              phaseIdx,
+              this.player.y
+            );
+            this._advAttackIdleTimer = started ? 2.5 : 1.0;
+          }
+        }
+        const advRes = this.advancedBossAttackSystem.update(dt, {
+          paused: false,
+          player: this.player,
+          activeItemsCount: this.entities.powerUps.length,
+        });
+        if (advRes.damageTick > 0) {
+          this.combatSystem.handlePlayerDamaged(this.player, advRes.damageTick, () => this.triggerGameOver());
+        }
+        if (advRes.spawnPowerUp) {
+          const def =
+            POWERUPS_CONFIG.types.find((t) => t.id === advRes.spawnPowerUp.powerUpId) ||
+            POWERUPS_CONFIG.types[0];
+          if (def) {
+            this.entities.addPowerUp(
+              new PowerUp({ x: advRes.spawnPowerUp.x, y: advRes.spawnPowerUp.y, definition: def })
+            );
+          }
+        }
+      }
     }
 
     // 6. Update power-ups
@@ -747,6 +785,8 @@ export class GameEngine {
         bestScore: this.bestScoreForSession,
         bossPhaseNotice: this.bossPhaseNotice,
         pickupNotice: this.pickupNotice,
+        advancedBossAttack: this.advancedBossAttackSystem?.activeAttack || null,
+        bossRushVariant: this.session.bossRushVariant || 'standard_original',
       });
     }
   }

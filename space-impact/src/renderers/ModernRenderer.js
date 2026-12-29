@@ -162,6 +162,11 @@ export class ModernRenderer extends BaseRenderer {
       this._drawModernEnemy(ctx, entityManager.enemies[i], palette, activeTheme);
     }
 
+    // Advanced Boss Rush Special Attack (Telegraph / Lightning Beam / Hazard)
+    if (systems.advancedBossAttack) {
+      this._drawAdvancedBossAttack(ctx, systems.advancedBossAttack, entityManager.boss);
+    }
+
     // Boss
     if (entityManager.boss && entityManager.boss.active) {
       this._drawModernBoss(ctx, entityManager.boss);
@@ -199,6 +204,10 @@ export class ModernRenderer extends BaseRenderer {
     if (combatSystem && combatSystem.megaBombFlashTimer > 0) {
       ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.6, combatSystem.megaBombFlashTimer * 1.6).toFixed(2)})`;
       ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    }
+
+    if (systems.levelSystem?.gameType === 'bossRush') {
+      this._drawBossRushVariantBadge(ctx, systems.levelSystem, systems.bossRushVariant);
     }
 
     ctx.restore();
@@ -844,6 +853,91 @@ export class ModernRenderer extends BaseRenderer {
     ctx.fillStyle = '#fbbf24';
     ctx.font = '800 40px system-ui, sans-serif';
     ctx.fillText(`${countdown}`, centerX, topY + 188, maxW);
+    ctx.restore();
+  }
+
+  _drawBossRushVariantBadge(ctx, levelSystem, variantId) {
+    const isAdv = Boolean(levelSystem?.advancedBossRush);
+    const isExp = Boolean(levelSystem?.expandedBossRush);
+    const label = isAdv
+      ? `⚡ ADVANCED BOSS RUSH (${isExp ? '20 BOSS' : '15 BOSS'})`
+      : `STANDARD BOSS RUSH (${isExp ? '20 BOSS' : '15 BOSS'})`;
+    ctx.save();
+    ctx.font = '800 12px system-ui, sans-serif';
+    const w = Math.min(280, Math.max(180, ctx.measureText(label).width + 22));
+    const x = Math.round((this.logicalWidth - w) / 2);
+    const y = 76;
+    ctx.fillStyle = isAdv ? 'rgba(127, 29, 29, 0.85)' : 'rgba(15, 23, 42, 0.8)';
+    ctx.strokeStyle = isAdv ? '#facc15' : '#38bdf8';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(x, y, w, 22);
+    ctx.strokeRect(x, y, w, 22);
+    ctx.fillStyle = isAdv ? '#fef08a' : '#bae6fd';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, this.logicalWidth / 2, y + 15, w - 10);
+    ctx.restore();
+  }
+
+  _drawAdvancedBossAttack(ctx, atk, boss) {
+    if (!atk || !atk.spec) return;
+    const { stage, hazardTop, hazardBottom, lockedY, spec } = atk;
+    const bandH = Math.max(24, hazardBottom - hazardTop);
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 14);
+
+    ctx.save();
+    if (stage === 'preparation') {
+      if (boss && boss.active) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 3 + pulse * 3;
+        ctx.beginPath();
+        ctx.arc(boss.x, boss.y, 44 + pulse * 18, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fde047';
+      ctx.font = '800 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`⚡ MENGISI ENERGI: ${spec.name}`, this.logicalWidth / 2, 114, 460);
+    } else if (stage === 'warning') {
+      ctx.fillStyle = `rgba(239, 68, 68, ${(0.18 + pulse * 0.16).toFixed(2)})`;
+      ctx.fillRect(0, hazardTop, this.logicalWidth, bandH);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([12, 8]);
+      ctx.strokeRect(0, hazardTop, this.logicalWidth, bandH);
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fecaca';
+      ctx.font = '800 15px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`⚠️ HINDARI! ${spec.name}`, this.logicalWidth / 2, lockedY + 5, 520);
+    } else if (stage === 'attack') {
+      const colorMap = {
+        lightning_beam: '#38bdf8',
+        energy_laser: '#f43f5e',
+        frost_wave: '#7dd3fc',
+        firestorm: '#f97316',
+        gravity_singularity: '#a855f7',
+        portal_attack: '#c084fc',
+        meteor_strike: '#fb923c',
+      };
+      const beamColor = colorMap[spec.attackType] || '#facc15';
+      ctx.fillStyle = beamColor;
+      ctx.globalAlpha = 0.42 + pulse * 0.25;
+      ctx.fillRect(0, hazardTop, this.logicalWidth, bandH);
+      // Bright inner core
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(0, lockedY - bandH * 0.16, this.logicalWidth, bandH * 0.32);
+      // Lightning jagged arc overlay
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, lockedY);
+      for (let x = 40; x <= this.logicalWidth; x += 40) {
+        const jitter = Math.sin(this.time * 40 + x) * (bandH * 0.22);
+        ctx.lineTo(x, lockedY + jitter);
+      }
+      ctx.stroke();
+    }
     ctx.restore();
   }
 }

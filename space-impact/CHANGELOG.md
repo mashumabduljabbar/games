@@ -2,6 +2,20 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.10.2] - 2026-12-29 — Immersive Display & Advanced Boss Rush Runtime Integration Fix
+
+### Fixed (3 UAT P0 Findings)
+1. **Immersive Desktop & Mobile Full-Viewport Arena (`src/styles/main.css`)**: menghapus batas `max-width: 960px; max-height: 68dvh;` pada `.canvas-frame` saat `body.is-playing` aktif, menyembunyikan `.debug-bar` & footer `.control-info`, dan memaksimalkan arena 16:9 secara proporsional (`scale > 1.0×` pada desktop 1080p/1440p tanpa stretching).
+2. **Dynamic Power-Up Runtime Spawning (`src/core/GameEngine.js`)**: menjalankan `this.advancedBossAttackSystem.update(dt)` di dalam `GameEngine.update(dt)` sehingga item HP, 1UP, Shield, BOM, dan senjata benar-benar di-spawn sebagai entity `PowerUp` nyata di arena (item pertama 8–12 dtk, berikutnya 12–18 dtk).
+3. **Unique Boss Special Attacks Runtime & Visuals (`src/core/GameEngine.js`, `src/renderers/ModernRenderer.js`)**: menjalankan siklus `PREPARATION → WARNING → ATTACK → RECOVERY` secara alami sejak boss aktif (5–6 dtk pertama) lengkap dengan visual charging ring, zona warning merah berkedip, Large Lightning Beam / Energy Laser / Frost Wave / Gravity Singularity / Portal, serta label HUD `⚡ ADVANCED BOSS RUSH`.
+
+### Added
+- 5 suite pengujian runtime baru (`tests/v1102-*.test.mjs`) — total **168/168 tests PASSED**.
+- `prompts/v1.10.2_prompt.md` dan `BUG_REGISTER_v1.10.2.md`.
+
+### Changed
+- Versi disinkronkan ke `1.10.2` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.10.2`).
+
 ## [1.10.1] - 2026-12-29 — Advanced Boss Rush Menu Integration, Final Balancing & Stability
 
 ### Fixed (UAT P0)

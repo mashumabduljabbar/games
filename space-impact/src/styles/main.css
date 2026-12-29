@@ -1279,3 +1279,47 @@ body.preview-controls-mode .floating-joystick-base {
   text-align: center;
   line-height: 1.25;
 }
+
+/* === v1.10.2 Immersive Desktop & Mobile Full-Viewport Gameplay === */
+body.is-playing .app-shell {
+  max-width: 100vw;
+  width: 100vw;
+  min-height: 100dvh;
+  padding: 0;
+  gap: 0;
+}
+
+body.is-playing .app-header {
+  position: fixed;
+  top: max(6px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  left: auto;
+  width: auto;
+  padding: 4px 8px;
+  background: rgba(7, 11, 20, 0.55);
+  border-radius: 10px;
+  z-index: 40;
+}
+
+body.is-playing .app-header .brand,
+body.is-playing .app-header .debug-bar,
+body.is-playing .control-info {
+  display: none !important;
+}
+
+body.is-playing .stage-area {
+  width: 100vw;
+  height: 100dvh;
+  padding: 0;
+  margin: 0;
+}
+
+body.is-playing .canvas-frame {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  aspect-ratio: auto;
+  border: none;
+  border-radius: 0;
+}
