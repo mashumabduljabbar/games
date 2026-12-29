@@ -2,6 +2,19 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.10.1] - 2026-12-29 — Advanced Boss Rush Menu Integration, Final Balancing & Stability
+
+### Fixed (UAT P0)
+- **Advanced Boss Rush Menu Integration (`index.html`, `src/ui/MenuController.js`)**: menambahkan pemilih 4 varian Modern Boss Rush (*Standard Original 15 Boss*, *Advanced Original 15 Boss*, *Standard Expanded 20 Boss*, *Advanced Expanded 20 Boss*) pada alur **Menu Utama → Mulai Permainan → Modern → Tantangan Boss** beserta status kunci yang jelas untuk Expanded, dan menampilkan label varian pada Result Screen.
+- **Advanced Boss HP 150% & Attack System (`src/core/GameEngine.js`)**: menerapkan multiplier `1.5×` HP boss dan `AdvancedBossAttackSystem` secara aktif saat pemain memilih varian Advanced Boss Rush.
+
+### Added
+- 5 suite pengujian baru (`tests/v1101-*.test.mjs`) — total **163/163 tests PASSED**.
+- `prompts/v1.10.1_prompt.md`, `RELEASE_NOTES_v1.10.1.md`, dan `BUG_REGISTER_v1.10.1.md`.
+
+### Changed
+- Versi disinkronkan ke `1.10.1` pada `version.json`, `src/config/game.config.js`, `index.html`, dan `sw.js` (`space-impact-cache-v1.10.1`).
+
 ## [1.10.0] - 2026-12-29 — Advanced Boss Rush, Unique Boss Attacks & Dynamic Power-Up System
 
 ### Added

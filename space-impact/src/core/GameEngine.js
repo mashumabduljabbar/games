@@ -19,7 +19,8 @@ import { CharacterCombatSystem } from '../systems/CharacterCombatSystem.js';
 import { BossRushSystem } from '../systems/BossRushSystem.js';
 import { AdvancedCombatSystem, calculateCombatRanking } from '../systems/AdvancedCombatSystem.js';
 import { COMBAT_VERSION } from '../config/combat.config.js';
-import { getBossRushVariant } from '../config/boss-attacks.config.js';
+import { getBossRushVariant, ADVANCED_BOSS_RUSH_MODIFIERS } from '../config/boss-attacks.config.js';
+import { AdvancedBossAttackSystem } from '../systems/AdvancedBossAttackSystem.js';
 
 export class GameEngine {
   constructor({
@@ -207,6 +208,9 @@ export class GameEngine {
     };
     this.levelSystem.expandedBossRush = Boolean(isModernBossRush && variantCfg.expanded);
     this.levelSystem.advancedBossRush = Boolean(isModernBossRush && variantCfg.advanced);
+    this.advancedBossAttackSystem = this.levelSystem.advancedBossRush
+      ? new AdvancedBossAttackSystem({ difficulty, arenaWidth: this.bounds.width, arenaHeight: this.bounds.height })
+      : null;
     this.bestScoreForSession = bestScore;
     this.difficultyConfig = getDifficultyConfig(difficulty);
     this.player.startingLives = this.difficultyConfig.startingLives;
@@ -446,7 +450,14 @@ export class GameEngine {
 
   spawnBoss(bossConfig = BOSSES_CONFIG.vanguardCore) {
     if (this.entities.boss && this.entities.boss.active) return this.entities.boss;
-    const boss = new Boss(bossConfig, this.bounds.width, this.bounds.height);
+    const effectiveCfg =
+      this.levelSystem.advancedBossRush && bossConfig?.maxHp
+        ? { ...bossConfig, maxHp: Math.round(bossConfig.maxHp * ADVANCED_BOSS_RUSH_MODIFIERS.hpMultiplier) }
+        : bossConfig;
+    const boss = new Boss(effectiveCfg, this.bounds.width, this.bounds.height);
+    if (this.advancedBossAttackSystem) {
+      this.advancedBossAttackSystem.reset();
+    }
     this.entities.setBoss(boss);
     this.eventBus.emit('boss:spawned', { boss });
     return boss;

@@ -11,6 +11,7 @@ import {
 } from '../config/upgrade.config.js';
 import { formatCountdown } from '../systems/CalendarSystem.js';
 import { MISSION_STATUS } from '../config/missions.config.js';
+import { getBossRushVariant } from '../config/boss-attacks.config.js';
 
 const MODE_LABELS = { classic: 'Klasik', modern: 'Modern' };
 const TYPE_LABELS = {
@@ -97,10 +98,16 @@ export class MenuController {
     const homeBtn = document.getElementById('btn-result-home');
 
     const modeLabel = MODE_LABELS[summary.visualMode] || 'Klasik';
-    const typeLabel = TYPE_LABELS[summary.gameType] || 'Petualangan';
+    const typeLabel =
+      summary.gameType === 'bossRush' && summary.visualMode === 'modern' && summary.bossRushVariant
+        ? getBossRushVariant(summary.bossRushVariant).label
+        : TYPE_LABELS[summary.gameType] || 'Petualangan';
     const diffLabel =
       summary.difficulty === 'easy' ? 'Mudah' : summary.difficulty === 'hard' ? 'Sulit' : 'Normal';
-    const totalBosses = summary.visualMode === 'modern' ? 15 : 8;
+    const totalBosses =
+      summary.visualMode === 'modern'
+        ? getBossRushVariant(summary.bossRushVariant).bossCount
+        : 8;
     const reachedLabel =
       summary.gameType === 'survival'
         ? `Gelombang ${summary.reached}`
@@ -425,6 +432,9 @@ export class MenuController {
     const diffSel = document.getElementById('setup-difficulty');
     const levelSel = document.getElementById('setup-level');
     const levelField = document.getElementById('setup-level-field');
+    const brVariantSel = document.getElementById('setup-bossrush-variant');
+    const brVariantField = document.getElementById('setup-bossrush-variant-field');
+    const brHintEl = document.getElementById('setup-bossrush-hint');
     const btnLaunch = document.getElementById('btn-launch-game');
 
     const settings = this.storage.getSettings();
@@ -439,6 +449,37 @@ export class MenuController {
 
       const showLevel = (mode === 'classic' || mode === 'modern') && type === 'campaign';
       levelField.style.display = showLevel ? '' : 'none';
+
+      const showBrVariant = mode === 'modern' && type === 'bossRush';
+      if (brVariantField) {
+        brVariantField.style.display = showBrVariant ? '' : 'none';
+      }
+      if (showBrVariant && brVariantSel) {
+        const modernProg = this.storage.getCampaignProgress('modern', diff);
+        const completedCh6 = Array.isArray(modernProg?.completedLevels) && modernProg.completedLevels.includes(20);
+        const optStdExp = brVariantSel.querySelector('option[value="standard_expanded"]');
+        const optAdvExp = brVariantSel.querySelector('option[value="advanced_expanded"]');
+        if (optStdExp) {
+          optStdExp.disabled = !completedCh6;
+          optStdExp.textContent = completedCh6
+            ? 'Standard Expanded — 20 Boss'
+            : 'Standard Expanded — 20 Boss 🔒 (Tamatkan Chapter VI Lv 20)';
+        }
+        if (optAdvExp) {
+          optAdvExp.disabled = !completedCh6;
+          optAdvExp.textContent = completedCh6
+            ? 'Advanced Expanded — 20 Boss (HP 150%, Serangan Unik & Power-Up)'
+            : 'Advanced Expanded — 20 Boss 🔒 (Tamatkan Chapter VI Lv 20)';
+        }
+        if (!completedCh6 && (brVariantSel.value === 'standard_expanded' || brVariantSel.value === 'advanced_expanded')) {
+          brVariantSel.value = 'standard_original';
+        }
+        if (brHintEl) {
+          brHintEl.textContent = completedCh6
+            ? 'Seluruh 4 varian Boss Rush (Standard & Advanced, 15 & 20 Boss) telah terbuka!'
+            : 'Standard Original & Advanced Original (15 Boss) tersedia sejak awal. Varian Expanded (20 Boss) terbuka setelah menamatkan Chapter VI Lv 20.';
+        }
+      }
 
       // All 18 combinations (Classic/Modern x Campaign/Survival/Boss Rush x Easy/Normal/Hard) are now playable!
       if (typeSel) {
@@ -476,6 +517,10 @@ export class MenuController {
         const gameType = typeSel ? typeSel.value : 'campaign';
         const difficulty = diffSel ? diffSel.value : 'normal';
         const levelNumber = levelSel ? Number(levelSel.value) || 1 : 1;
+        const bossRushVariant =
+          visualMode === 'modern' && gameType === 'bossRush' && brVariantSel
+            ? brVariantSel.value
+            : 'standard_original';
 
         this.storage.updateSettings({ visualMode, difficulty });
         if (gameType === 'campaign') {
@@ -483,7 +528,7 @@ export class MenuController {
         }
 
         this.hide();
-        this.onStartGame({ visualMode, gameType, difficulty, levelNumber, isContinue: false });
+        this.onStartGame({ visualMode, gameType, difficulty, levelNumber, bossRushVariant, isContinue: false });
       });
     }
   }
