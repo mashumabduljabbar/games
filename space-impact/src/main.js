@@ -4,6 +4,8 @@ import { GameEngine } from './core/GameEngine.js';
 import { GAME_STATES } from './core/GameState.js';
 import { InputSystem } from './systems/InputSystem.js';
 import { OrientationSystem } from './systems/OrientationSystem.js';
+import { PwaInstallSystem } from './systems/PwaInstallSystem.js';
+import { TouchGestureGuard } from './systems/TouchGestureGuard.js';
 import { StorageSystem } from './systems/StorageSystem.js';
 import { HangarSystem } from './systems/HangarSystem.js';
 import { AudioSystem } from './systems/AudioSystem.js';
@@ -24,6 +26,10 @@ const touchControlsEl = document.getElementById('touch-controls');
 const dpadControlEl = document.getElementById('dpad-control');
 const joystickBaseEl = document.getElementById('joystick-base');
 const joystickKnobEl = document.getElementById('joystick-knob');
+const floatingZoneEl = document.getElementById('floating-joystick-zone');
+const floatingBaseEl = document.getElementById('floating-joystick-base');
+const floatingKnobEl = document.getElementById('floating-joystick-knob');
+const canvasFrameEl = document.getElementById('canvas-frame');
 const btnBomb = document.getElementById('btn-bomb');
 const bombCountBadge = document.getElementById('bomb-count-badge');
 const btnSkill = document.getElementById('btn-skill');
@@ -126,11 +132,24 @@ function applyMobileControlSettings(settings) {
   touchControlsEl.classList.add(`size-${sz}`);
   touchControlsEl.style.setProperty('--touch-opacity', String(settings.mobileButtonOpacity ?? 0.9));
 
-  const scheme = settings.mobileControlScheme || 'dpad';
+  const diameterMap = { small: 100, normal: 120, large: 140 };
+  const joystickDiameter = diameterMap[sz] || 120;
+  if (floatingZoneEl) {
+    floatingZoneEl.style.setProperty('--floating-joystick-size', `${joystickDiameter}px`);
+    floatingZoneEl.style.setProperty('--touch-opacity', String(settings.mobileButtonOpacity ?? 0.9));
+    floatingZoneEl.classList.toggle('layout-left-handed', settings.mobileControlLayout === 'left-handed');
+  }
+
+  const scheme = settings.mobileControlScheme || 'floating_joystick';
   dpadControlEl?.classList.toggle('is-hidden', scheme !== 'dpad');
   joystickBaseEl?.classList.toggle('is-hidden', scheme !== 'joystick');
+  floatingZoneEl?.classList.toggle('is-hidden', scheme !== 'floating_joystick');
+
+  inputSystem.setFloatingJoystickEnabled(scheme === 'floating_joystick');
   inputSystem.setDragEnabled(scheme === 'drag' || scheme === 'drag_autofire');
   inputSystem.setSensitivity(settings.mobileSensitivity ?? 1.0);
+  inputSystem.setDeadzone(settings.mobileDeadzone ?? 0.1);
+  inputSystem.setJoystickMaxRadius(Math.round(joystickDiameter * 0.42));
   if (engine) {
     engine.autoFire = Boolean(settings.autoFire) || scheme === 'drag_autofire';
   }
@@ -620,50 +639,49 @@ if (btnApplyUpdate) {
 
 const btnExitApp = document.getElementById('btn-exit-app');
 const btnInstallPwa = document.getElementById('btn-install-pwa');
+const iosInstallModal = document.getElementById('ios-install-modal');
+const btnCloseIosInstall = document.getElementById('btn-close-ios-install');
+const btnPreviewControls = document.getElementById('btn-preview-controls');
 
-let deferredInstallPrompt = null;
-const isStandalonePwa =
-  window.matchMedia?.('(display-mode: standalone)')?.matches ||
-  window.navigator?.standalone === true;
-const isIosSafari = /iphone|ipad|ipod/i.test(navigator.userAgent || '') && !isStandalonePwa;
+inputSystem.bindFloatingJoystick(floatingZoneEl, floatingBaseEl, floatingKnobEl);
 
-if (btnInstallPwa && isIosSafari) {
-  btnInstallPwa.style.display = '';
+const gestureGuard = new TouchGestureGuard({
+  gameplayElements: [canvasFrameEl, canvas, touchControlsEl, floatingZoneEl],
+  isGameplayActive: () => engine.state.is(GAME_STATES.PLAYING),
+});
+gestureGuard.attach();
+
+const pwaInstallSystem = new PwaInstallSystem({
+  installButton: btnInstallPwa,
+  iosModal: iosInstallModal,
+  onStatusChange: (statusText) => {
+    menu.setOfflineStatus(statusText);
+  },
+});
+pwaInstallSystem.init();
+
+if (btnCloseIosInstall) {
+  btnCloseIosInstall.addEventListener('click', () => {
+    pwaInstallSystem.closeIosGuide();
+  });
 }
 
-window.addEventListener('beforeinstallprompt', (event) => {
-  event.preventDefault();
-  deferredInstallPrompt = event;
-  if (btnInstallPwa && !isStandalonePwa) {
-    btnInstallPwa.style.display = '';
-  }
-});
-
-window.addEventListener('appinstalled', () => {
-  deferredInstallPrompt = null;
-  if (btnInstallPwa) btnInstallPwa.style.display = 'none';
-  menu.setOfflineStatus('Aplikasi terpasang sebagai PWA');
-});
-
-if (btnInstallPwa) {
-  btnInstallPwa.addEventListener('click', async () => {
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      if (choice?.outcome === 'accepted') {
-        btnInstallPwa.style.display = 'none';
-      }
-      return;
+if (iosInstallModal) {
+  iosInstallModal.addEventListener('click', (e) => {
+    if (e.target === iosInstallModal) {
+      pwaInstallSystem.closeIosGuide();
     }
-    if (isIosSafari) {
-      globalThis.alert(
-        'Untuk menginstal di iOS Safari:\n1. Ketuk ikon Bagikan (Share) di bawah layar.\n2. Pilih "Tambah ke Layar Utama" (Add to Home Screen).'
-      );
+  });
+}
+
+if (btnPreviewControls) {
+  btnPreviewControls.addEventListener('click', () => {
+    const active = document.body.classList.toggle('preview-controls-mode');
+    btnPreviewControls.textContent = active ? '✕ Tutup Preview' : '👁 Preview Kontrol';
+    if (active) {
+      touchControlsEl?.classList.add('force-show');
     } else {
-      globalThis.alert(
-        'Gunakan ikon instalasi pada address bar browser Anda, atau menu browser → Instal Aplikasi.'
-      );
+      applyMobileControlSettings(storage.getSettings());
     }
   });
 }

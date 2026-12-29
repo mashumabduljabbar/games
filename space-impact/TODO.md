@@ -18,3 +18,12 @@
 - [x] Tambah `tests/v100-release.test.mjs` dan verifikasi **56/56 automated tests lulus**
 - [x] Verifikasi HTTP subdirectory (`/space-impact/`) → semua aset inti `HTTP 200`
 - [x] Buat `docs/RELEASE_NOTES_v1.0.0.md`, `docs/PRIVACY.md`, `docs/UAT_CHECKLIST.md`, `docs/MAINTENANCE_GUIDE.md` dan perbarui `ROADMAP.md`, `CHANGELOG.md`, `docs/TESTING.md`, `README.md`
+
+---
+
+## v1.2.5 — iOS Installation, Anti-Zoom & Floating Analog Joystick
+- [x] Universal PWA Install Button & iOS/iPadOS Interactive Visual Guide
+- [x] Anti-Accidental Zoom (`TouchGestureGuard` + CSS `touch-action` + input `16px`)
+- [x] Floating Analog Joystick 360° + Deadzone + Preview Kontrol
+- [x] Automated Tests (`v125-pwa-installation`, `v125-touch-gestures`, `v125-floating-joystick`) — 29/29 suites lulus
+- [ ] UAT Fisik iPhone / iPad (**PENDING UAT**)

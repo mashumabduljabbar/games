@@ -416,3 +416,14 @@ Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file 
 ### Known Issues
 - Sistem nyawa, HP, damage, combo, power-up, dan boss belum tersedia (dijadwalkan di `v0.2.0`).
 - Audio, penyimpanan lokal, menu utama final, dan PWA belum tersedia (dijadwalkan di `v0.3.0`–`v0.4.0`).
+
+---
+
+## [1.2.5] - 2026-12-29
+
+### Added
+- **Universal PWA Install Button (`src/systems/PwaInstallSystem.js`):** Tombol **📲 Instal Aplikasi** di Menu Utama yang memakai `beforeinstallprompt` native di Android/Desktop, modal panduan visual interaktif 4 langkah + ilustrasi SVG di iPhone/iPad, serta auto-hide saat berjalan dalam mode standalone PWA.
+- **Anti-Accidental Zoom System (`src/systems/TouchGestureGuard.js`):** Mencegah pinch-to-zoom, double-tap zoom, scroll/overscroll, seleksi teks, drag gambar, dan context menu pada area gameplay, sambil tetap menjaga scroll vertikal modal & input mobile `16px` anti-auto-zoom Safari.
+- **Floating Analog Joystick (`src/systems/InputSystem.js`):** Kontrol analog 360° yang muncul di lokasi awal sentuhan dengan normalisasi diagonal (`<= 1.0`), deadzone yang dapat diatur (`5%–25%`), ukuran 100/120/140px, opasitas, tombol **👁 Preview Kontrol**, dan multitouch terpisah dari tombol aksi.
+- **Automated Tests:** `tests/v125-pwa-installation.test.mjs`, `tests/v125-touch-gestures.test.mjs`, `tests/v125-floating-joystick.test.mjs` (**29/29 test suites lulus**).
+- **Dokumentasi & Versioning:** `prompts/v1.2.5_prompt.md`, `docs/PWA_INSTALLATION.md`, sinkronisasi `v1.2.5` pada `version.json`, `src/config/game.config.js`, `sw.js` (`space-impact-cache-v1.2.5`), `README.md`, `ROADMAP.md`, dan `TODO.md`.

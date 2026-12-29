@@ -101,3 +101,10 @@ space-impact/
 ## Fitur yang Belum Tersedia
 
 Seluruh fitur v0.2.0 ke atas (sistem nyawa/HP, senjata lanjutan, power-up, boss, menu utama final, LocalStorage/IndexedDB, PWA/Service Worker, Classic Renderer & Campaign, Modern Renderer & Campaign) belum diimplementasikan. Lihat [ROADMAP.md](ROADMAP.md).
+
+---
+
+## v1.2.5 — iOS Installation, Anti-Zoom & Floating Analog Joystick
+- **Universal PWA Install:** Native `beforeinstallprompt` (Android/Desktop) & modal panduan visual interaktif 4 langkah (iPhone/iPad).
+- **Anti-Accidental Zoom:** Perlindungan pinch, double-tap, scroll, dan auto-zoom input di Safari mobile.
+- **Floating Analog Joystick:** Kontrol analog 360° dengan normalisasi diagonal, deadzone, sensitivitas, ukuran, opasitas, dan preview kontrol.

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#10211c" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Dino Trek Web</title>
+    <script type="module" crossorigin src="./assets/index-BnDs0LRu.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DIq2bDCz.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Dino Trek Web game canvas"></canvas>
+
+      <div id="hud-safe-layer" class="safe-layer">
+        <header class="top-bar">
+          <div class="brand-pill">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span>DINO TREK</span>
+            <span class="version-badge" id="version-badge">v0.3.0</span>
+          </div>
+
+          <div class="top-actions">
+            <div class="score-pill" id="score-pill" aria-label="Score">
+              SCORE <strong id="score-value">0</strong>
+            </div>
+            <button
+              id="debug-toggle"
+              class="icon-btn"
+              type="button"
+              aria-pressed="true"
+              aria-label="Toggle debug overlay"
+            >
+              DBG
+            </button>
+          </div>
+        </header>
+
+        <aside id="debug-overlay" class="debug-overlay" aria-live="polite"></aside>
+
+        <div id="gameover-panel" class="gameover-panel hidden" role="dialog" aria-modal="true">
+          <div class="gameover-card">
+            <h2>TERKENA RINTANGAN!</h2>
+            <p class="gameover-score">Skor Akhir: <strong id="final-score">0</strong></p>
+            <button id="restart-btn" type="button" class="primary-btn">MAIN LAGI</button>
+          </div>
+        </div>
+
+        <div class="touch-controls" aria-label="Touch game controls">
+          <div class="control-group control-left">
+            <button
+              type="button"
+              class="touch-btn"
+              data-control="left"
+              aria-label="Move left"
+            >
+              ◀
+            </button>
+            <button
+              type="button"
+              class="touch-btn"
+              data-control="right"
+              aria-label="Move right"
+            >
+              ▶
+            </button>
+          </div>
+
+          <div class="control-group control-right">
+            <button
+              type="button"
+              class="touch-btn touch-btn-duck"
+              data-control="duck"
+              aria-label="Duck or fast fall"
+            >
+              ▼
+            </button>
+            <button
+              type="button"
+              class="touch-btn touch-btn-jump"
+              data-control="jump"
+              aria-label="Jump or double jump"
+            >
+              ▲
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>

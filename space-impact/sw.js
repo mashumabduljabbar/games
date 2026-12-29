@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.2.4`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.2.5`;
 
 const PRECACHE_ASSETS = [
   './',
@@ -59,6 +59,9 @@ const PRECACHE_ASSETS = [
   './src/entities/PowerUp.js',
   './src/entities/Boss.js',
   './src/systems/InputSystem.js',
+  './src/systems/OrientationSystem.js',
+  './src/systems/PwaInstallSystem.js',
+  './src/systems/TouchGestureGuard.js',
   './src/systems/CollisionSystem.js',
   './src/systems/ScoreSystem.js',
   './src/systems/CombatSystem.js',

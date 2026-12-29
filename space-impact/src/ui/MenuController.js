@@ -530,6 +530,7 @@ export class MenuController {
       ['set-mobile-scheme', 'mobileControlScheme', 'value'],
       ['set-mobile-layout', 'mobileControlLayout', 'value'],
       ['set-mobile-sensitivity', 'mobileSensitivity', 'value'],
+      ['set-mobile-deadzone', 'mobileDeadzone', 'value'],
       ['set-mobile-size', 'mobileButtonSize', 'value'],
       ['set-mobile-opacity', 'mobileButtonOpacity', 'value'],
       ['set-sfx-volume', 'sfxVolume', 'value'],
@@ -571,7 +572,11 @@ export class MenuController {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('change', () => {
-        const isNum = key === 'sfxVolume' || key === 'mobileSensitivity' || key === 'mobileButtonOpacity';
+        const isNum =
+          key === 'sfxVolume' ||
+          key === 'mobileSensitivity' ||
+          key === 'mobileDeadzone' ||
+          key === 'mobileButtonOpacity';
         const val = isNum ? Number(el[prop]) : el[prop];
         const updated = this.storage.updateSettings({ [key]: val });
         if (this.onSettingsChanged) this.onSettingsChanged(updated);
@@ -649,9 +654,10 @@ export class MenuController {
     setVal('set-difficulty', s.difficulty);
     setVal('set-touch-controls', s.touchControls);
     setVal('set-orientation', s.orientationPreference || 'auto');
-    setVal('set-mobile-scheme', s.mobileControlScheme || 'dpad');
+    setVal('set-mobile-scheme', s.mobileControlScheme || 'floating_joystick');
     setVal('set-mobile-layout', s.mobileControlLayout || 'right-handed');
     setVal('set-mobile-sensitivity', s.mobileSensitivity ?? 1.0);
+    setVal('set-mobile-deadzone', s.mobileDeadzone ?? 0.1);
     setVal('set-mobile-size', s.mobileButtonSize || 'normal');
     setVal('set-mobile-opacity', s.mobileButtonOpacity ?? 0.9);
     setVal('set-sfx-volume', s.sfxVolume);

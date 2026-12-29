@@ -35,3 +35,9 @@ Target rilis stabil: `v1.0.0`
 - **Arsip Prompt (`v0.1.0`–`v1.2.0`):** [`prompts/MASTER_ROADMAP.md`](prompts/MASTER_ROADMAP.md) & [`prompts/README.md`](prompts/README.md) (20 prompt historis + 4 dokumen pendukung).
 - **Usulan Roadmap Lanjutan (Belum Disetujui):** [`prompts/FUTURE_ROADMAP.md`](prompts/FUTURE_ROADMAP.md).
 - **Panduan Pemeliharaan:** [`prompts/MAINTENANCE_GUIDE.md`](prompts/MAINTENANCE_GUIDE.md).
+
+### v1.2.5 — iOS Installation, Anti-Zoom & Floating Analog Joystick (Selesai)
+- [x] Universal PWA Install Button (`PwaInstallSystem`) + modal panduan visual iOS/iPadOS.
+- [x] Anti-Accidental Zoom (`TouchGestureGuard`) & input mobile ≥ 16px.
+- [x] Floating Analog Joystick 360° + 4 skema kontrol mobile + customisasi deadzone & preview kontrol.
+- [x] 3 automated test suite v1.2.5 (29/29 suite lulus) & sinkronisasi `sw.js` (`space-impact-cache-v1.2.5`).

@@ -37,8 +37,16 @@ export class InputSystem {
     // Map<pointerId, actionName> for reliable multitouch tracking
     this.pointerActions = new Map();
     this.sensitivity = 1.0;
+    this.deadzone = 0.1;
+    this.joystickMaxRadius = 50;
     this.joystickPointerId = null;
     this.joystickVector = { x: 0, y: 0 };
+    this.floatingJoystickEnabled = false;
+    this.floatingJoystickPointerId = null;
+    this.floatingOrigin = null;
+    this.floatingVector = { x: 0, y: 0 };
+    this._floatingBaseEl = null;
+    this._floatingKnobEl = null;
     this.dragPointerId = null;
     this.dragLastPos = null;
     this.dragVector = { x: 0, y: 0 };
@@ -158,6 +166,119 @@ export class InputSystem {
     this.sensitivity = Math.max(0.5, Math.min(2.0, Number(value) || 1.0));
   }
 
+  setDeadzone(value) {
+    this.deadzone = Math.max(0.05, Math.min(0.3, Number(value) || 0.1));
+  }
+
+  setJoystickMaxRadius(radiusPx) {
+    this.joystickMaxRadius = Math.max(36, Math.min(80, Number(radiusPx) || 50));
+  }
+
+  setFloatingJoystickEnabled(enabled) {
+    this.floatingJoystickEnabled = Boolean(enabled);
+    if (!this.floatingJoystickEnabled) {
+      this._resetFloatingJoystick();
+    }
+  }
+
+  computeAnalogVector(dx, dy, maxRadius = this.joystickMaxRadius) {
+    const dist = Math.hypot(dx, dy);
+    if (dist === 0 || maxRadius <= 0) {
+      return { x: 0, y: 0, clampedX: 0, clampedY: 0, magnitude: 0 };
+    }
+
+    const clampedDist = Math.min(dist, maxRadius);
+    const dirX = dx / dist;
+    const dirY = dy / dist;
+    const clampedX = dirX * clampedDist;
+    const clampedY = dirY * clampedDist;
+
+    const rawMag = clampedDist / maxRadius;
+    if (rawMag < this.deadzone) {
+      return { x: 0, y: 0, clampedX, clampedY, magnitude: 0 };
+    }
+
+    const rescaled = (rawMag - this.deadzone) / (1 - this.deadzone);
+    const scaledMag = Math.min(1, rescaled * this.sensitivity);
+    return {
+      x: dirX * scaledMag,
+      y: dirY * scaledMag,
+      clampedX,
+      clampedY,
+      magnitude: scaledMag,
+    };
+  }
+
+  _resetFloatingJoystick() {
+    this.floatingJoystickPointerId = null;
+    this.floatingOrigin = null;
+    this.floatingVector.x = 0;
+    this.floatingVector.y = 0;
+    if (this._floatingBaseEl) {
+      this._floatingBaseEl.classList.remove('is-active');
+    }
+    if (this._floatingKnobEl) {
+      this._floatingKnobEl.style.transform = 'translate(0px, 0px)';
+    }
+  }
+
+  bindFloatingJoystick(zoneEl, baseEl, knobEl) {
+    if (!zoneEl || !baseEl || !knobEl) return;
+    this._floatingBaseEl = baseEl;
+    this._floatingKnobEl = knobEl;
+
+    const onDown = (e) => {
+      if (!this.floatingJoystickEnabled || this.floatingJoystickPointerId !== null) return;
+      e.preventDefault();
+      this.floatingJoystickPointerId = e.pointerId;
+      try { zoneEl.setPointerCapture?.(e.pointerId); } catch {}
+
+      const zoneRect = zoneEl.getBoundingClientRect();
+      const localX = e.clientX - zoneRect.left;
+      const localY = e.clientY - zoneRect.top;
+      this.floatingOrigin = { x: e.clientX, y: e.clientY };
+      this.floatingVector.x = 0;
+      this.floatingVector.y = 0;
+
+      baseEl.style.left = `${localX}px`;
+      baseEl.style.top = `${localY}px`;
+      baseEl.classList.add('is-active');
+      knobEl.style.transform = 'translate(0px, 0px)';
+    };
+
+    const onMove = (e) => {
+      if (!this.floatingJoystickEnabled || e.pointerId !== this.floatingJoystickPointerId || !this.floatingOrigin) {
+        return;
+      }
+      e.preventDefault();
+      const dx = e.clientX - this.floatingOrigin.x;
+      const dy = e.clientY - this.floatingOrigin.y;
+      const vec = this.computeAnalogVector(dx, dy, this.joystickMaxRadius);
+      this.floatingVector.x = vec.x;
+      this.floatingVector.y = vec.y;
+      knobEl.style.transform = `translate(${vec.clampedX}px, ${vec.clampedY}px)`;
+    };
+
+    const onUp = (e) => {
+      if (e.pointerId !== this.floatingJoystickPointerId) return;
+      this._resetFloatingJoystick();
+    };
+
+    zoneEl.addEventListener('pointerdown', onDown);
+    zoneEl.addEventListener('pointermove', onMove);
+    zoneEl.addEventListener('pointerup', onUp);
+    zoneEl.addEventListener('pointercancel', onUp);
+    zoneEl.addEventListener('lostpointercapture', onUp);
+
+    this._boundCleanups.push(() => {
+      zoneEl.removeEventListener('pointerdown', onDown);
+      zoneEl.removeEventListener('pointermove', onMove);
+      zoneEl.removeEventListener('pointerup', onUp);
+      zoneEl.removeEventListener('pointercancel', onUp);
+      zoneEl.removeEventListener('lostpointercapture', onUp);
+    });
+  }
+
   setDragEnabled(enabled) {
     this.dragEnabled = Boolean(enabled);
     if (!this.dragEnabled) {
@@ -170,8 +291,6 @@ export class InputSystem {
 
   bindJoystick(baseEl, knobEl) {
     if (!baseEl || !knobEl) return;
-    const maxRadius = 42;
-    const deadZone = 0.15;
 
     const updateKnob = (clientX, clientY) => {
       const rect = baseEl.getBoundingClientRect();
@@ -179,22 +298,11 @@ export class InputSystem {
       const cy = rect.top + rect.height / 2;
       const dx = clientX - cx;
       const dy = clientY - cy;
-      const dist = Math.hypot(dx, dy);
-      const clamped = Math.min(dist, maxRadius);
-      const angle = Math.atan2(dy, dx);
-      const nx = dist > 0 ? (Math.cos(angle) * clamped) / maxRadius : 0;
-      const ny = dist > 0 ? (Math.sin(angle) * clamped) / maxRadius : 0;
-
-      const mag = Math.hypot(nx, ny);
-      if (mag < deadZone) {
-        this.joystickVector.x = 0;
-        this.joystickVector.y = 0;
-      } else {
-        this.joystickVector.x = Math.max(-1, Math.min(1, nx * this.sensitivity));
-        this.joystickVector.y = Math.max(-1, Math.min(1, ny * this.sensitivity));
-      }
-
-      knobEl.style.transform = `translate(${Math.cos(angle) * clamped}px, ${Math.sin(angle) * clamped}px)`;
+      const radius = Math.max(36, Math.min(this.joystickMaxRadius, rect.width * 0.42 || this.joystickMaxRadius));
+      const vec = this.computeAnalogVector(dx, dy, radius);
+      this.joystickVector.x = vec.x;
+      this.joystickVector.y = vec.y;
+      knobEl.style.transform = `translate(${vec.clampedX}px, ${vec.clampedY}px)`;
     };
 
     const onDown = (e) => {
@@ -292,6 +400,7 @@ export class InputSystem {
     this.joystickPointerId = null;
     this.joystickVector.x = 0;
     this.joystickVector.y = 0;
+    this._resetFloatingJoystick();
     this.dragPointerId = null;
     this.dragLastPos = null;
     this.dragVector.x = 0;
@@ -344,7 +453,10 @@ export class InputSystem {
     let moveY = (down ? 1 : 0) - (up ? 1 : 0);
 
     if (moveX === 0 && moveY === 0) {
-      if (this.joystickVector.x !== 0 || this.joystickVector.y !== 0) {
+      if (this.floatingJoystickEnabled && (this.floatingVector.x !== 0 || this.floatingVector.y !== 0)) {
+        moveX = this.floatingVector.x;
+        moveY = this.floatingVector.y;
+      } else if (this.joystickVector.x !== 0 || this.joystickVector.y !== 0) {
         moveX = this.joystickVector.x;
         moveY = this.joystickVector.y;
       } else if (this.dragEnabled && (this.dragVector.x !== 0 || this.dragVector.y !== 0)) {

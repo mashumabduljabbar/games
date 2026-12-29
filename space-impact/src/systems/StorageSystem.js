@@ -46,9 +46,10 @@ export function createDefaultSaveData() {
       autoFire: false,
       touchControls: 'auto', // 'auto' | 'always' | 'hidden'
       orientationPreference: 'auto', // 'auto' | 'landscape' | 'portrait'
-      mobileControlScheme: 'dpad', // 'dpad' | 'joystick' | 'drag'
+      mobileControlScheme: 'dpad', // 'dpad' | 'joystick' | 'floating_joystick' | 'drag'
       mobileControlLayout: 'right-handed', // 'right-handed' | 'left-handed'
       mobileSensitivity: 1.0,
+      mobileDeadzone: 0.1,
       mobileButtonSize: 'normal', // 'small' | 'normal' | 'large'
       mobileButtonOpacity: 0.9,
     },
