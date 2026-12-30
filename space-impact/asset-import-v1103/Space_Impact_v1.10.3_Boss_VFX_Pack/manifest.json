@@ -1,0 +1,315 @@
+{
+  "pack": "Space Impact: Reborn — Boss VFX Asset Pack",
+  "version": "1.10.3",
+  "asset_count": 18,
+  "origin": "Original AI-generated VFX illustrations, no franchise asset extraction.",
+  "notes": "Static sprites; animation, collision, orientation and actual mapping are implemented in the existing game engine. Paths relative to this manifest. Existing boss IDs must be audited in actual repo.",
+  "assets": [
+    {
+      "id": "flying_sword",
+      "path": "sprites/flying_sword.png",
+      "label_id": "Pedang terbang",
+      "width": 481,
+      "height": 158,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "LEFT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 61199,
+      "sha256": "284319d0b20834434113111c80c86eb502f01ec5e557d70be228c690a2fee1eb"
+    },
+    {
+      "id": "energy_spear",
+      "path": "sprites/energy_spear.png",
+      "label_id": "Tombak energi",
+      "width": 504,
+      "height": 176,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "LEFT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 62352,
+      "sha256": "29962d1da8a9cde06815930cab005f52a36f8ba5f1fcf3aa81eb7c3e59a0913e"
+    },
+    {
+      "id": "ice_crystal",
+      "path": "sprites/ice_crystal.png",
+      "label_id": "Kristal es",
+      "width": 475,
+      "height": 200,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "LEFT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 88588,
+      "sha256": "c27980141e07aa8d0df07bc745bc95db9bba8a1b6dc04afc4deede7ee666b77f"
+    },
+    {
+      "id": "fireball",
+      "path": "sprites/fireball.png",
+      "label_id": "Bola api",
+      "width": 461,
+      "height": 224,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "LEFT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 88505,
+      "sha256": "590c40922b723a52b99316daba33ac8ea9236501c0bdd6a020c5fd79718ad063"
+    },
+    {
+      "id": "flaming_meteor",
+      "path": "sprites/flaming_meteor.png",
+      "label_id": "Meteor membara",
+      "width": 464,
+      "height": 238,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "LEFT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 126379,
+      "sha256": "b881459c42d4c03a345e0d4b297d350f2759afad7bfe2101582f0bcbb7005196"
+    },
+    {
+      "id": "lightning_bolt",
+      "path": "sprites/lightning_bolt.png",
+      "label_id": "Petir bercabang",
+      "width": 498,
+      "height": 237,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "HORIZONTAL",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 91642,
+      "sha256": "2f43d8a1d1a5b2c64e37f151d03ed7b1e45aeb3b19ceb79818ea1a2091c04f9c"
+    },
+    {
+      "id": "cosmic_beam",
+      "path": "sprites/cosmic_beam.png",
+      "label_id": "Sinar energi kosmik",
+      "width": 536,
+      "height": 285,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "HORIZONTAL",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 216352,
+      "sha256": "0b9e3e60eb5624f5a4524e6c1119fc50b8df3ee1ee88efc9aa6004d04d78a334"
+    },
+    {
+      "id": "shadow_blade",
+      "path": "sprites/shadow_blade.png",
+      "label_id": "Bilah bayangan",
+      "width": 530,
+      "height": 213,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "LEFT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 136703,
+      "sha256": "fef56f3a5dec57af7e6c8872da953de25f4d1d0c77be6cbc1b7ae1bdc034215a"
+    },
+    {
+      "id": "mechanical_missile",
+      "path": "sprites/mechanical_missile.png",
+      "label_id": "Rudal mekanis",
+      "width": 507,
+      "height": 243,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "LEFT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 140551,
+      "sha256": "686d1ce23dfd41ed14530e6158762875f1ba387933dbb4e3ac1ea98bf6e203a8"
+    },
+    {
+      "id": "combat_drone",
+      "path": "sprites/combat_drone.png",
+      "label_id": "Drone tempur",
+      "width": 489,
+      "height": 371,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "LEFT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 249423,
+      "sha256": "a866fc43d028d9436c0374468618f9b114e8daaa9d7e7d3fb732c756a023a31e"
+    },
+    {
+      "id": "energy_mine",
+      "path": "sprites/energy_mine.png",
+      "label_id": "Ranjau energi",
+      "width": 531,
+      "height": 473,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "CENTER",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 316085,
+      "sha256": "8d13aa0ae2946d4c6faf87c06190370d04d3aa47aacf47ca54bd27d1e1a84929"
+    },
+    {
+      "id": "gravity_singularity",
+      "path": "sprites/gravity_singularity.png",
+      "label_id": "Pusaran gravitasi",
+      "width": 536,
+      "height": 483,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "CENTER",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 369604,
+      "sha256": "0879b565203d4dc1313737657e750cdc177fef6229c561b7c5da8a19d3c7c515"
+    },
+    {
+      "id": "dimensional_portal",
+      "path": "sprites/dimensional_portal.png",
+      "label_id": "Portal dimensi",
+      "width": 497,
+      "height": 475,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "CENTER",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 324443,
+      "sha256": "ad60a209856fe10724d6127ff14b59bca053b0147b32a87bff8136d56f2a66ca"
+    },
+    {
+      "id": "temporal_rift",
+      "path": "sprites/temporal_rift.png",
+      "label_id": "Retakan waktu",
+      "width": 348,
+      "height": 526,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "VERTICAL",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 175984,
+      "sha256": "f91b900a7055d4abad6dd59397bcfe328b7b058e21fba8a2b8115037bd61ec3b"
+    },
+    {
+      "id": "cosmic_orb",
+      "path": "sprites/cosmic_orb.png",
+      "label_id": "Bola kosmik",
+      "width": 471,
+      "height": 460,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "CENTER",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 301854,
+      "sha256": "6f24bf0e45aae86992c856615edbb19fb417a8fb3d471ee95e6ee12c149e4c5b"
+    },
+    {
+      "id": "energy_shockwave",
+      "path": "sprites/energy_shockwave.png",
+      "label_id": "Gelombang energi",
+      "width": 536,
+      "height": 516,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "CENTER",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 342842,
+      "sha256": "a165626b36e78f133069d3bf6c6f59a9508e5535fbbaebcf3a16f7da479f0c4d"
+    },
+    {
+      "id": "crystal_shard",
+      "path": "sprites/crystal_shard.png",
+      "label_id": "Pecahan kristal",
+      "width": 506,
+      "height": 299,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "LEFT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 171241,
+      "sha256": "6ad9235b5b0055561719088a0f006c028b76b9ae7862b3b78460b008858d41d2"
+    },
+    {
+      "id": "energy_tentacle",
+      "path": "sprites/energy_tentacle.png",
+      "label_id": "Sulur energi",
+      "width": 526,
+      "height": 217,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "baseOrientation": "LEFT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "bytes": 112325,
+      "sha256": "8ba17e6b7efdab8fe42c067ce74d957113968d6c82af3324fdd26a025cbf738c"
+    }
+  ]
+}

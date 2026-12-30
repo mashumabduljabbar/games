@@ -1,0 +1,129 @@
+{
+  "pack": "Space Impact: Reborn — Original Character Alternative Asset Pack",
+  "version": "1.10.4",
+  "asset_count": 6,
+  "origin": "Original AI-generated fictional designs; not likenesses of requested franchise characters. Requested labels are slot mapping metadata only.",
+  "note": "User approval required before using as alternatives. Static sprites. Keep existing unit IDs, stats, and unlocks. Asset path relative to this manifest. No original reference photos included.",
+  "assets": [
+    {
+      "id": "copper-flight-ace",
+      "path": "sprites/copper-flight-ace.png",
+      "original_design_name": "Copper Flight Ace",
+      "existing_slot_label": "Iron Man Mark 85",
+      "requested_character_label": "Iron Man Mark 46",
+      "unlock_reference": "Modern Lv 08",
+      "baseOrientation": "RIGHT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "width": 552,
+      "height": 406,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "bytes": 184206,
+      "sha256": "231d7799fbe307404d42788e9339027908673489718c3601d2884dbff81df1e6"
+    },
+    {
+      "id": "storm-knight",
+      "path": "sprites/storm-knight.png",
+      "original_design_name": "Storm Knight",
+      "existing_slot_label": "Thor",
+      "requested_character_label": "Thor",
+      "unlock_reference": "Modern Lv 06",
+      "baseOrientation": "RIGHT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "width": 612,
+      "height": 416,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "bytes": 275491,
+      "sha256": "51eaead86e0c16643a6d72a0504726512c33baccf9015beb09a1f906cf197d81"
+    },
+    {
+      "id": "stellar-pilot",
+      "path": "sprites/stellar-pilot.png",
+      "original_design_name": "Stellar Pilot",
+      "existing_slot_label": "Captain Marvel",
+      "requested_character_label": "Captain Marvel",
+      "unlock_reference": "Modern Lv 09",
+      "baseOrientation": "RIGHT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "width": 559,
+      "height": 411,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "bytes": 176521,
+      "sha256": "eac1f45a7280b594ca86c8ede56735eda5bb6bc33893819c53009b3bd01b124c"
+    },
+    {
+      "id": "ivory-arcanist",
+      "path": "sprites/ivory-arcanist.png",
+      "original_design_name": "Ivory Arcanist",
+      "existing_slot_label": "God Emperor Doom",
+      "requested_character_label": "God Emperor Doom",
+      "unlock_reference": "Modern Lv 15 + Escape Sequence",
+      "baseOrientation": "RIGHT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "width": 557,
+      "height": 474,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "bytes": 276041,
+      "sha256": "3c14dd16284de6c05b13fe2a9424e87af4b6e20e6a8fc8baea3dcc5e5d6e2597"
+    },
+    {
+      "id": "golden-voyager",
+      "path": "sprites/golden-voyager.png",
+      "original_design_name": "Golden Voyager",
+      "existing_slot_label": "Void Guardian",
+      "requested_character_label": "Sentry",
+      "unlock_reference": "Modern Lv 19",
+      "baseOrientation": "RIGHT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "width": 654,
+      "height": 437,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "bytes": 292963,
+      "sha256": "e818971c37aefd3669b768cb32688df81542052c6b2157c1eb5ff06bb881c7de"
+    },
+    {
+      "id": "thread-inventor",
+      "path": "sprites/thread-inventor.png",
+      "original_design_name": "Thread Inventor",
+      "existing_slot_label": "Eternal Ascendant",
+      "requested_character_label": "Stan Lee — Spider Suit",
+      "unlock_reference": "Modern Lv 20 + Ending Chapter VI",
+      "baseOrientation": "RIGHT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "width": 576,
+      "height": 451,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "bytes": 206010,
+      "sha256": "81469952118a94736ce91da46a3a0d5cd6cf667732b4be4c434b658aff4d49e4"
+    }
+  ]
+}

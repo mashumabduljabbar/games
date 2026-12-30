@@ -44,7 +44,7 @@
     <header class="app-header">
       <div class="brand">
         <h1>SPACE IMPACT: REBORN</h1>
-        <span class="version-badge" id="version-badge">v1.11.5</span>
+        <span class="version-badge" id="version-badge">v1.11.6</span>
       </div>
 
       <div class="action-bar">
@@ -163,8 +163,11 @@
         </nav>
 
         <div class="menu-footer">
-          <span id="menu-version">Versi v1.10.6 • RC</span>
-          <span id="offline-status">Memeriksa dukungan offline...</span>
+          <span id="menu-version">Versi v1.11.6</span>
+          <span class="offline-footer-wrap">
+            <span id="offline-status">Memeriksa dukungan offline...</span>
+            <button type="button" class="btn btn-sm is-hidden" id="btn-retry-offline" style="margin-left:6px;padding:2px 8px;font-size:0.72rem;">Coba Lagi</button>
+          </span>
         </div>
       </section>
 
@@ -578,6 +581,31 @@
             <button type="button" class="btn" id="btn-update-restart" style="display:none;">Mulai Ulang Aplikasi</button>
           </div>
           <span id="update-check-status" class="muted-text" aria-live="polite"></span>
+        </div>
+
+        <div class="save-tools" id="app-diagnostics-panel" style="flex-direction:column;align-items:stretch;gap:8px;margin-top:10px;border:1px solid rgba(56,232,255,.25);border-radius:10px;padding:12px;">
+          <strong style="font-size:0.9rem;">🛠️ Diagnostik Aplikasi (PWA)</strong>
+          <div id="diag-info-grid" class="muted-text" style="font-size:0.78rem;line-height:1.55;">Memuat diagnostik...</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-sm" id="btn-diag-check">🔄 Cek Pembaruan</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-diag-update">⬇️ Perbarui Aplikasi</button>
+            <button type="button" class="btn btn-sm" id="btn-diag-repair">🧹 Perbaiki Cache Aplikasi</button>
+            <button type="button" class="btn btn-sm" id="btn-diag-copy">📋 Salin Informasi Diagnostik</button>
+          </div>
+          <span id="diag-action-status" class="muted-text" style="font-size:0.76rem;" aria-live="polite"></span>
+        </div>
+
+        <div class="overlay is-hidden" id="repair-cache-modal" role="dialog" aria-modal="true" aria-labelledby="repair-cache-title">
+          <div class="overlay-card" style="max-width:360px;">
+            <h3 id="repair-cache-title">Perbaiki Cache Aplikasi?</h3>
+            <p class="muted-text" style="font-size:0.84rem;">
+              Cache aset Space Impact akan dibersihkan dan diunduh ulang. Data pemain (skor, progres, karakter, dan pengaturan) serta cache game lain <strong>tidak akan dihapus</strong>.
+            </p>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+              <button type="button" class="btn" id="btn-repair-cancel">Batal</button>
+              <button type="button" class="btn btn-primary" id="btn-repair-confirm">Ya, Perbaiki Cache</button>
+            </div>
+          </div>
         </div>
 
         <div class="save-tools">

@@ -1,0 +1,34 @@
+[
+  {
+    "file": "references/01_infinity_ultron.webp",
+    "width": 442,
+    "height": 694,
+    "bytes": 31256,
+    "sha256": "e59893e8e6ed39bc34bf5839f3c44c702c3ced62844caa5ba5dd32bdd384398e",
+    "source": "Lampiran pengguna; referensi privat, bukan aset runtime"
+  },
+  {
+    "file": "references/02_thanos.webp",
+    "width": 1329,
+    "height": 2048,
+    "bytes": 337896,
+    "sha256": "f800845e95dbe64ce1dd386d78851a9c837a4116b068f5f9b79539f01797cdde",
+    "source": "Lampiran pengguna; referensi privat, bukan aset runtime"
+  },
+  {
+    "file": "references/03_kang_the_conqueror.webp",
+    "width": 1348,
+    "height": 2048,
+    "bytes": 319690,
+    "sha256": "c74257a3c21d0aa24abfcdc628f52d1bc0ef53c8eada8e3e6094558cec849344",
+    "source": "Lampiran pengguna; referensi privat, bukan aset runtime"
+  },
+  {
+    "file": "references/04_god_emperor_doom.webp",
+    "width": 399,
+    "height": 501,
+    "bytes": 39472,
+    "sha256": "2a1e45ee23b3e2196e60309a3b4e8319836eb1ec451680a987e708e8e5ccea3f",
+    "source": "Lampiran pengguna; referensi privat, bukan aset runtime"
+  }
+]

@@ -740,30 +740,7 @@ export class MenuController {
       ['set-haptic-intensity', 'hapticIntensity', 'value'],
     ];
 
-    const btnCheckUpdate = document.getElementById('btn-check-update');
-    const updateStatusEl = document.getElementById('update-check-status');
-    if (btnCheckUpdate && updateStatusEl) {
-      btnCheckUpdate.addEventListener('click', async () => {
-        if (globalThis.navigator && globalThis.navigator.onLine === false) {
-          updateStatusEl.textContent = 'Offline: pemeriksaan pembaruan membutuhkan koneksi internet.';
-          return;
-        }
-        updateStatusEl.textContent = 'Memeriksa pembaruan...';
-        try {
-          const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
-          if (!res.ok) throw new Error('HTTP error');
-          const remote = await res.json();
-          if (remote.version && remote.version !== GAME_CONFIG.version) {
-            updateStatusEl.textContent = `Versi baru v${remote.version} tersedia!`;
-            document.getElementById('update-banner')?.classList.remove('is-hidden');
-          } else {
-            updateStatusEl.textContent = `Aplikasi sudah versi terbaru (v${GAME_CONFIG.version}).`;
-          }
-        } catch {
-          updateStatusEl.textContent = 'Tidak dapat memeriksa pembaruan (offline/jaringan tidak tersedia).';
-        }
-      });
-    }
+    // Note: btn-check-update is wired exclusively via _renderUpdateManager() -> UpdateSystem (v1.11.6)
 
     map.forEach(([id, key, prop]) => {
       const el = document.getElementById(id);
@@ -1564,6 +1541,108 @@ export class MenuController {
     }
     if (btnRestart) {
       btnRestart.onclick = () => globalThis.location?.reload?.();
+    }
+
+    this._renderDiagnosticsPanel();
+  }
+
+  async _renderDiagnosticsPanel() {
+    if (!this.updateSystem) return;
+    const gridEl = document.getElementById('diag-info-grid');
+    const statusEl = document.getElementById('diag-action-status');
+    const btnCheck = document.getElementById('btn-diag-check');
+    const btnUpdate = document.getElementById('btn-diag-update');
+    const btnRepair = document.getElementById('btn-diag-repair');
+    const btnCopy = document.getElementById('btn-diag-copy');
+    const modal = document.getElementById('repair-cache-modal');
+    const btnCancel = document.getElementById('btn-repair-cancel');
+    const btnConfirm = document.getElementById('btn-repair-confirm');
+
+    const offlineText = this.offlineStatusEl?.textContent || '';
+    const d = await this.updateSystem.getDiagnostics({ offlineStatusText: offlineText });
+    const fmtTime = (iso) => (iso ? new Date(iso).toLocaleString('id-ID') : 'Belum pernah');
+
+    const lines = [
+      `Versi Aplikasi Aktif: v${d.installedVersion}`,
+      `Versi Online Terbaru: v${d.latestVersion}`,
+      `Versi Service Worker Aktif: ${d.swVersion}`,
+      `Status Service Worker: ${d.swState}`,
+      `Service Worker Scope: ${d.swScope}`,
+      `Nama Cache Aktif: ${d.activeCacheName}`,
+      `Versi Asset Manifest: ${d.assetManifestVersion}`,
+      `Jumlah Aset Tersimpan: ${d.cachedAssetsCount} / ${d.totalAssetsCount}`,
+      `Jumlah Aset Belum Tersedia: ${d.missingAssetsCount}`,
+      `Status Kesiapan Offline: ${d.offlineStatus}`,
+      `Cek Pembaruan Terakhir: ${fmtTime(d.lastCheckedAt)}`,
+      `Pembaruan Berhasil Terakhir: ${fmtTime(d.lastUpdatedAt)}`,
+      `Pesan Error Terakhir: ${d.lastError}`,
+    ];
+
+    if (gridEl) {
+      gridEl.innerHTML = lines.map((l) => `<div>${escapeHtml(l)}</div>`).join('');
+    }
+
+    if (btnCheck) {
+      btnCheck.onclick = async () => {
+        btnCheck.disabled = true;
+        if (statusEl) statusEl.textContent = 'Memeriksa pembaruan...';
+        await this.updateSystem.checkForUpdates();
+        btnCheck.disabled = false;
+        this._renderUpdateManager();
+      };
+    }
+
+    if (btnUpdate) {
+      btnUpdate.onclick = async () => {
+        btnUpdate.disabled = true;
+        if (statusEl) statusEl.textContent = 'Menerapkan pembaruan...';
+        const res = await this.updateSystem.applyUpdate();
+        btnUpdate.disabled = false;
+        if (!res?.ok && statusEl) {
+          statusEl.textContent = this.updateSystem.getState().message;
+        }
+        this._renderDiagnosticsPanel();
+      };
+    }
+
+    if (btnRepair && modal) {
+      btnRepair.onclick = () => {
+        modal.classList.remove('is-hidden');
+      };
+    }
+    if (btnCancel && modal) {
+      btnCancel.onclick = () => {
+        modal.classList.add('is-hidden');
+      };
+    }
+    if (btnConfirm && modal) {
+      btnConfirm.onclick = async () => {
+        modal.classList.add('is-hidden');
+        if (statusEl) statusEl.textContent = 'Memperbaiki cache Space Impact...';
+        const res = await this.updateSystem.repairCache();
+        if (statusEl) {
+          statusEl.textContent = res?.ok
+            ? 'Cache aplikasi berhasil diperbaiki tanpa menghapus data pemain.'
+            : `Gagal memperbaiki cache: ${res?.error || 'tidak diketahui'}`;
+        }
+        this._renderDiagnosticsPanel();
+      };
+    }
+
+    if (btnCopy) {
+      btnCopy.onclick = async () => {
+        const text = lines.join('\n');
+        try {
+          if (globalThis.navigator?.clipboard?.writeText) {
+            await globalThis.navigator.clipboard.writeText(text);
+            if (statusEl) statusEl.textContent = 'Informasi diagnostik disalin ke clipboard.';
+          } else if (statusEl) {
+            statusEl.textContent = 'Clipboard tidak didukung browser ini.';
+          }
+        } catch {
+          if (statusEl) statusEl.textContent = 'Gagal menyalin ke clipboard.';
+        }
+      };
     }
   }
 

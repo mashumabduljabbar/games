@@ -1,5 +1,19 @@
+const SW_VERSION = '1.11.6';
+const ASSET_MANIFEST_VERSION = '1.11.6';
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.11.5`;
+const CACHE_NAME = `${CACHE_PREFIX}v${SW_VERSION}`;
+
+const CRITICAL_ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './src/main.js',
+  './src/styles/main.css',
+  './src/config/game.config.js',
+  './src/systems/UpdateSystem.js',
+  './assets/ui/mobile/icon-fire.png',
+  './assets/ui/mobile/icon-bomb.png',
+];
 
 const PRECACHE_ASSETS = [
   './',
@@ -210,9 +224,65 @@ const PRECACHE_ASSETS = [
   './src/ui/MenuController.js',
 ];
 
+async function precacheBatched(cache, assets, batchSize = 12) {
+  let cachedCount = 0;
+  let failedCount = 0;
+  for (let i = 0; i < assets.length; i += batchSize) {
+    const batch = assets.slice(i, i + batchSize);
+    await Promise.all(
+      batch.map(async (asset) => {
+        try {
+          const req = new Request(asset, { cache: 'no-cache' });
+          const res = await fetch(req);
+          if (res && res.ok) {
+            await cache.put(asset, res.clone());
+            cachedCount += 1;
+          } else {
+            failedCount += 1;
+          }
+        } catch {
+          failedCount += 1;
+        }
+      })
+    );
+  }
+  return { cachedCount, failedCount, totalAssets: assets.length };
+}
+
+async function getDiagnosticsPayload() {
+  const cache = await caches.open(CACHE_NAME);
+  const keys = await cache.keys();
+  const cachedUrls = new Set(keys.map((r) => new URL(r.url).pathname));
+  let cachedCount = 0;
+  for (const asset of PRECACHE_ASSETS) {
+    try {
+      const resolved = new URL(asset, self.registration.scope).pathname;
+      if (cachedUrls.has(resolved)) cachedCount += 1;
+    } catch {
+      // ignore invalid URL
+    }
+  }
+  const totalAssets = PRECACHE_ASSETS.length;
+  return {
+    swVersion: SW_VERSION,
+    assetManifestVersion: ASSET_MANIFEST_VERSION,
+    cacheName: CACHE_NAME,
+    scope: self.registration?.scope || './',
+    totalAssets,
+    cachedCount,
+    missingCount: Math.max(0, totalAssets - cachedCount),
+  };
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      // Critical assets must succeed; remaining assets are cached resiliently in batches
+      await precacheBatched(cache, CRITICAL_ASSETS, 6);
+      const remaining = PRECACHE_ASSETS.filter((a) => !CRITICAL_ASSETS.includes(a));
+      await precacheBatched(cache, remaining, 12);
+    })()
   );
 });
 
@@ -229,8 +299,34 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  const type = event.data?.type;
+  if (type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+  if (type === 'GET_DIAGNOSTICS' && event.ports?.[0]) {
+    getDiagnosticsPayload()
+      .then((payload) => event.ports[0].postMessage({ ok: true, data: payload }))
+      .catch((err) => event.ports[0].postMessage({ ok: false, error: err?.message || 'DIAG_ERROR' }));
+    return;
+  }
+  if (type === 'REPAIR_CACHE' && event.ports?.[0]) {
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((k) => k.startsWith(CACHE_PREFIX))
+          .map((k) => caches.delete(k))
+      );
+      const cache = await caches.open(CACHE_NAME);
+      await precacheBatched(cache, CRITICAL_ASSETS, 6);
+      const remaining = PRECACHE_ASSETS.filter((a) => !CRITICAL_ASSETS.includes(a));
+      await precacheBatched(cache, remaining, 12);
+      const diag = await getDiagnosticsPayload();
+      event.ports[0].postMessage({ ok: true, data: diag });
+    })().catch((err) => {
+      event.ports[0].postMessage({ ok: false, error: err?.message || 'REPAIR_ERROR' });
+    });
   }
 });
 
@@ -241,6 +337,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   // Never cache external origins
   if (url.origin !== self.location.origin) return;
+
+  // Always fetch version.json and sw.js fresh from network (never stale cache-first)
+  if (url.pathname.endsWith('/version.json') || url.pathname.endsWith('/sw.js')) {
+    event.respondWith(
+      fetch(request, { cache: 'no-store' }).catch(() => caches.match(request))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(request).then((cached) => {

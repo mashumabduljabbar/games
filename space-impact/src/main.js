@@ -1078,16 +1078,64 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// PWA Service Worker registration with safe update flow
+// PWA Service Worker registration with safe update flow & deterministic offline init (v1.11.6)
+const btnRetryOffline = document.getElementById('btn-retry-offline');
+
+function setOfflineFooter(text, { showRetry = false } = {}) {
+  menu.setOfflineStatus(text);
+  if (btnRetryOffline) {
+    btnRetryOffline.classList.toggle('is-hidden', !showRetry);
+  }
+}
+
+async function verifyOfflineReadiness(registration) {
+  try {
+    if (navigator.storage?.estimate) {
+      const est = await navigator.storage.estimate();
+      if (est.quota && est.usage && est.quota - est.usage < 2 * 1024 * 1024) {
+        setOfflineFooter('Penyimpanan perangkat tidak mencukupi', { showRetry: true });
+        return;
+      }
+    }
+  } catch {
+    // ignore storage estimate error
+  }
+
+  if (registration?.installing) {
+    setOfflineFooter('Sedang menyiapkan aset offline...', { showRetry: false });
+  } else if (registration?.waiting) {
+    setOfflineFooter('Pembaruan sedang berlangsung', { showRetry: false });
+  }
+
+  const diag = await updateSystem.getDiagnostics();
+  if (diag.totalAssetsCount > 0 && diag.missingAssetsCount === 0) {
+    setOfflineFooter('Siap dimainkan offline', { showRetry: false });
+  } else if (diag.cachedAssetsCount > 0 && diag.missingAssetsCount > 0) {
+    setOfflineFooter(`Aset offline belum lengkap (${diag.cachedAssetsCount}/${diag.totalAssetsCount})`, { showRetry: true });
+  } else if (registration?.active) {
+    setOfflineFooter('Siap dimainkan offline', { showRetry: false });
+  } else {
+    setOfflineFooter('Gagal menyiapkan mode offline', { showRetry: true });
+  }
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) {
-    menu.setOfflineStatus('Offline tidak didukung browser ini');
+    setOfflineFooter('Browser tidak mendukung Service Worker', { showRetry: false });
     return;
   }
+
+  setOfflineFooter('Sedang menyiapkan aset offline...', { showRetry: false });
+
+  const readyTimeout = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('SW_READY_TIMEOUT')), 10000)
+  );
 
   navigator.serviceWorker
     .register('./sw.js', { scope: './' })
     .then((registration) => {
+      updateSystem.attachRegistration(registration);
+
       if (registration.waiting) {
         waitingWorker = registration.waiting;
         updateBanner?.classList.remove('is-hidden');
@@ -1096,38 +1144,57 @@ function registerServiceWorker() {
       registration.addEventListener('updatefound', () => {
         const nextWorker = registration.installing;
         if (!nextWorker) return;
+        setOfflineFooter('Sedang menyiapkan aset offline...', { showRetry: false });
         nextWorker.addEventListener('statechange', () => {
           if (nextWorker.state === 'installed' && navigator.serviceWorker.controller) {
             waitingWorker = nextWorker;
             updateBanner?.classList.remove('is-hidden');
+            setOfflineFooter('Pembaruan siap dipasang', { showRetry: false });
+          } else if (nextWorker.state === 'activated') {
+            verifyOfflineReadiness(registration);
+          } else if (nextWorker.state === 'redundant') {
+            setOfflineFooter('Gagal menyiapkan mode offline', { showRetry: true });
           }
         });
       });
 
-      return navigator.serviceWorker.ready;
+      return Promise.race([navigator.serviceWorker.ready, readyTimeout]).then(() => registration);
     })
-    .then(() => {
-      menu.setOfflineStatus('Siap Offline (PWA)');
-    })
-    .catch(() => {
-      menu.setOfflineStatus('Mode Online');
+    .then((registration) => verifyOfflineReadiness(registration))
+    .catch((err) => {
+      const msg =
+        err?.name === 'QuotaExceededError'
+          ? 'Penyimpanan perangkat tidak mencukupi'
+          : 'Gagal menyiapkan mode offline';
+      setOfflineFooter(msg, { showRetry: true });
     });
 
   let refreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return;
+    if (refreshing || updateSystem._reloading) return;
     refreshing = true;
     window.location.reload();
   });
 }
 
+if (btnRetryOffline) {
+  btnRetryOffline.addEventListener('click', () => {
+    registerServiceWorker();
+  });
+}
+
 if (btnApplyUpdate) {
-  btnApplyUpdate.addEventListener('click', () => {
+  btnApplyUpdate.addEventListener('click', async () => {
     if (engine.state.is(GAME_STATES.PLAYING)) {
       engine.pauseGame();
     }
-    if (waitingWorker) {
-      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+    btnApplyUpdate.disabled = true;
+    btnApplyUpdate.textContent = 'Memperbarui...';
+    const result = await updateSystem.applyUpdate();
+    if (!result?.ok) {
+      btnApplyUpdate.disabled = false;
+      btnApplyUpdate.textContent = 'Coba Lagi';
+      setOfflineFooter(updateSystem.getState().message || 'Gagal menerapkan pembaruan', { showRetry: true });
     }
   });
 }

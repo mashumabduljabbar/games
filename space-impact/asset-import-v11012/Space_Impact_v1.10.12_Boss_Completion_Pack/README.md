@@ -1,0 +1,4 @@
+# Space Impact v1.10.12 Boss Completion Pack
+24 PNG transparan = 12 full-body sprite + 12 portrait turunan dari sprite yang sama. Lima desain Expanded adalah orisinal. Tujuh desain untuk slot Original Lv09–15 adalah alternatif fiksi orisinal yang tidak meniru karakter resmi franchise. Nama lama hanya referensi slot audit; tinjau preview dan setujui sebelum menggunakan alternatif. Tidak ada klaim lisensi/afiliasi resmi.
+
+Ekstrak ZIP ke space-impact/asset-import-v11012/. Baca v1.10.12_prompt.md, BOSS_MAPPING.md, manifest.json, PREVIEW.jpg. Folder assets/ mengikuti target path Original dari audit dan usulan path konsisten untuk Expanded. Agent harus memastikan path/ID aktual, memperbaiki bossStyle, manifest, preload dan precache serta QA. Jangan menyalin ke production tanpa validasi dan persetujuan. Aset statis; gameplay memakai engine existing, bukan frame animation. Repository tidak diubah atau diuji selama pembuatan paket.

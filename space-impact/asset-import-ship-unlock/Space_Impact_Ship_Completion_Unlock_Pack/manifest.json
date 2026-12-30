@@ -1,0 +1,69 @@
+{
+  "pack": "Space Impact — Ship Completion & Earlier Unlock",
+  "release": "v1.10.4 addendum or v1.10.5 patch",
+  "asset_count": 3,
+  "origin": "Original AI-generated designs",
+  "notes": "Static sprites. Ship unlock and stats unchanged. Actual paths/IDs must match registry.",
+  "assets": [
+    {
+      "id": "nexus-phantom",
+      "path": "sprites/nexus-phantom.png",
+      "existing_slot_label": "Nexus Phantom",
+      "unlock_reference": "Modern Lv 16 — The Fractured Nexus",
+      "baseOrientation": "RIGHT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "width": 681,
+      "height": 455,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "bytes": 239899,
+      "sha256": "707338bda5709c8f23fd512e28e12ea0fb6b301ca58de87eb3d4331d1144045a"
+    },
+    {
+      "id": "omega-dreadnought",
+      "path": "sprites/omega-dreadnought.png",
+      "existing_slot_label": "Omega Dreadnought",
+      "unlock_reference": "Modern Lv 17 — The Machine Dominion",
+      "baseOrientation": "RIGHT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "width": 886,
+      "height": 471,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "bytes": 520590,
+      "sha256": "e3cdf151d06c887351c33253daefcbea295d37e1f868e1c4845bcd595203511d"
+    },
+    {
+      "id": "eternity-interceptor",
+      "path": "sprites/eternity-interceptor.png",
+      "existing_slot_label": "Eternity Interceptor",
+      "unlock_reference": "Modern Lv 18 — The Eternity Rift",
+      "baseOrientation": "RIGHT",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "frames": 1,
+      "width": 757,
+      "height": 389,
+      "format": "PNG RGBA",
+      "transparent": true,
+      "bytes": 267456,
+      "sha256": "fcb34157c4191a7e1f2416c3f7751853f467bdc065246b3b5d3ee24c227144ba"
+    }
+  ],
+  "character_display_renames": {
+    "Void Guardian": "Sentry",
+    "Eternal Ascendant": "Stan Lee",
+    "Iron Man Mark 85": "Iron Man Mark 46"
+  },
+  "character_rename_notes": "Display labels only, preserve stable unit IDs and saved progression. Ship sprites unrelated to character likeness."
+}
