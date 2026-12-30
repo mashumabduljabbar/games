@@ -44,7 +44,7 @@
     <header class="app-header">
       <div class="brand">
         <h1>SPACE IMPACT: REBORN</h1>
-        <span class="version-badge" id="version-badge">v1.12.4</span>
+        <span class="version-badge" id="version-badge">v1.13.0</span>
       </div>
 
       <div class="action-bar">
@@ -106,11 +106,13 @@
 
       <div class="fire-pad">
         <button type="button" class="touch-btn btn-special" id="btn-skill" data-action="skill" aria-label="Skill Karakter" style="display:none;">
-          <span>SKILL</span>
+          <span class="skill-cd-ring" id="skill-cd-ring" aria-hidden="true"></span>
+          <img class="action-btn-icon" id="skill-btn-icon" src="./assets/modern/abilities/thor-skill.svg" alt="" aria-hidden="true" draggable="false" />
+          <span class="btn-label" id="skill-btn-label">SKILL</span>
           <small id="skill-cd-badge">SIAP</small>
         </button>
         <button type="button" class="touch-btn btn-special btn-bomb-action" id="btn-bomb" data-action="special" aria-label="Mega Bomb">
-          <img class="action-btn-icon" src="./assets/ui/mobile/icon-bomb.png" alt="" aria-hidden="true" draggable="false" />
+          <img class="action-btn-icon" id="bomb-btn-icon" src="./assets/ui/mobile/icon-bomb.png" alt="" aria-hidden="true" draggable="false" />
           <span class="btn-label">BOM</span>
           <small id="bomb-count-badge">×1</small>
         </button>

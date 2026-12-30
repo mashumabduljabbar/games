@@ -3,6 +3,7 @@ import { fitFontSize, wrapText, computeBossWarningLayout } from './CanvasTextHel
 import { getVfxPathForAttack } from '../config/boss-attacks.config.js';
 import { getBossPhaseConfig } from '../config/boss-phases.config.js';
 import { ShieldVfxSystem } from '../systems/ShieldVfxSystem.js';
+import { CharacterAbilityVfxSystem } from '../systems/CharacterAbilityVfxSystem.js';
 import { GAME_STATES } from '../core/GameState.js';
 import { MODERN_ASSETS_MANIFEST } from '../config/assets.config.js';
 
@@ -42,6 +43,7 @@ export class ModernRenderer extends BaseRenderer {
     this.screenShakeEnabled = Boolean(screenShake);
     this.assetManager = assetManager;
     this.shieldVfx = new ShieldVfxSystem();
+    this.abilityVfx = new CharacterAbilityVfxSystem(this.assetManager);
     this.time = 0;
     this.particles = [];
     this.shockwaves = [];
@@ -113,6 +115,7 @@ export class ModernRenderer extends BaseRenderer {
     super.updateBackground(dt);
     this.time = (this.time || 0) + dt;
     this.shieldVfx?.update(dt);
+    this.abilityVfx?.update(dt);
     this.scrollOffset += dt * 70;
     if (this.muzzleFlashTimer > 0) {
       this.muzzleFlashTimer = Math.max(0, this.muzzleFlashTimer - dt);
@@ -242,6 +245,14 @@ export class ModernRenderer extends BaseRenderer {
     // World-space shield impacts, sparks & break shards
     if (this.shieldVfx) {
       this.shieldVfx.renderWorldEffects(ctx, this.assetManager);
+    }
+    if (this.abilityVfx && (systems.characterEffects?.length || systems.characterCombat?.skillActiveRemaining > 0)) {
+      this.abilityVfx.render(ctx, {
+        effects: systems.characterEffects || [],
+        player: entityManager.player,
+        characterCombat: systems.characterCombat || null,
+        reducedEffects: this.quality === 'low',
+      });
     }
 
     // Mega Bomb shockwave flash

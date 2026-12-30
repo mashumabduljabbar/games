@@ -809,6 +809,8 @@ export class GameEngine {
         pickupNotice: this.pickupNotice,
         advancedBossAttack: this.advancedBossAttackSystem?.activeAttack || null,
         bossRushVariant: this.session.bossRushVariant || 'standard_original',
+        characterCombat: this.characterCombat,
+        characterEffects: this.characterCombat?.activeVisualEffects || [],
       });
     }
   }

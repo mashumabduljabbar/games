@@ -54,26 +54,37 @@ export class CharacterCombatSystem {
   }
 
   getEnemyTimeScale() {
-    if (
-      this.profile?.specialSkill.id === 'time-distortion' &&
-      this.skillActiveRemaining > 0
-    ) {
-      return this.profile.specialSkill.slowFactor || 0.6;
+    if (this.skillActiveRemaining > 0) {
+      if (this.profile?.specialSkill.id === 'time-distortion') {
+        return this.profile.specialSkill.slowFactor || 0.6;
+      }
+      if (this.profile?.specialSkill.id === 'gravity-pulse') {
+        return this.profile.specialSkill.slowFactor || 0.72;
+      }
     }
     return 1.0;
   }
 
   getPlayerBuffMultipliers() {
-    if (
-      this.profile?.specialSkill.id === 'binary-charge' &&
-      this.skillActiveRemaining > 0
-    ) {
-      return {
-        damageBonus: this.profile.specialSkill.damageBonus || 0.2,
-        speedBonus: this.profile.specialSkill.speedBonus || 0.15,
-      };
+    if (this.skillActiveRemaining > 0) {
+      if (this.profile?.specialSkill.id === 'binary-charge') {
+        return {
+          damageBonus: this.profile.specialSkill.damageBonus || 0.2,
+          speedBonus: this.profile.specialSkill.speedBonus || 0.15,
+          fireRateBonus: 0,
+        };
+      }
+      if (this.profile?.specialSkill.id === 'radiant-surge') {
+        const dmgBoost = this.profile.specialSkill.damageBoost || 1.25;
+        const rateBoost = this.profile.specialSkill.fireRateBoost || 1.25;
+        return {
+          damageBonus: Math.max(0, dmgBoost - 1),
+          speedBonus: 0.1,
+          fireRateBonus: Math.max(0, rateBoost - 1),
+        };
+      }
     }
-    return { damageBonus: 0, speedBonus: 0 };
+    return { damageBonus: 0, speedBonus: 0, fireRateBonus: 0 };
   }
 
   update(dt, { player, entities, onEnemyDestroyed, onBossDamaged } = {}) {
@@ -94,9 +105,10 @@ export class CharacterCombatSystem {
     if (this.skillActiveRemaining > 0) {
       this.skillActiveRemaining = Math.max(0, this.skillActiveRemaining - dt);
 
-      // Doom Reality Manipulation periodic tick & pull on regular enemies only (NEVER boss!)
+      // Doom Reality Manipulation & Sentry Gravity Pulse periodic tick & pull on regular enemies only (NEVER boss!)
       if (
-        this.profile.specialSkill.id === 'reality-manipulation' &&
+        (this.profile.specialSkill.id === 'reality-manipulation' ||
+          this.profile.specialSkill.id === 'gravity-pulse') &&
         player &&
         entities
       ) {
@@ -198,7 +210,7 @@ export class CharacterCombatSystem {
         dmg *= skill.decayFactor || 0.78;
       }
 
-      if (hitSet.size === 0 && activeBoss) {
+      if ((hitSet.size === 0 || hitSet.size < (skill.maxTargets || 4)) && activeBoss) {
         const applied = skill.bossDamage || 90;
         arcPoints.push({ x: activeBoss.x, y: activeBoss.y });
         this.stats.abilityDamage += applied;
@@ -231,9 +243,28 @@ export class CharacterCombatSystem {
           owner: 'player',
           color: '#fbbf24',
           homing: true,
+          visualType: 'micro-missile',
         });
         entities.addProjectile(proj);
       }
+      this.activeVisualEffects.push({
+        type: 'missile-launch',
+        x: player.x + 26,
+        y: player.y,
+        color: '#fbbf24',
+        timer: 0.35,
+        maxTimer: 0.35,
+      });
+    } else if (skill.id !== 'chain-lightning') {
+      this.activeVisualEffects.push({
+        type: 'skill-activation',
+        skillId: skill.id,
+        x: player.x,
+        y: player.y,
+        color: this.profile.ultimate?.color || '#38bdf8',
+        timer: 0.45,
+        maxTimer: 0.45,
+      });
     }
 
     // Set cooldown & active duration
@@ -293,11 +324,12 @@ export class CharacterCombatSystem {
 
     this.activeVisualEffects.push({
       type: 'ultimate-wave',
+      ultimateId: ult.id,
       x: player.x + 30,
       y: player.y,
       color: ult.color || '#38bdf8',
-      timer: 0.7,
-      maxTimer: 0.7,
+      timer: 0.75,
+      maxTimer: 0.75,
     });
 
     if (this.eventBus) {

@@ -201,7 +201,7 @@ export const CHARACTER_COMBAT_CONFIG = Object.freeze({
       tickDamage: 16,
       pullStrength: 85,
       fieldRadius: 260,
-      iconPath: './assets/modern/abilities/doom-skill.svg',
+      iconPath: './assets/modern/abilities/sentry-skill.svg',
     },
     ultimate: {
       id: 'void-collapse',
@@ -212,13 +212,13 @@ export const CHARACTER_COMBAT_CONFIG = Object.freeze({
       enemyDamage: 185,
       bossDamage: 165,
       color: '#a855f7',
-      iconPath: './assets/modern/abilities/doom-ult.svg',
+      iconPath: './assets/modern/abilities/sentry-ult.svg',
     },
     shieldProfile: {
       id: 'void-aegis',
       name: 'Void Aegis',
       color: '#a855f7',
-      iconPath: './assets/modern/abilities/doom-shield.svg',
+      iconPath: './assets/modern/abilities/sentry-shield.svg',
     },
   },
   'eternal-ascendant': {
@@ -237,7 +237,7 @@ export const CHARACTER_COMBAT_CONFIG = Object.freeze({
       duration: 5,
       damageBoost: 1.25,
       fireRateBoost: 1.25,
-      iconPath: './assets/modern/abilities/doom-skill.svg',
+      iconPath: './assets/modern/abilities/stanlee-skill.svg',
     },
     ultimate: {
       id: 'eternal-flare',
@@ -248,13 +248,13 @@ export const CHARACTER_COMBAT_CONFIG = Object.freeze({
       enemyDamage: 200,
       bossDamage: 180,
       color: '#facc15',
-      iconPath: './assets/modern/abilities/doom-ult.svg',
+      iconPath: './assets/modern/abilities/stanlee-ult.svg',
     },
     shieldProfile: {
       id: 'eternal-halo',
       name: 'Eternal Halo',
       color: '#facc15',
-      iconPath: './assets/modern/abilities/doom-shield.svg',
+      iconPath: './assets/modern/abilities/stanlee-shield.svg',
     },
   },
 });

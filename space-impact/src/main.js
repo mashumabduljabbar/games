@@ -1112,8 +1112,24 @@ function updateDebugHud() {
     const empty = stats.bombs <= 0;
     btnBomb.disabled = empty;
     btnBomb.classList.toggle('is-empty', empty);
+    const hud = engine.characterCombat.getHudState(engine.player);
     const lbl = btnBomb.querySelector('.btn-label');
-    if (lbl) lbl.textContent = engine.characterCombat.isCharacterActive() ? 'ULT' : 'BOM';
+    const bombIcon = document.getElementById('bomb-btn-icon');
+    if (hud) {
+      if (lbl) lbl.textContent = 'ULT';
+      if (bombIcon && hud.ultimateIcon && bombIcon.getAttribute('src') !== hud.ultimateIcon) {
+        bombIcon.setAttribute('src', hud.ultimateIcon);
+      }
+      btnBomb.title = `${hud.ultimateName} (×${stats.bombs})`;
+      btnBomb.setAttribute('aria-label', `${hud.ultimateName}, amunisi ${stats.bombs}`);
+    } else {
+      if (lbl) lbl.textContent = 'BOM';
+      if (bombIcon && bombIcon.getAttribute('src') !== './assets/ui/mobile/icon-bomb.png') {
+        bombIcon.setAttribute('src', './assets/ui/mobile/icon-bomb.png');
+      }
+      btnBomb.title = `Mega Bomb (×${stats.bombs})`;
+      btnBomb.setAttribute('aria-label', `Mega Bomb, amunisi ${stats.bombs}`);
+    }
   }
   if (btnSkill) {
     const hud = engine.characterCombat.getHudState(engine.player);
@@ -1121,6 +1137,19 @@ function updateDebugHud() {
       btnSkill.style.display = '';
       btnSkill.disabled = !hud.skillReady;
       btnSkill.classList.toggle('is-empty', !hud.skillReady);
+      btnSkill.classList.toggle('is-ready-glow', hud.skillReady);
+      btnSkill.title = `${hud.skillName}${hud.skillCooldown > 0 ? ` (${hud.skillCooldown}d)` : ' (Siap)'}`;
+      btnSkill.setAttribute('aria-label', `${hud.skillName}${hud.skillCooldown > 0 ? `, cooldown ${hud.skillCooldown} detik` : ', siap digunakan'}`);
+      const skillIcon = document.getElementById('skill-btn-icon');
+      if (skillIcon && hud.skillIcon && skillIcon.getAttribute('src') !== hud.skillIcon) {
+        skillIcon.setAttribute('src', hud.skillIcon);
+      }
+      const cdRing = document.getElementById('skill-cd-ring');
+      if (cdRing) {
+        const maxCd = Math.max(1, hud.skillCooldownMax || 12);
+        const pct = hud.skillReady ? 100 : Math.max(0, Math.min(100, Math.round((1 - hud.skillCooldown / maxCd) * 100)));
+        cdRing.style.setProperty('--cd-pct', `${pct}%`);
+      }
       if (skillCdBadge) {
         skillCdBadge.textContent = hud.skillActive > 0
           ? `${hud.skillActive}d!`

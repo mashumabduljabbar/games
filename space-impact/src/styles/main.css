@@ -2084,3 +2084,23 @@ body.is-gameplay-active.is-portrait:not(.is-virtual-landscape) #touch-controls {
   border-radius: 0 !important;
   z-index: 35 !important;
 }
+
+/* v1.13.0 Character Skill Circular Cooldown & Ready Glow */
+#btn-skill {
+  position: relative;
+  overflow: hidden;
+}
+.skill-cd-ring {
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(rgba(56, 232, 255, 0.42) var(--cd-pct, 100%), rgba(15, 23, 42, 0.55) 0%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  z-index: 0;
+}
+#btn-skill.is-ready-glow {
+  box-shadow: 0 0 14px rgba(56, 232, 255, 0.65), inset 0 0 8px rgba(56, 232, 255, 0.35);
+  border-color: rgba(56, 232, 255, 0.85);
+}

@@ -12,11 +12,11 @@ test('v1.12.1 metadata synchronized across version.json, game.config.js, index.h
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-  assert.equal(versionJson.version, '1.12.4');
-  assert.match(configSrc, /version:\s*'1\.12\.4'/);
-  assert.match(indexHtml, /id="version-badge">v1\.12\.4</);
-  assert.match(swSrc, /SW_VERSION\s*=\s*'1\.12\.4'/);
-  assert.match(swSrc, /ASSET_MANIFEST_VERSION\s*=\s*'1\.12\.4'/);
+  assert.equal(versionJson.version, '1.13.0');
+  assert.match(configSrc, /version:\s*'1\.13\.0'/);
+  assert.match(indexHtml, /id="version-badge">v1\.13\.0</);
+  assert.match(swSrc, /SW_VERSION\s*=\s*'1\.13\.0'/);
+  assert.match(swSrc, /ASSET_MANIFEST_VERSION\s*=\s*'1\.13\.0'/);
 });
 
 test('v1.12.1 sw.js bypasses cache-first for version.json & sw.js and supports diagnostics/repair', () => {

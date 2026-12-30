@@ -2,6 +2,22 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.13.0] - 2026-12-30 — Character Ability & Combat VFX Evolution
+
+### Added & Fixed
+- **CharacterAbilityVfxSystem (`src/systems/CharacterAbilityVfxSystem.js`):** Sistem VFX modular berbasis aset PNG existing (`lightning_bolt.png`, `mechanical_missile.png`, `cosmic_beam.png`, `temporal_rift.png`, `gravity_singularity.png`, `energy_shockwave.png`, `cosmic_orb.png`, dan Shield VFX) untuk seluruh 7 Special Skill dan 7 Ultimate.
+- **Root Cause Fix:** `GameEngine.render()` kini meneruskan `characterCombat` dan `characterEffects` ke `ModernRenderer`, yang merender seluruh efek serangan khusus karakter secara penuh.
+- **Penyempurnaan 7 Karakter:**
+  - **Thor:** Chain Lightning menerapkan damage boss secara akurat dan tidak memicu cooldown tanpa target valid; Bifrost Thunderstorm merender badai petir + shockwave.
+  - **Iron Man Mark 46 (`iron-man-mark-85`):** Micro Missile Barrage menandai proyektil `micro-missile` + efek peluncuran; Unibeam Overload merender pancaran energi dada melintasi arena.
+  - **Captain Marvel:** Binary Charge aura kosmik + buff damage/speed; Binary Explosion ledakan kosmik.
+  - **Kang the Conqueror:** Time Distortion medan temporal + slow 0.6×; Temporal Collapse gelombang temporal.
+  - **God Emperor Doom:** Reality Manipulation pull + tick damage + deflect proyektil; Reality Collapse gelombang realitas.
+  - **Sentry (`void-guardian`):** Implementasi penuh **Gravity Pulse** (pull, slow 0.72×, tick damage 16/0.5d) + **Void Collapse** + 3 ikon SVG tersendiri (`sentry-*.svg`).
+  - **Stan Lee (`eternal-ascendant`):** Implementasi penuh **Radiant Surge** (`damageBonus +25%`, `fireRateBonus +25%`, `speedBonus +10%`) + **Eternal Flare** + 3 ikon SVG tersendiri (`stanlee-*.svg`).
+- **Mobile Action UI:** Ikon dinamis pada `#btn-skill` & `#btn-bomb` (ULT), indikator cooldown melingkar (`.skill-cd-ring`), glow saat skill siap (`.is-ready-glow`), tooltip & `aria-label` nama kemampuan.
+- **Dokumentasi & PWA:** Menambahkan `docs/CHARACTER_ABILITY_ASSET_AUDIT.md`, `docs/ABILITY_REGISTRY.md`, `tests/v1130-character-ability-vfx.test.mjs`, serta pembaruan precache SW ke `v1.13.0` (343 aset terverifikasi).
+
 ## [1.12.4] - 2026-12-30 — PWA Offline Readiness & Automatic Cache Recovery
 
 ### Fixed

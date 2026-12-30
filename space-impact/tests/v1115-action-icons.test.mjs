@@ -30,5 +30,5 @@ test('v1.12.1 DOM, CSS & SW: tombol rounded-square, pointer-events:none, & preca
   assert.ok(css.includes('border-radius: 18px') && css.includes('border-radius: 16px'));
   assert.ok(sw.includes('./assets/ui/mobile/icon-fire.png'));
   assert.ok(sw.includes('./assets/ui/mobile/icon-bomb.png'));
-  assert.ok(sw.includes("SW_VERSION = '1.12.4'"));
+  assert.ok(sw.includes("SW_VERSION = '1.13.0'"));
 });

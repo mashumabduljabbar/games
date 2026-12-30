@@ -1,5 +1,5 @@
-const SW_VERSION = '1.12.4';
-const ASSET_MANIFEST_VERSION = '1.12.4';
+const SW_VERSION = '1.13.0';
+const ASSET_MANIFEST_VERSION = '1.13.0';
 const CACHE_PREFIX = 'space-impact-cache-';
 const CACHE_NAME = `${CACHE_PREFIX}v${SW_VERSION}`;
 
@@ -71,6 +71,7 @@ const PRECACHE_ASSETS = [
   './src/systems/BossRushSystem.js',
   './src/systems/CalendarSystem.js',
   './src/systems/CharacterAnimator.js',
+  './src/systems/CharacterAbilityVfxSystem.js',
   './src/systems/CharacterCombatSystem.js',
   './src/systems/CollisionSystem.js',
   './src/systems/CombatSystem.js',
@@ -170,6 +171,12 @@ const PRECACHE_ASSETS = [
   './assets/modern/abilities/marvel-shield.svg',
   './assets/modern/abilities/marvel-skill.svg',
   './assets/modern/abilities/marvel-ult.svg',
+  './assets/modern/abilities/sentry-shield.svg',
+  './assets/modern/abilities/sentry-skill.svg',
+  './assets/modern/abilities/sentry-ult.svg',
+  './assets/modern/abilities/stanlee-shield.svg',
+  './assets/modern/abilities/stanlee-skill.svg',
+  './assets/modern/abilities/stanlee-ult.svg',
   './assets/modern/abilities/thor-shield.svg',
   './assets/modern/abilities/thor-skill.svg',
   './assets/modern/abilities/thor-ult.svg',
