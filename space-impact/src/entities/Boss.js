@@ -1,5 +1,6 @@
 import { Projectile } from './Projectile.js';
 import { CharacterAnimator } from '../systems/CharacterAnimator.js';
+import { getBossPhaseConfig } from '../config/boss-phases.config.js';
 
 export class Boss {
   constructor(config, logicalWidth = 960, logicalHeight = 540) {
@@ -28,6 +29,7 @@ export class Boss {
     this.entered = false;
     this.fireTimer = 1.0;
     this.currentPhaseIndex = 0;
+    this.phaseTransitionTimer = 0;
     this.animator = new CharacterAnimator();
     this.active = true;
   }
@@ -36,11 +38,26 @@ export class Boss {
     const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 0;
     let idx = 0;
     for (let i = 0; i < this.phases.length; i += 1) {
-      if (ratio <= this.phases[i].threshold) {
+      const thresh = typeof this.phases[i].threshold === 'number'
+        ? this.phases[i].threshold
+        : typeof this.phases[i].hpRatio === 'number'
+          ? this.phases[i].hpRatio
+          : 1 - i / Math.max(1, this.phases.length);
+      if (ratio <= thresh) {
         idx = i;
       }
     }
     return idx;
+  }
+
+  getPhaseConfig() {
+    return getBossPhaseConfig(this.id, this.currentPhaseIndex);
+  }
+
+  isEnraged() {
+    const cfg = this.getPhaseConfig();
+    if (cfg) return Boolean(cfg.isEnrage);
+    return this.phases.length > 1 && this.currentPhaseIndex === this.phases.length - 1;
   }
 
   getCurrentPhase() {
@@ -51,26 +68,43 @@ export class Boss {
     const hpPercent = this.maxHp > 0
       ? Math.max(0, Math.min(100, Math.round((this.hp / this.maxHp) * 100)))
       : 0;
+    const cfg = this.getPhaseConfig();
     return {
       current: this.currentPhaseIndex + 1,
       total: Math.max(1, this.phases.length),
       hpPercent,
+      phaseName: cfg?.phaseName || this.getCurrentPhase()?.name || `Fase ${this.currentPhaseIndex + 1}`,
+      isEnrage: this.isEnraged(),
+      inTransition: this.phaseTransitionTimer > 0,
+      thresholds: this.phases
+        .slice(1)
+        .map((p, i) =>
+          typeof p.threshold === 'number'
+            ? p.threshold
+            : typeof p.hpRatio === 'number'
+              ? p.hpRatio
+              : 1 - (i + 1) / Math.max(1, this.phases.length)
+        ),
     };
   }
 
   takeDamage(amount) {
     if (!this.active) return false;
     this.hp = Math.max(0, this.hp - amount);
-    const nextIdx = this._computePhaseIndex();
+    const computedIdx = this._computePhaseIndex();
+    // Prevent skipping phases on massive single-hit burst damage while alive
+    const nextIdx = this.hp > 0 ? Math.min(this.currentPhaseIndex + 1, computedIdx) : computedIdx;
     this._lastPhaseChanged = nextIdx > this.currentPhaseIndex;
     if (this.animator) {
       this.animator.triggerDamage();
-      if (nextIdx > this.currentPhaseIndex) {
+      if (this._lastPhaseChanged) {
         this.animator.triggerPhaseTransition();
       }
     }
-    if (nextIdx > this.currentPhaseIndex) {
+    if (this._lastPhaseChanged) {
       this.currentPhaseIndex = nextIdx;
+      const cfg = this.getPhaseConfig();
+      this.phaseTransitionTimer = cfg?.transition?.durationSec ?? 0.9;
     }
     if (this.hp <= 0) {
       this.active = false;
@@ -95,23 +129,30 @@ export class Boss {
       return;
     }
 
+    if (this.phaseTransitionTimer > 0) {
+      this.phaseTransitionTimer = Math.max(0, this.phaseTransitionTimer - dt);
+      return;
+    }
+
     this.age += dt;
+    const phaseCfg = this.getPhaseConfig();
+    const phaseSpeedMult = phaseCfg?.combatProfile?.speedMultiplier ?? 1.0;
     const minY = this.height / 2 + 56;
     const maxY = bounds.height - this.height / 2 - 20;
 
     if (this.movePattern === 'figure8') {
       const centerY = (minY + maxY) / 2;
       const ampY = (maxY - minY) * 0.45;
-      this.y = centerY + Math.sin(this.age * 1.9) * ampY;
-      this.x = this.entryX - Math.sin(this.age * 3.8) * 46;
+      this.y = centerY + Math.sin(this.age * 1.9 * phaseSpeedMult) * ampY;
+      this.x = this.entryX - Math.sin(this.age * 3.8 * phaseSpeedMult) * 46;
     } else if (this.movePattern === 'charge') {
-      this.y += this.directionY * this.moveSpeedY * dt;
+      this.y += this.directionY * this.moveSpeedY * phaseSpeedMult * dt;
       if (this.y <= minY) { this.y = minY; this.directionY = 1; }
       else if (this.y >= maxY) { this.y = maxY; this.directionY = -1; }
-      const surge = Math.max(0, Math.sin(this.age * 1.6));
+      const surge = Math.max(0, Math.sin(this.age * 1.6 * phaseSpeedMult));
       this.x = this.entryX - surge * 110;
     } else {
-      const speedMult = this.movePattern === 'hover_fast' ? 1.2 : 1.0;
+      const speedMult = (this.movePattern === 'hover_fast' ? 1.2 : 1.0) * phaseSpeedMult;
       this.y += this.directionY * this.moveSpeedY * speedMult * dt;
       if (this.y <= minY) {
         this.y = minY;
@@ -124,9 +165,10 @@ export class Boss {
 
     if (spawnProjectile) {
       const phase = this.getCurrentPhase();
-      this.fireTimer -= dt;
+      const fireRateMult = phaseCfg?.combatProfile?.fireRateMultiplier ?? 1.0;
+      this.fireTimer -= dt * fireRateMult;
       if (this.fireTimer <= 0) {
-        this.fireTimer = phase.fireInterval;
+        this.fireTimer = phase.fireInterval || 1.1;
         this._firePattern(phase, spawnProjectile, player);
       }
     }

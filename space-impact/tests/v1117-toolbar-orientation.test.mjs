@@ -6,19 +6,19 @@ import { OrientationSystem } from '../src/systems/OrientationSystem.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
-test('v1.11.7 metadata synchronized across version.json, game.config.js, index.html, and sw.js', () => {
+test('v1.12.0 metadata synchronized across version.json, game.config.js, index.html, and sw.js', () => {
   const versionJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const configSrc = fs.readFileSync(path.join(ROOT, 'src/config/game.config.js'), 'utf8');
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-  assert.equal(versionJson.version, '1.11.7');
+  assert.equal(versionJson.version, '1.12.0');
   assert.match(configSrc, /version:\s*'1\.11\.7'/);
   assert.match(indexHtml, /id="version-badge">v1\.11\.7</);
   assert.match(swSrc, /SW_VERSION\s*=\s*'1\.11\.7'/);
 });
 
-test('v1.11.7 toolbar positioned at top-right during gameplay and BOM stays rounded rectangle in all states', () => {
+test('v1.12.0 toolbar positioned at top-right during gameplay and BOM stays rounded rectangle in all states', () => {
   const css = fs.readFileSync(path.join(ROOT, 'src/styles/main.css'), 'utf8');
   assert.match(css, /body\.is-playing \.app-header\s*\{[^}]*top:\s*max\(8px,\s*env\(safe-area-inset-top\)\);[^}]*bottom:\s*auto;/s);
   assert.match(css, /\.action-btn-icon\s*\{[^}]*width:\s*58%;[^}]*height:\s*58%;/s);
@@ -27,7 +27,7 @@ test('v1.11.7 toolbar positioned at top-right during gameplay and BOM stays roun
   assert.match(css, /body\.is-virtual-landscape \.app-shell\s*\{[^}]*rotate\(90deg\)/s);
 });
 
-test('v1.11.7 OrientationSystem attempts fullscreen before native lock and falls back cleanly to Virtual Landscape', async () => {
+test('v1.12.0 OrientationSystem attempts fullscreen before native lock and falls back cleanly to Virtual Landscape', async () => {
   let fsRequested = false;
   let lockArg = null;
 
@@ -73,7 +73,7 @@ test('v1.11.7 OrientationSystem attempts fullscreen before native lock and falls
   assert.equal(ori.getLockStatusLabel(), 'Virtual Landscape');
 });
 
-test('v1.11.7 index.html includes custom orientation modal with AUTO, L, and P choices', () => {
+test('v1.12.0 index.html includes custom orientation modal with AUTO, L, and P choices', () => {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.match(indexHtml, /id="orientation-modal"/);
   assert.match(indexHtml, /data-orient-choice="auto"/);
@@ -81,7 +81,7 @@ test('v1.11.7 index.html includes custom orientation modal with AUTO, L, and P c
   assert.match(indexHtml, /data-orient-choice="portrait"/);
 });
 
-test('v1.11.7 Section 14: dynamic offline readiness indicator replaces static text and opens diagnostics on click', () => {
+test('v1.12.0 Section 14: dynamic offline readiness indicator replaces static text and opens diagnostics on click', () => {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'src/styles/main.css'), 'utf8');
   const mainJs = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');

@@ -4,6 +4,7 @@ import { MODERN_ASSETS_MANIFEST } from '../config/assets.config.js';
 import { BOSS_ATTACK_REGISTRY, getVfxPathForAttack } from '../config/boss-attacks.config.js';
 import { DIFFICULTY_CONFIG } from '../config/difficulty.config.js';
 import { ENVIRONMENT_THEME_MAP } from '../renderers/ModernRenderer.js';
+import { getBossPhases } from '../config/boss-phases.config.js';
 
 export const THREAT_TIERS = Object.freeze({
   PLANETARY: 'Ancaman Planet',
@@ -109,12 +110,8 @@ export function buildBossCodexCatalog() {
       title: manifestEntry?.title || lvl.chapterTitle || 'Cosmic Boss',
       description: lvl.description || 'Ancaman kosmik tingkat tinggi pada Modern Campaign.',
       threatTier: inferThreatTier('modern', num),
-      phases: boss.phases || [
-        { name: 'Fase 1', threshold: 1 },
-        { name: 'Fase 2', threshold: 0.65 },
-        { name: 'Fase 3', threshold: 0.35 },
-      ],
-      phaseCount: (boss.phases && boss.phases.length) || 3,
+      phases: getBossPhases(id),
+      phaseCount: getBossPhases(id).length || 3,
       hpByDifficulty: {
         easy: Math.round(baseHp * (DIFFICULTY_CONFIG.easy?.bossHpMultiplier ?? 0.85)),
         normal: Math.round(baseHp * (DIFFICULTY_CONFIG.normal?.bossHpMultiplier ?? 1.0)),

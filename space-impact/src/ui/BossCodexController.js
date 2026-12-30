@@ -321,6 +321,16 @@ export class BossCodexController {
         ? `Menang ${boss.progress.wins}× • Kesulitan tertinggi: ${boss.progress.highestDifficulty || '-'}`
         : 'Belum pernah dikalahkan';
 
+      const activePhase = boss.phases?.[this.activePhaseIdx] || null;
+      const phaseInfoHtml = activePhase && activePhase.phaseName
+        ? `<div class="codex-card-meta" style="margin-top:4px;color:${activePhase.isEnrage ? '#facc15' : '#7dd3fc'};">
+             <strong>Fase ${this.activePhaseIdx + 1}/${boss.phaseCount} — ${activePhase.phaseName}</strong>
+             ${typeof activePhase.hpThresholdPercent === 'number' ? ` (≤ ${activePhase.hpThresholdPercent}% HP)` : ''}
+             ${activePhase.isEnrage ? ' • 🔥 ENRAGE' : ''}
+             ${activePhase.description ? `<div>${activePhase.description}</div>` : ''}
+           </div>`
+        : '';
+
       body.innerHTML = `
         <div class="codex-detail-grid">
           <div class="codex-detail-art">
@@ -331,9 +341,10 @@ export class BossCodexController {
             <div class="codex-card-meta" style="margin-bottom:6px;">${boss.title} • ${boss.location} • ${boss.threatTier}</div>
             <p style="margin:0 0 8px;font-size:0.84rem;color:#cbd5e1;">${boss.description}</p>
             <div class="codex-card-meta"><strong>HP:</strong> Mudah ${boss.hpByDifficulty.easy} • Normal ${boss.hpByDifficulty.normal} • Sulit ${boss.hpByDifficulty.hard}</div>
-            <div class="codex-card-meta"><strong>Tips:</strong> ${boss.tips}</div>
+            <div class="codex-card-meta"><strong>Tips:</strong> ${activePhase?.tips || boss.tips}</div>
             <div class="codex-card-meta"><strong>Reward:</strong> ${boss.rewardText}</div>
             <div class="codex-card-meta"><strong>Rekor:</strong> ${recordText}</div>
+            ${phaseInfoHtml}
             ${diag ? `<div class="codex-card-meta" style="color:${diag.ok ? '#4ade80' : '#f87171'};margin-top:4px;">[DEV] Status: ${diag.status} (Sprite: ${diag.spriteStatus}, Portrait: ${diag.portraitStatus}, Env: ${diag.envStatus}, VFX Missing: ${diag.vfxMissing})</div>` : ''}
           </div>
         </div>

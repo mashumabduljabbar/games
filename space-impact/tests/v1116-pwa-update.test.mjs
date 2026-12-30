@@ -6,20 +6,20 @@ import { UpdateSystem, compareSemver } from '../src/systems/UpdateSystem.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
-test('v1.11.6 metadata synchronized across version.json, game.config.js, index.html, and sw.js', () => {
+test('v1.12.0 metadata synchronized across version.json, game.config.js, index.html, and sw.js', () => {
   const versionJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const configSrc = fs.readFileSync(path.join(ROOT, 'src/config/game.config.js'), 'utf8');
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-  assert.equal(versionJson.version, '1.11.6');
+  assert.equal(versionJson.version, '1.12.0');
   assert.match(configSrc, /version:\s*'1\.11\.6'/);
   assert.match(indexHtml, /id="version-badge">v1\.11\.6</);
   assert.match(swSrc, /SW_VERSION\s*=\s*'1\.11\.6'/);
   assert.match(swSrc, /ASSET_MANIFEST_VERSION\s*=\s*'1\.11\.6'/);
 });
 
-test('v1.11.6 sw.js bypasses cache-first for version.json & sw.js and supports diagnostics/repair', () => {
+test('v1.12.0 sw.js bypasses cache-first for version.json & sw.js and supports diagnostics/repair', () => {
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.match(swSrc, /url\.pathname\.endsWith\('\/version\.json'\)/);
   assert.match(swSrc, /GET_DIAGNOSTICS/);
@@ -27,7 +27,7 @@ test('v1.11.6 sw.js bypasses cache-first for version.json & sw.js and supports d
   assert.match(swSrc, /precacheBatched/);
 });
 
-test('v1.11.6 UpdateSystem awaits installing -> waiting -> SKIP_WAITING -> controllerchange before reload', async () => {
+test('v1.12.0 UpdateSystem awaits installing -> waiting -> SKIP_WAITING -> controllerchange before reload', async () => {
   let reloaded = false;
   let skipWaitingSent = false;
   let ctrlListener = null;
@@ -80,7 +80,7 @@ test('v1.11.6 UpdateSystem awaits installing -> waiting -> SKIP_WAITING -> contr
   };
 
   const sys = new UpdateSystem({
-    currentVersion: '1.11.5',
+    currentVersion: '1.12.0',
     navigatorObj: nav,
     storageObj,
     reloadFn: () => {
@@ -88,7 +88,7 @@ test('v1.11.6 UpdateSystem awaits installing -> waiting -> SKIP_WAITING -> contr
     },
   });
   sys.attachRegistration(reg);
-  sys.state.latestVersion = '1.11.6';
+  sys.state.latestVersion = '1.12.0';
 
   const res = await sys.applyUpdate({ installTimeoutMs: 1000, controllerTimeoutMs: 1000 });
   assert.equal(res.ok, true);
@@ -96,34 +96,34 @@ test('v1.11.6 UpdateSystem awaits installing -> waiting -> SKIP_WAITING -> contr
   assert.equal(reloaded, true);
 });
 
-test('v1.11.6 UpdateSystem reconciles persistent update progress after reload', () => {
+test('v1.12.0 UpdateSystem reconciles persistent update progress after reload', () => {
   const memStore = new Map();
   memStore.set(
     'space_impact_update_meta_v1',
-    JSON.stringify({ inProgress: true, pendingTargetVersion: '1.11.6' })
+    JSON.stringify({ inProgress: true, pendingTargetVersion: '1.12.0' })
   );
   const storageObj = {
     getItem: (k) => memStore.get(k) ?? null,
     setItem: (k, v) => memStore.set(k, v),
   };
 
-  // Case 1: Reloaded into v1.11.6 -> verified success
-  const okSys = new UpdateSystem({ currentVersion: '1.11.6', storageObj });
+  // Case 1: Reloaded into v1.12.0 -> verified success
+  const okSys = new UpdateSystem({ currentVersion: '1.12.0', storageObj });
   assert.equal(okSys.getState().status, 'up_to_date');
   assert.ok(okSys.getState().lastUpdatedAt);
 
-  // Case 2: Still on v1.11.5 -> reports incomplete update with retry
+  // Case 2: Still on v1.12.0 -> reports incomplete update with retry
   memStore.set(
     'space_impact_update_meta_v1',
-    JSON.stringify({ inProgress: true, pendingTargetVersion: '1.11.6' })
+    JSON.stringify({ inProgress: true, pendingTargetVersion: '1.12.0' })
   );
-  const failSys = new UpdateSystem({ currentVersion: '1.11.5', storageObj });
+  const failSys = new UpdateSystem({ currentVersion: '1.12.0', storageObj });
   assert.equal(failSys.getState().status, 'update_available');
   assert.equal(failSys.getState().canRetry, true);
   assert.match(failSys.getState().lastError, /belum selesai/i);
 });
 
-test('v1.11.6 index.html includes Diagnostics panel, custom repair modal, and offline retry button', () => {
+test('v1.12.0 index.html includes Diagnostics panel, custom repair modal, and offline retry button', () => {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.match(indexHtml, /id="app-diagnostics-panel"/);
   assert.match(indexHtml, /id="btn-diag-check"/);
@@ -132,5 +132,5 @@ test('v1.11.6 index.html includes Diagnostics panel, custom repair modal, and of
   assert.match(indexHtml, /id="btn-diag-copy"/);
   assert.match(indexHtml, /id="repair-cache-modal"/);
   assert.match(indexHtml, /id="btn-retry-offline"/);
-  assert.equal(compareSemver('1.11.6', '1.11.5'), 1);
+  assert.equal(compareSemver('1.12.0', '1.12.0'), 1);
 });

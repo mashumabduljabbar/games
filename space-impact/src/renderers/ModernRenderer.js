@@ -1,6 +1,7 @@
 import { BaseRenderer } from './BaseRenderer.js';
 import { fitFontSize, wrapText, computeBossWarningLayout } from './CanvasTextHelper.js';
 import { getVfxPathForAttack } from '../config/boss-attacks.config.js';
+import { getBossPhaseConfig } from '../config/boss-phases.config.js';
 import { GAME_STATES } from '../core/GameState.js';
 import { MODERN_ASSETS_MANIFEST } from '../config/assets.config.js';
 
@@ -547,22 +548,33 @@ export class ModernRenderer extends BaseRenderer {
     ctx.rotate(anim.rotation);
     ctx.scale(anim.scale, anim.scale);
 
-    // Phase-scaled cosmic aura behind boss (never part of hitbox)
-    const auraColor =
-      boss.bossStyle === 'jotunheim_boss'
-        ? '#38bdf8'
-        : boss.bossStyle === 'sakaar_boss'
-          ? '#f97316'
-          : '#a855f7';
+    // Data-driven phase visual transformation from BOSS_PHASE_REGISTRY (no hardcoded per-boss colors)
+    const phaseCfg = getBossPhaseConfig(boss.id, boss.currentPhaseIndex || 0);
+    const vp = phaseCfg?.visualProfile;
+    const auraColor = vp?.auraColor || '#38bdf8';
+    const auraIntensity = vp?.auraIntensity ?? anim.auraIntensity;
+    const t = Number.isFinite(this.time) ? this.time : 0;
 
     if (QUALITY_LIMITS[this.quality].glow) {
       ctx.save();
       ctx.strokeStyle = auraColor;
-      ctx.globalAlpha = anim.phasePulse ? 0.85 : anim.auraIntensity;
-      ctx.lineWidth = anim.phasePulse ? 5 : 2.5;
+      const pulseBoost = vp?.enragePulse ? 0.2 * Math.sin(t * 10) : 0;
+      ctx.globalAlpha = Math.max(0.15, Math.min(0.95, (anim.phasePulse ? 0.9 : auraIntensity) + pulseBoost));
+      ctx.lineWidth = vp?.enragePulse ? 4.5 : anim.phasePulse ? 5 : 2.5;
       ctx.beginPath();
       ctx.ellipse(0, 0, hw + 28, hh + 34, 0, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Phase transition shockwave ring
+      if (boss.phaseTransitionTimer > 0) {
+        const ringR = hw + 38 + (1 - Math.min(1, boss.phaseTransitionTimer)) * 55;
+        ctx.strokeStyle = vp?.crackColor || '#fef08a';
+        ctx.lineWidth = 4;
+        ctx.globalAlpha = 0.75;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -578,6 +590,23 @@ export class ModernRenderer extends BaseRenderer {
       const targetW = targetH * aspect;
       if (Number.isFinite(targetW) && Number.isFinite(targetH) && targetW > 0 && targetH > 0) {
         ctx.drawImage(bossImg, -targetW / 2, -targetH / 2, targetW, targetH);
+      }
+
+      // Glowing armor cracks / energy arcs on evolved phases (Phase 2+)
+      if (vp && vp.crackIntensity > 0 && QUALITY_LIMITS[this.quality].glow) {
+        ctx.save();
+        ctx.strokeStyle = vp.crackColor || auraColor;
+        ctx.globalAlpha = Math.min(0.85, vp.crackIntensity * (0.7 + 0.3 * Math.sin(t * 9)));
+        ctx.lineWidth = vp.enragePulse ? 2.4 : 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-targetW * 0.18, -targetH * 0.14);
+        ctx.lineTo(-targetW * 0.04, 0);
+        ctx.lineTo(-targetW * 0.14, targetH * 0.16);
+        ctx.moveTo(targetW * 0.15, -targetH * 0.18);
+        ctx.lineTo(targetW * 0.05, -targetH * 0.02);
+        ctx.lineTo(targetW * 0.16, targetH * 0.12);
+        ctx.stroke();
+        ctx.restore();
       }
 
       if (anim.damageFlash) {

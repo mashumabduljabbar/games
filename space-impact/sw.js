@@ -1,5 +1,5 @@
-const SW_VERSION = '1.11.7';
-const ASSET_MANIFEST_VERSION = '1.11.7';
+const SW_VERSION = '1.12.0';
+const ASSET_MANIFEST_VERSION = '1.12.0';
 const CACHE_PREFIX = 'space-impact-cache-';
 const CACHE_NAME = `${CACHE_PREFIX}v${SW_VERSION}`;
 
@@ -38,6 +38,7 @@ const PRECACHE_ASSETS = [
   './src/levels/modern/chapter6.levels.js',
   './src/renderers/CanvasTextHelper.js',
   './src/config/boss-attacks.config.js',
+  './src/config/boss-phases.config.js',
   './src/systems/AdvancedBossAttackSystem.js',
   './assets/modern/vfx/combat_drone.png',
   './assets/modern/vfx/cosmic_beam.png',
