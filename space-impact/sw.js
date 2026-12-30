@@ -1,11 +1,13 @@
 const CACHE_PREFIX = 'space-impact-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.11.4-r2`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.11.5`;
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './version.json',
+  './assets/ui/mobile/icon-fire.png',
+  './assets/ui/mobile/icon-bomb.png',
   './src/config/progression.config.js',
   './src/systems/ProgressionSystem.js',
   './src/config/upgrade.config.js',

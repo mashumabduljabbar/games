@@ -261,31 +261,71 @@ body {
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
 }
 
+.action-btn-icon {
+  width: 50%;
+  height: 50%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+
+.fire-pad .btn-label,
+.fire-pad small {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  line-height: 1.1;
+}
+
 .btn-special {
-  width: clamp(78px, 18vw, 94px);
-  height: clamp(78px, 18vw, 94px);
-  border-radius: 50%;
-  background: rgba(217, 119, 6, 0.88);
-  border: 2px solid #fbbf24;
-  font-size: 0.86rem;
-  letter-spacing: 0.03em;
+  width: clamp(78px, 18vw, 96px);
+  height: clamp(78px, 18vw, 96px);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 2.5px solid #f59e0b;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35), inset 0 0 10px rgba(245, 158, 11, 0.16);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
   flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+}
+
+.btn-special:disabled {
+  opacity: 0.42;
+  filter: grayscale(0.8);
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 .btn-special.is-pressed,
-.btn-special:active {
-  background: #f59e0b;
+.btn-special:active:not(:disabled) {
+  background: rgba(217, 119, 6, 0.85);
   border-color: #fde68a;
+  transform: scale(0.94);
 }
 
 .btn-fire {
-  width: clamp(112px, 24vw, 132px);
-  height: clamp(112px, 24vw, 132px);
-  border-radius: 50%;
-  background: rgba(220, 38, 38, 0.9);
-  border: 3px solid var(--fire);
-  font-size: 1rem;
-  letter-spacing: 0.04em;
+  width: clamp(112px, 24vw, 134px);
+  height: clamp(112px, 24vw, 134px);
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 3px solid #ef4444;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.42), inset 0 0 12px rgba(239, 68, 68, 0.2);
+  font-size: 0.88rem;
+  letter-spacing: 0.05em;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+}
+
+.btn-fire.is-pressed,
+.btn-fire:active {
+  background: rgba(220, 38, 38, 0.88);
+  border-color: #fca5a5;
+  transform: scale(0.94);
 }
 
 .btn-fire.is-pressed,
