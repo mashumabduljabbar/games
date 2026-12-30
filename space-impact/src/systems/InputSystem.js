@@ -48,9 +48,14 @@ export class InputSystem {
     this._floatingBaseEl = null;
     this._floatingKnobEl = null;
     this.dragPointerId = null;
+    this.dragOrigin = null;
     this.dragLastPos = null;
     this.dragVector = { x: 0, y: 0 };
     this.dragEnabled = false;
+    this.dragFollowFinger = false;
+    this.circularDpadPointerId = null;
+    this.circularDpadVector = { x: 0, y: 0 };
+    this._circularDpadEl = null;
     this._specialLatch = false;
     this._specialJustPressed = false;
     this._skillLatch = false;
@@ -341,6 +346,92 @@ export class InputSystem {
     });
   }
 
+  /**
+   * Circular D-Pad (v1.11.3):
+   * Single circular touch area with neutral center zone, 8-way sector detection
+   * (including diagonals at sector boundaries), continuous slide without lifting finger,
+   * and independent pointerId for multi-touch with FIRE/BOMB/SKILL.
+   */
+  bindCircularDPad(padEl) {
+    if (!padEl) return;
+    this._circularDpadEl = padEl;
+
+    const clearVisual = () => {
+      padEl.classList.remove('is-pressed', 'is-up', 'is-down', 'is-left', 'is-right');
+    };
+
+    const updateFromPoint = (clientX, clientY) => {
+      const rect = padEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = clientX - cx;
+      const dy = clientY - cy;
+      const radius = Math.max(40, Math.min(rect.width, rect.height) / 2 || 64);
+      const dist = Math.hypot(dx, dy);
+      const neutralRadius = radius * Math.max(0.18, this.deadzone);
+
+      clearVisual();
+      padEl.classList.add('is-pressed');
+
+      if (dist < neutralRadius) {
+        this.circularDpadVector.x = 0;
+        this.circularDpadVector.y = 0;
+        return;
+      }
+
+      // 8-direction sector snapping with 22.5-degree boundaries
+      const angle = Math.atan2(dy, dx); // -PI..PI
+      const octant = Math.round(angle / (Math.PI / 4));
+      const snapAngle = octant * (Math.PI / 4);
+      const mag = Math.min(1, this.sensitivity);
+      const vx = Math.cos(snapAngle) * mag;
+      const vy = Math.sin(snapAngle) * mag;
+
+      this.circularDpadVector.x = Math.abs(vx) < 0.01 ? 0 : Math.max(-1, Math.min(1, vx));
+      this.circularDpadVector.y = Math.abs(vy) < 0.01 ? 0 : Math.max(-1, Math.min(1, vy));
+
+      if (this.circularDpadVector.y < -0.2) padEl.classList.add('is-up');
+      if (this.circularDpadVector.y > 0.2) padEl.classList.add('is-down');
+      if (this.circularDpadVector.x < -0.2) padEl.classList.add('is-left');
+      if (this.circularDpadVector.x > 0.2) padEl.classList.add('is-right');
+    };
+
+    const onDown = (e) => {
+      if (this.circularDpadPointerId !== null) return;
+      e.preventDefault();
+      this.circularDpadPointerId = e.pointerId;
+      try { padEl.setPointerCapture?.(e.pointerId); } catch {}
+      updateFromPoint(e.clientX, e.clientY);
+    };
+
+    const onMove = (e) => {
+      if (e.pointerId !== this.circularDpadPointerId) return;
+      e.preventDefault();
+      updateFromPoint(e.clientX, e.clientY);
+    };
+
+    const onUp = (e) => {
+      if (e.pointerId !== this.circularDpadPointerId) return;
+      this.circularDpadPointerId = null;
+      this.circularDpadVector.x = 0;
+      this.circularDpadVector.y = 0;
+      clearVisual();
+    };
+
+    padEl.addEventListener('pointerdown', onDown);
+    padEl.addEventListener('pointermove', onMove);
+    padEl.addEventListener('pointerup', onUp);
+    padEl.addEventListener('pointercancel', onUp);
+    padEl.addEventListener('lostpointercapture', onUp);
+    this._boundCleanups.push(() => {
+      padEl.removeEventListener('pointerdown', onDown);
+      padEl.removeEventListener('pointermove', onMove);
+      padEl.removeEventListener('pointerup', onUp);
+      padEl.removeEventListener('pointercancel', onUp);
+      padEl.removeEventListener('lostpointercapture', onUp);
+    });
+  }
+
   bindTouchDrag(canvasEl) {
     if (!canvasEl) return;
 
@@ -348,6 +439,7 @@ export class InputSystem {
       if (!this.dragEnabled || this.dragPointerId !== null) return;
       e.preventDefault();
       this.dragPointerId = e.pointerId;
+      this.dragOrigin = { x: e.clientX, y: e.clientY };
       this.dragLastPos = { x: e.clientX, y: e.clientY };
       this.dragVector.x = 0;
       this.dragVector.y = 0;
@@ -355,20 +447,32 @@ export class InputSystem {
     };
 
     const onMove = (e) => {
-      if (!this.dragEnabled || e.pointerId !== this.dragPointerId || !this.dragLastPos) return;
+      if (!this.dragEnabled || e.pointerId !== this.dragPointerId || !this.dragOrigin) return;
       e.preventDefault();
-      const dx = e.clientX - this.dragLastPos.x;
-      const dy = e.clientY - this.dragLastPos.y;
+      const dxAnchor = e.clientX - this.dragOrigin.x;
+      const dyAnchor = e.clientY - this.dragOrigin.y;
+      const rect = canvasEl.getBoundingClientRect ? canvasEl.getBoundingClientRect() : { width: 360, height: 640 };
+      const refRadius = Math.max(36, Math.min(80, Math.min(rect.width || 360, rect.height || 640) * 0.16));
+
+      // Continuous 8-way / 360-degree relative drag vector (works smoothly for vertical & diagonal swipes)
+      const vec = this.computeAnalogVector(dxAnchor, dyAnchor, refRadius);
+      this.dragVector.x = vec.x;
+      this.dragVector.y = vec.y;
       this.dragLastPos = { x: e.clientX, y: e.clientY };
-      // Relative velocity vector (no teleportation)
-      const scale = 0.08 * this.sensitivity;
-      this.dragVector.x = Math.max(-1, Math.min(1, dx * scale));
-      this.dragVector.y = Math.max(-1, Math.min(1, dy * scale));
+
+      // Optional follow-finger anchor recentering when dragged far beyond refRadius
+      if (this.dragFollowFinger && Math.hypot(dxAnchor, dyAnchor) > refRadius * 1.4) {
+        this.dragOrigin = {
+          x: e.clientX - vec.clampedX,
+          y: e.clientY - vec.clampedY,
+        };
+      }
     };
 
     const onUp = (e) => {
       if (e.pointerId !== this.dragPointerId) return;
       this.dragPointerId = null;
+      this.dragOrigin = null;
       this.dragLastPos = null;
       this.dragVector.x = 0;
       this.dragVector.y = 0;
@@ -402,9 +506,16 @@ export class InputSystem {
     this.joystickVector.y = 0;
     this._resetFloatingJoystick();
     this.dragPointerId = null;
+    this.dragOrigin = null;
     this.dragLastPos = null;
     this.dragVector.x = 0;
     this.dragVector.y = 0;
+    this.circularDpadPointerId = null;
+    this.circularDpadVector.x = 0;
+    this.circularDpadVector.y = 0;
+    if (this._circularDpadEl) {
+      this._circularDpadEl.classList.remove('is-pressed', 'is-up', 'is-down', 'is-left', 'is-right');
+    }
     this._specialLatch = false;
     this._specialJustPressed = false;
     this._skillLatch = false;
@@ -453,7 +564,10 @@ export class InputSystem {
     let moveY = (down ? 1 : 0) - (up ? 1 : 0);
 
     if (moveX === 0 && moveY === 0) {
-      if (this.floatingJoystickEnabled && (this.floatingVector.x !== 0 || this.floatingVector.y !== 0)) {
+      if (this.circularDpadVector.x !== 0 || this.circularDpadVector.y !== 0) {
+        moveX = this.circularDpadVector.x;
+        moveY = this.circularDpadVector.y;
+      } else if (this.floatingJoystickEnabled && (this.floatingVector.x !== 0 || this.floatingVector.y !== 0)) {
         moveX = this.floatingVector.x;
         moveY = this.floatingVector.y;
       } else if (this.joystickVector.x !== 0 || this.joystickVector.y !== 0) {
@@ -462,11 +576,6 @@ export class InputSystem {
       } else if (this.dragEnabled && (this.dragVector.x !== 0 || this.dragVector.y !== 0)) {
         moveX = this.dragVector.x;
         moveY = this.dragVector.y;
-        // Decay relative drag vector smoothly each read
-        this.dragVector.x *= 0.65;
-        this.dragVector.y *= 0.65;
-        if (Math.abs(this.dragVector.x) < 0.02) this.dragVector.x = 0;
-        if (Math.abs(this.dragVector.y) < 0.02) this.dragVector.y = 0;
       }
     }
 

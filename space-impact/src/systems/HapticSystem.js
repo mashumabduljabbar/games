@@ -1,21 +1,23 @@
 export const HAPTIC_PATTERNS = Object.freeze({
+  fire: { pattern: 10, priority: 1, cooldownMs: 90 },
   powerup: { pattern: 35, priority: 2, cooldownMs: 120 },
-  health: { pattern: [30, 40, 30], priority: 2, cooldownMs: 180 },
-  extraLife: { pattern: [40, 50, 40, 50, 60], priority: 3, cooldownMs: 300 },
+  health: { pattern: 30, priority: 2, cooldownMs: 180 },
+  extraLife: { pattern: [50, 30, 70], priority: 3, cooldownMs: 300 },
   playerDamaged: { pattern: 80, priority: 3, cooldownMs: 180 },
+  shieldActivated: { pattern: 40, priority: 2, cooldownMs: 150 },
   shieldHit: { pattern: 25, priority: 2, cooldownMs: 120 },
   shieldBroken: { pattern: [80, 60, 100], priority: 3, cooldownMs: 250 },
   hpCritical: { pattern: [50, 80, 50], priority: 2, cooldownMs: 2500 },
-  bossWarning: { pattern: [100, 100, 100, 100, 150], priority: 4, cooldownMs: 600 },
-  bossEntrance: { pattern: 180, priority: 4, cooldownMs: 400 },
+  bossWarning: { pattern: [150, 80, 150], priority: 4, cooldownMs: 600 },
+  bossEntrance: { pattern: [150, 80, 150], priority: 4, cooldownMs: 400 },
   bossPhase: { pattern: [80, 60, 120], priority: 4, cooldownMs: 400 },
-  megaBomb: { pattern: 200, priority: 4, cooldownMs: 400 },
+  megaBomb: { pattern: 150, priority: 4, cooldownMs: 400 },
   skillActivated: { pattern: 40, priority: 3, cooldownMs: 150 },
   skillReady: { pattern: 20, priority: 1, cooldownMs: 300 },
   ultimateActivated: { pattern: [80, 40, 120], priority: 4, cooldownMs: 400 },
   abilityImpact: { pattern: 60, priority: 3, cooldownMs: 150 },
-  bossDefeated: { pattern: [80, 50, 80, 50, 150], priority: 5, cooldownMs: 600 },
-  gameOver: { pattern: [150, 100, 150], priority: 5, cooldownMs: 600 },
+  bossDefeated: { pattern: [100, 50, 100], priority: 5, cooldownMs: 600 },
+  gameOver: { pattern: 200, priority: 5, cooldownMs: 600 },
   chapterComplete: { pattern: [60, 40, 60, 40, 140], priority: 5, cooldownMs: 600 },
   levelUp: { pattern: [40, 35, 65], priority: 4, cooldownMs: 400 },
   rankPromotion: { pattern: [60, 40, 60, 40, 120], priority: 5, cooldownMs: 600 },
@@ -63,6 +65,7 @@ export class HapticSystem {
 
   trigger(eventName) {
     if (!this.enabled || !this.isSupported()) return false;
+    if (globalThis.document && globalThis.document.hidden) return false;
     const spec = HAPTIC_PATTERNS[eventName];
     if (!spec) return false;
 

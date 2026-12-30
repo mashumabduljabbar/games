@@ -18,17 +18,72 @@ export class AudioSystem {
     this.ctx = null;
     this._bgmTimer = null;
     this._bgmStep = 0;
+    this._unlocked = false;
+    this._lifecycleBound = false;
   }
 
   unlock() {
     if (!this.AudioContextCtor) return false;
-    if (!this.ctx) {
-      this.ctx = new this.AudioContextCtor();
+    try {
+      if (!this.ctx || this.ctx.state === 'closed') {
+        this.ctx = new this.AudioContextCtor();
+      }
+      if ((this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') && this.ctx.resume) {
+        this.ctx.resume().catch(() => {});
+      }
+      // Synchronous 1-sample silent buffer unlock required by iOS/iPadOS Safari & installed PWA
+      if (!this._unlocked && this.ctx && typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
+        const buf = this.ctx.createBuffer(1, 1, 22050);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(this.ctx.destination);
+        src.start(0);
+        this._unlocked = true;
+      }
+      this.attachLifecycleListeners();
+      return true;
+    } catch {
+      return false;
     }
-    if (this.ctx.state === 'suspended' && this.ctx.resume) {
-      this.ctx.resume().catch(() => {});
-    }
-    return true;
+  }
+
+  attachLifecycleListeners() {
+    if (this._lifecycleBound || typeof globalThis.window === 'undefined') return;
+    this._lifecycleBound = true;
+    const resumeIfNeeded = () => {
+      if (this.enabled && this.ctx && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted')) {
+        this.ctx.resume?.().catch(() => {});
+      }
+    };
+    globalThis.document?.addEventListener('visibilitychange', () => {
+      if (globalThis.document.hidden) this.suspend();
+      else resumeIfNeeded();
+    });
+    globalThis.window.addEventListener('pageshow', resumeIfNeeded);
+    globalThis.window.addEventListener('pagehide', () => this.suspend());
+  }
+
+  getStatus() {
+    return {
+      state: this.ctx ? this.ctx.state : 'uninitialized',
+      unlocked: this._unlocked,
+      enabled: this.enabled,
+      musicEnabled: this.musicEnabled,
+      sfxEnabled: this.sfxEnabled,
+      volume: this.volume,
+    };
+  }
+
+  testSfx() {
+    this.unlock();
+    return this._playTone({ type: 'triangle', startFreq: 523.25, endFreq: 783.99, duration: 0.14, gain: 0.25 });
+  }
+
+  testMusic() {
+    this.unlock();
+    this._playTone({ type: 'sine', startFreq: 261.63, duration: 0.14, gain: 0.2, delay: 0 });
+    this._playTone({ type: 'sine', startFreq: 329.63, duration: 0.14, gain: 0.2, delay: 0.15 });
+    return this._playTone({ type: 'sine', startFreq: 392.0, duration: 0.18, gain: 0.22, delay: 0.3 });
   }
 
   setEnabled(enabled) {
