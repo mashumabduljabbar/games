@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 
 const ROOT = new URL('../', import.meta.url);
 
-test('v1.11.5 Action Icons: PNG tersedia dan SHA-256 sesuai manifest', () => {
+test('v1.12.1 Action Icons: PNG tersedia dan SHA-256 sesuai manifest', () => {
   const fireBuf = fs.readFileSync(new URL('assets/ui/mobile/icon-fire.png', ROOT));
   const bombBuf = fs.readFileSync(new URL('assets/ui/mobile/icon-bomb.png', ROOT));
 
@@ -19,7 +19,7 @@ test('v1.11.5 Action Icons: PNG tersedia dan SHA-256 sesuai manifest', () => {
   );
 });
 
-test('v1.11.5 DOM, CSS & SW: tombol rounded-square, pointer-events:none, & precached', () => {
+test('v1.12.1 DOM, CSS & SW: tombol rounded-square, pointer-events:none, & precached', () => {
   const html = fs.readFileSync(new URL('index.html', ROOT), 'utf8');
   const css = fs.readFileSync(new URL('src/styles/main.css', ROOT), 'utf8');
   const sw = fs.readFileSync(new URL('sw.js', ROOT), 'utf8');
@@ -30,5 +30,5 @@ test('v1.11.5 DOM, CSS & SW: tombol rounded-square, pointer-events:none, & preca
   assert.ok(css.includes('border-radius: 18px') && css.includes('border-radius: 16px'));
   assert.ok(sw.includes('./assets/ui/mobile/icon-fire.png'));
   assert.ok(sw.includes('./assets/ui/mobile/icon-bomb.png'));
-  assert.ok(sw.includes('v1.11.5'));
+  assert.ok(sw.includes('SW_VERSION = '1.12.1'));
 });

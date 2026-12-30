@@ -1893,3 +1893,107 @@ body.is-playing .canvas-frame {
   height: 100%;
   object-fit: contain;
 }
+
+/* v1.12.1 Unified Mobile Gameplay Layout, No-Scroll & Compact Toolbar */
+body.is-playing {
+  overflow: hidden !important;
+  height: 100dvh;
+  width: 100vw;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+body.is-playing .app-shell {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+}
+
+body.is-playing .stage-area {
+  flex: 1 1 auto;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+body.is-playing .canvas-frame {
+  width: 100%;
+  height: 100%;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.is-playing .control-info {
+  display: none !important;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 1024px) {
+  body.is-playing .app-header {
+    position: fixed !important;
+    top: max(6px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    bottom: auto !important;
+    left: auto !important;
+    width: auto !important;
+    padding: 4px 6px !important;
+    background: rgba(7, 11, 20, 0.72) !important;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 10px;
+    z-index: 40;
+  }
+
+  body.is-playing .app-header .brand,
+  body.is-playing .app-header .debug-bar,
+  body.is-playing #btn-menu,
+  body.is-playing #btn-restart {
+    display: none !important;
+  }
+
+  body.is-playing .app-header .action-bar {
+    gap: 6px;
+  }
+
+  /* Landscape mobile: overlay touch controls directly inside gameplay frame (no separate bottom panel) */
+  @media (orientation: landscape) {
+    body.is-playing #touch-controls {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)) !important;
+      margin: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      z-index: 30;
+    }
+
+    body.is-playing #touch-controls .dpad-wrap,
+    body.is-playing #touch-controls .fire-pad,
+    body.is-playing #touch-controls .touch-btn,
+    body.is-playing #touch-controls .joystick-base,
+    body.is-playing #touch-controls .circular-dpad {
+      pointer-events: auto;
+    }
+  }
+}

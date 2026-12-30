@@ -593,6 +593,10 @@ export class InputSystem {
       } else if (this.dragEnabled && (this.dragVector.x !== 0 || this.dragVector.y !== 0)) {
         moveX = this.dragVector.x;
         moveY = this.dragVector.y;
+        if (this.dragPointerId === null) {
+          this.dragVector.x = Math.abs(this.dragVector.x) < 0.005 ? 0 : this.dragVector.x * 0.82;
+          this.dragVector.y = Math.abs(this.dragVector.y) < 0.005 ? 0 : this.dragVector.y * 0.82;
+        }
       }
     }
 
