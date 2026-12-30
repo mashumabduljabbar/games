@@ -262,8 +262,8 @@ body {
 }
 
 .action-btn-icon {
-  width: 50%;
-  height: 50%;
+  width: 58%;
+  height: 58%;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
@@ -389,27 +389,47 @@ body {
   gap: 10px;
 }
 
-.btn-special {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: #d97706;
-  border-color: #fbbf24;
-  font-size: 0.78rem;
-  letter-spacing: 0.03em;
-}
-
+.btn-special,
+.btn-special:hover,
+.btn-special:active,
 .btn-special.is-pressed,
-.btn-special:active {
-  background: #f59e0b;
-  border-color: #fde68a;
+.btn-special:disabled,
+.btn-special.is-disabled {
+  border-radius: 16px;
 }
 
-.btn-fire {
-    width: 74px;
-    height: 74px;
-    font-size: 0.78rem;
+.btn-special:disabled,
+.btn-special.is-disabled {
+  opacity: 0.42;
+  filter: grayscale(0.45);
+  box-shadow: none;
+}
+
+.btn-fire,
+.btn-fire:hover,
+.btn-fire:active,
+.btn-fire.is-pressed,
+.btn-fire:disabled {
+  border-radius: 18px;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .btn-special {
+    width: clamp(82px, 16vw, 96px);
+    height: clamp(82px, 16vw, 96px);
+    border-radius: 16px;
   }
+
+  .btn-fire {
+    width: clamp(98px, 19vw, 114px);
+    height: clamp(98px, 19vw, 114px);
+    border-radius: 18px;
+  }
+
+  .fire-pad {
+    padding-right: calc(env(safe-area-inset-right, 0px) + 38px);
+  }
+}
 
   .control-info {
     display: none;
@@ -1374,15 +1394,33 @@ body.is-playing .app-shell {
 
 body.is-playing .app-header {
   position: fixed;
-  top: auto;
-  bottom: max(8px, env(safe-area-inset-bottom));
+  top: max(8px, env(safe-area-inset-top));
+  bottom: auto;
   right: max(10px, env(safe-area-inset-right));
   left: auto;
   width: auto;
   padding: 4px 8px;
-  background: rgba(7, 11, 20, 0.58);
+  background: rgba(7, 11, 20, 0.68);
+  border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: 10px;
-  z-index: 40;
+  z-index: 45;
+  backdrop-filter: blur(6px);
+}
+
+body.is-virtual-landscape {
+  overflow: hidden;
+}
+
+body.is-virtual-landscape .app-shell {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100vw;
+  min-height: 100vw;
+  max-width: none;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
 }
 
 body.is-playing .app-header .brand,

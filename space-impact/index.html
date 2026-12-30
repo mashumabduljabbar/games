@@ -44,14 +44,14 @@
     <header class="app-header">
       <div class="brand">
         <h1>SPACE IMPACT: REBORN</h1>
-        <span class="version-badge" id="version-badge">v1.11.6</span>
+        <span class="version-badge" id="version-badge">v1.11.7</span>
       </div>
 
       <div class="action-bar">
         <button type="button" class="btn" id="btn-menu">Menu Utama</button>
         <button type="button" class="btn" id="btn-pause" disabled>Jeda</button>
         <button type="button" class="btn" id="btn-fullscreen" aria-label="Layar Penuh" title="Layar Penuh" style="display:none;">⛶</button>
-        <button type="button" class="btn" id="btn-orientation-lock" aria-label="Kunci Orientasi Layar" title="Orientasi Layar: Otomatis">📱🔒</button>
+        <button type="button" class="btn" id="btn-orientation-lock" aria-label="Kunci Orientasi Layar" title="Orientasi Layar: Otomatis">📱 AUTO</button>
         <button type="button" class="btn" id="btn-restart">Ulangi</button>
       </div>
 
@@ -163,7 +163,7 @@
         </nav>
 
         <div class="menu-footer">
-          <span id="menu-version">Versi v1.11.6</span>
+          <span id="menu-version">Versi v1.11.7</span>
           <span class="offline-footer-wrap">
             <span id="offline-status">Memeriksa dukungan offline...</span>
             <button type="button" class="btn btn-sm is-hidden" id="btn-retry-offline" style="margin-left:6px;padding:2px 8px;font-size:0.72rem;">Coba Lagi</button>
@@ -593,6 +593,19 @@
             <button type="button" class="btn btn-sm" id="btn-diag-copy">📋 Salin Informasi Diagnostik</button>
           </div>
           <span id="diag-action-status" class="muted-text" style="font-size:0.76rem;" aria-live="polite"></span>
+        </div>
+
+        <div class="overlay is-hidden" id="orientation-modal" role="dialog" aria-modal="true" aria-labelledby="orientation-modal-title">
+          <div class="overlay-card" style="max-width:340px;">
+            <h3 id="orientation-modal-title">📱 Orientasi Layar</h3>
+            <p id="orientation-modal-status" class="muted-text" style="font-size:0.82rem;">Status aktif: Otomatis</p>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+              <button type="button" class="btn" data-orient-choice="auto">📱 AUTO — Ikuti Perangkat</button>
+              <button type="button" class="btn btn-primary" data-orient-choice="landscape">📱🔒 L — Kunci Landscape</button>
+              <button type="button" class="btn" data-orient-choice="portrait">📱🔒 P — Kunci Portrait</button>
+              <button type="button" class="btn" id="btn-orientation-close" style="margin-top:4px;">Tutup</button>
+            </div>
+          </div>
         </div>
 
         <div class="overlay is-hidden" id="repair-cache-modal" role="dialog" aria-modal="true" aria-labelledby="repair-cache-title">

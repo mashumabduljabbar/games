@@ -78,7 +78,13 @@ export class OrientationSystem {
     }
   }
 
-  async applyOrientationPreference(pref = 'auto') {
+  getShortBadge() {
+    if (this.preference === 'landscape') return '📱🔒 L';
+    if (this.preference === 'portrait') return '📱🔒 P';
+    return '📱 AUTO';
+  }
+
+  async applyOrientationPreference(pref = 'auto', { allowFullscreenAttempt = true } = {}) {
     this.preference = pref || 'auto';
     this.virtualLandscape = false;
     this.lockMode = 'none';
@@ -93,6 +99,21 @@ export class OrientationSystem {
     }
 
     if (scrOri && typeof scrOri.lock === 'function') {
+      // Many mobile browsers (e.g. Chrome Android) require Fullscreen before orientation.lock()
+      if (
+        allowFullscreenAttempt &&
+        this.isFullscreenSupported() &&
+        !(this.doc?.fullscreenElement || this.doc?.webkitFullscreenElement)
+      ) {
+        try {
+          const el = this.doc.documentElement;
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        } catch {
+          // Non-fatal: still attempt lock directly (works in installed PWA standalone mode)
+        }
+      }
+
       try {
         await scrOri.lock(this.preference);
         this.lockMode = 'native';

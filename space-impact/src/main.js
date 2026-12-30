@@ -892,16 +892,49 @@ inputSystem.bindCircularDPad(dpadControlEl);
 inputSystem.bindJoystick(joystickBaseEl, joystickKnobEl);
 inputSystem.bindTouchDrag(canvas);
 
+const orientationModal = document.getElementById('orientation-modal');
+const orientationModalStatus = document.getElementById('orientation-modal-status');
+const btnOrientationClose = document.getElementById('btn-orientation-close');
+
+function syncOrientationButton() {
+  if (!btnOrientationLock) return;
+  const label = orientationSystem.getLockStatusLabel();
+  btnOrientationLock.title = `Orientasi Layar: ${label}`;
+  btnOrientationLock.textContent = orientationSystem.getShortBadge();
+  if (orientationModalStatus) {
+    orientationModalStatus.textContent = `Status aktif: ${label}`;
+  }
+}
+
+syncOrientationButton();
+
 if (btnOrientationLock) {
-  const modes = ['auto', 'landscape', 'portrait'];
-  btnOrientationLock.addEventListener('click', async () => {
-    const currIdx = modes.indexOf(orientationSystem.preference || 'auto');
-    const nextPref = modes[(currIdx + 1) % modes.length];
-    await orientationSystem.applyOrientationPreference(nextPref);
-    inputSystem.setVirtualRotationDegrees(orientationSystem.state.virtualRotationDegrees || 0);
-    const label = orientationSystem.getLockStatusLabel();
-    btnOrientationLock.title = `Orientasi Layar: ${label}`;
-    btnOrientationLock.textContent = nextPref === 'auto' ? '📱↻' : nextPref === 'landscape' ? '📱🔒L' : '📱🔒P';
+  btnOrientationLock.addEventListener('click', () => {
+    syncOrientationButton();
+    if (orientationModal) {
+      orientationModal.classList.remove('is-hidden');
+    }
+  });
+}
+
+if (btnOrientationClose && orientationModal) {
+  btnOrientationClose.addEventListener('click', () => {
+    orientationModal.classList.add('is-hidden');
+  });
+}
+
+if (orientationModal) {
+  orientationModal.querySelectorAll('[data-orient-choice]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const choice = btn.dataset.orientChoice || 'auto';
+      // Reset held touch inputs before orientation change to prevent stuck movement
+      inputSystem.reset?.();
+      await orientationSystem.applyOrientationPreference(choice, { allowFullscreenAttempt: true });
+      inputSystem.setVirtualRotationDegrees(orientationSystem.state.virtualRotationDegrees || 0);
+      storage.updateSettings({ orientationPreference: choice });
+      syncOrientationButton();
+      orientationModal.classList.add('is-hidden');
+    });
   });
 }
 

@@ -1,5 +1,5 @@
-const SW_VERSION = '1.11.6';
-const ASSET_MANIFEST_VERSION = '1.11.6';
+const SW_VERSION = '1.11.7';
+const ASSET_MANIFEST_VERSION = '1.11.7';
 const CACHE_PREFIX = 'space-impact-cache-';
 const CACHE_NAME = `${CACHE_PREFIX}v${SW_VERSION}`;
 
