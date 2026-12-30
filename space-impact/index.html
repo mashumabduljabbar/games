@@ -50,7 +50,8 @@
       <div class="action-bar">
         <button type="button" class="btn" id="btn-menu">Menu Utama</button>
         <button type="button" class="btn" id="btn-pause" disabled>Jeda</button>
-        <button type="button" class="btn" id="btn-fullscreen" aria-label="Layar Penuh" style="display:none;">⛶</button>
+        <button type="button" class="btn" id="btn-fullscreen" aria-label="Layar Penuh" title="Layar Penuh" style="display:none;">⛶</button>
+        <button type="button" class="btn" id="btn-orientation-lock" aria-label="Kunci Orientasi Layar" title="Orientasi Layar: Otomatis">📱🔒</button>
         <button type="button" class="btn" id="btn-restart">Ulangi</button>
       </div>
 
@@ -90,12 +91,12 @@
 
     <section class="touch-controls" id="touch-controls" aria-label="Kontrol Sentuh">
       <div class="move-pad">
-        <div class="dpad" id="dpad-control" aria-label="Tombol Arah">
-          <button type="button" class="touch-btn dpad-up" data-action="up" aria-label="Atas">▲</button>
-          <button type="button" class="touch-btn dpad-left" data-action="left" aria-label="Kiri">◀</button>
+        <div class="dpad circular-dpad" id="dpad-control" aria-label="Circular D-Pad">
+          <div class="dpad-sector dpad-up" aria-hidden="true">▲</div>
+          <div class="dpad-sector dpad-left" aria-hidden="true">◀</div>
           <div class="dpad-center" aria-hidden="true"></div>
-          <button type="button" class="touch-btn dpad-right" data-action="right" aria-label="Kanan">▶</button>
-          <button type="button" class="touch-btn dpad-down" data-action="down" aria-label="Bawah">▼</button>
+          <div class="dpad-sector dpad-right" aria-hidden="true">▶</div>
+          <div class="dpad-sector dpad-down" aria-hidden="true">▼</div>
         </div>
 
         <div class="joystick-base is-hidden" id="joystick-base" aria-label="Virtual Joystick">

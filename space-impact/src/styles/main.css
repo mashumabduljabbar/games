@@ -175,17 +175,56 @@ body {
   -webkit-user-select: none;
 }
 
-.dpad {
+.dpad,
+.dpad.circular-dpad {
+  position: relative;
+  width: clamp(148px, 34vw, 184px);
+  height: clamp(148px, 34vw, 184px);
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.58);
+  border: 3px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(56, 189, 248, 0.16);
   display: grid;
-  grid-template-columns: repeat(3, 48px);
-  grid-template-rows: repeat(3, 48px);
-  gap: 6px;
+  grid-template-columns: 1fr 0.72fr 1fr;
+  grid-template-rows: 1fr 0.72fr 1fr;
+  gap: 2px;
+  padding: 6px;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dpad-sector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: rgba(241, 245, 249, 0.9);
+  background: rgba(30, 41, 59, 0.65);
+  border-radius: 16px;
+  pointer-events: none;
+  transition: background 0.08s ease, transform 0.08s ease;
+}
+
+.dpad.is-up .dpad-up,
+.dpad.is-down .dpad-down,
+.dpad.is-left .dpad-left,
+.dpad.is-right .dpad-right {
+  background: rgba(56, 189, 248, 0.75);
+  color: #0f172a;
+  transform: scale(0.96);
 }
 
 .dpad-up { grid-column: 2; grid-row: 1; }
 .dpad-left { grid-column: 1; grid-row: 2; }
-.dpad-center { grid-column: 2; grid-row: 2; }
+.dpad-center {
+  grid-column: 2;
+  grid-row: 2;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.75);
+  border: 2px solid rgba(148, 163, 184, 0.35);
+}
 .dpad-right { grid-column: 3; grid-row: 2; }
 .dpad-down { grid-column: 2; grid-row: 3; }
 
@@ -213,20 +252,24 @@ body {
   transform: scale(0.95);
 }
 
+/* Right Safe Zone: shift action buttons left away from Android system nav */
 .fire-pad {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  padding-right: calc(env(safe-area-inset-right, 0px) + 32px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
 }
 
 .btn-special {
-  width: 64px;
-  height: 64px;
+  width: clamp(78px, 18vw, 94px);
+  height: clamp(78px, 18vw, 94px);
   border-radius: 50%;
-  background: #d97706;
-  border-color: #fbbf24;
-  font-size: 0.78rem;
+  background: rgba(217, 119, 6, 0.88);
+  border: 2px solid #fbbf24;
+  font-size: 0.86rem;
   letter-spacing: 0.03em;
+  flex-direction: column;
 }
 
 .btn-special.is-pressed,
@@ -236,12 +279,12 @@ body {
 }
 
 .btn-fire {
-  width: 96px;
-  height: 96px;
+  width: clamp(112px, 24vw, 132px);
+  height: clamp(112px, 24vw, 132px);
   border-radius: 50%;
-  background: var(--fire-strong);
-  border-color: var(--fire);
-  font-size: 0.9rem;
+  background: rgba(220, 38, 38, 0.9);
+  border: 3px solid var(--fire);
+  font-size: 1rem;
   letter-spacing: 0.04em;
 }
 

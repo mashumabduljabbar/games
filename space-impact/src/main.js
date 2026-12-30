@@ -46,6 +46,7 @@ const canvas = document.getElementById('game-canvas');
 const btnMenu = document.getElementById('btn-menu');
 const btnPause = document.getElementById('btn-pause');
 const btnFullscreen = document.getElementById('btn-fullscreen');
+const btnOrientationLock = document.getElementById('btn-orientation-lock');
 const btnRestart = document.getElementById('btn-restart');
 const touchControlsEl = document.getElementById('touch-controls');
 const dpadControlEl = document.getElementById('dpad-control');
@@ -887,8 +888,22 @@ touchButtons.forEach((button) => {
     inputSystem.bindTouchButton(button, action);
   }
 });
+inputSystem.bindCircularDPad(dpadControlEl);
 inputSystem.bindJoystick(joystickBaseEl, joystickKnobEl);
 inputSystem.bindTouchDrag(canvas);
+
+if (btnOrientationLock) {
+  const modes = ['auto', 'landscape', 'portrait'];
+  btnOrientationLock.addEventListener('click', async () => {
+    const currIdx = modes.indexOf(orientationSystem.preference || 'auto');
+    const nextPref = modes[(currIdx + 1) % modes.length];
+    await orientationSystem.applyOrientationPreference(nextPref);
+    inputSystem.setVirtualRotationDegrees(orientationSystem.state.virtualRotationDegrees || 0);
+    const label = orientationSystem.getLockStatusLabel();
+    btnOrientationLock.title = `Orientasi Layar: ${label}`;
+    btnOrientationLock.textContent = nextPref === 'auto' ? '📱↻' : nextPref === 'landscape' ? '📱🔒L' : '📱🔒P';
+  });
+}
 
 // Sync UI buttons with game state
 function syncControls(state) {
