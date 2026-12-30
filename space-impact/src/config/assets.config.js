@@ -195,6 +195,20 @@ export const MODERN_ASSETS_MANIFEST = Object.freeze({
     temporal: './assets/modern/vfx/shields/shield_temporal.png',
     reality: './assets/modern/vfx/shields/shield_reality.png',
   },
+  cinematics: {
+    portal_frost: './assets/modern/vfx/cinematics/portal_frost.png',
+    portal_inferno: './assets/modern/vfx/cinematics/portal_inferno.png',
+    portal_shadow: './assets/modern/vfx/cinematics/portal_shadow.png',
+    portal_cosmic: './assets/modern/vfx/cinematics/portal_cosmic.png',
+    portal_temporal: './assets/modern/vfx/cinematics/portal_temporal.png',
+    portal_prismatic: './assets/modern/vfx/cinematics/portal_prismatic.png',
+    transformation_lightning: './assets/modern/vfx/cinematics/transformation_lightning.png',
+    transformation_shockwave: './assets/modern/vfx/cinematics/transformation_shockwave.png',
+    dimensional_fracture: './assets/modern/vfx/cinematics/dimensional_fracture.png',
+    defeat_armor_shards: './assets/modern/vfx/cinematics/defeat_armor_shards.png',
+    defeat_cosmic_burst: './assets/modern/vfx/cinematics/defeat_cosmic_burst.png',
+    defeat_disintegration: './assets/modern/vfx/cinematics/defeat_disintegration.png',
+  },
   environments: {
     'frozen-world': './assets/modern/environments/frozen-world.png',
     'scrapyard-world': './assets/modern/environments/scrapyard-world.png',
@@ -325,6 +339,9 @@ export function getCategorizedModernAssets() {
   }
   for (const shieldPath of Object.values(MODERN_ASSETS_MANIFEST.shields || {})) {
     add(shieldPath, 'Efek Perisai');
+  }
+  for (const cinPath of Object.values(MODERN_ASSETS_MANIFEST.cinematics || {})) {
+    add(cinPath, 'Sinematik Boss');
   }
   for (const envPath of Object.values(MODERN_ASSETS_MANIFEST.environments || {})) {
     add(envPath, 'Lingkungan Kosmik');

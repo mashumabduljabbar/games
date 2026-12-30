@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.14.0] - 2026-12-30 — Boss Cinematic & Battle Presentation
+
+### Added
+- **12 Aset PNG Cinematic VFX (`assets/modern/vfx/cinematics/`):** Integrasi 12 aset PNG RGBA 512×512 tervalidasi SHA-256 (`portal_frost`, `portal_inferno`, `portal_shadow`, `portal_cosmic`, `portal_temporal`, `portal_prismatic`, `transformation_lightning`, `transformation_shockwave`, `dimensional_fracture`, `defeat_armor_shards`, `defeat_cosmic_burst`, `defeat_disintegration`) ke `MODERN_ASSETS_MANIFEST.cinematics` dan precache SW `v1.14.0` (356/356 aset terverifikasi).
+- **BossCinematicSystem (`src/systems/BossCinematicSystem.js`):** Sistem sinematik boss berbasis snapshot visual (tidak bergantung pada entity boss yang sudah dihapus, tidak pernah menggandakan event reward/phase/defeat, `skip()` idempotent, mendukung `enabled`, `skipSeen`, `intensity`, dan pause-safe).
+- **Pemetaan 20 Boss Modern:** Seluruh 20 boss Modern (15 Original + 5 Expanded) memiliki pemetaan portal kemunculan, efek transformasi fase, dan ledakan kekalahan tematik.
+- **Dokumentasi & Pengujian:** `docs/BOSS_CINEMATIC_DESIGN.md`, `tests/v1140-boss-cinematic.test.mjs`, serta sinkronisasi seluruh versi dan PWA cache ke `v1.14.0`.
+
 ## [1.13.0] - 2026-12-30 — Character Ability & Combat VFX Evolution
 
 ### Added & Fixed

@@ -495,16 +495,20 @@ engine.eventBus.on('boss:warning', () => {
   audioSystem.playBossWarning();
   hapticSystem.trigger('bossWarning');
 });
-engine.eventBus.on('boss:spawned', () => {
+engine.eventBus.on('boss:spawned', (payload = {}) => {
   const bossTheme = engine.session.visualMode === 'modern' ? 'modern_boss' : 'classic_boss';
   audioSystem.startMusic(bossTheme);
   hapticSystem.trigger('bossEntrance');
+  if (engine.renderer === modernRenderer) {
+    modernRenderer.bossCinematic?.triggerEntrance(payload.boss || engine.entities?.boss);
+  }
 });
-engine.eventBus.on('boss:phase', () => {
+engine.eventBus.on('boss:phase', (payload = {}) => {
   audioSystem.playPhaseTransition();
   hapticSystem.trigger('bossPhase');
   if (engine.renderer === modernRenderer) {
     modernRenderer.triggerShake(8, 0.25);
+    modernRenderer.bossCinematic?.triggerPhase(payload.boss || engine.entities?.boss, payload.phaseIndex || 1);
   }
 });
 engine.eventBus.on('boss:defeated', ({ boss }) => {
@@ -520,6 +524,7 @@ engine.eventBus.on('boss:defeated', ({ boss }) => {
     } else if (engine.renderer === modernRenderer) {
       modernRenderer.spawnExplosion(boss.x, boss.y, '#facc15', 32);
       modernRenderer.triggerShake(10, 0.35);
+      modernRenderer.bossCinematic?.triggerDefeat(boss);
     }
     const tracker = ensureRunXpTracker();
     const bossLevel = engine.levelSystem?.currentLevelNumber || engine.state.bossesDefeated || 1;

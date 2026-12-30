@@ -1,5 +1,5 @@
-const SW_VERSION = '1.13.0';
-const ASSET_MANIFEST_VERSION = '1.13.0';
+const SW_VERSION = '1.14.0';
+const ASSET_MANIFEST_VERSION = '1.14.0';
 const CACHE_PREFIX = 'space-impact-cache-';
 const CACHE_NAME = `${CACHE_PREFIX}v${SW_VERSION}`;
 
@@ -68,6 +68,7 @@ const PRECACHE_ASSETS = [
   './src/systems/AssetPreloader.js',
   './src/systems/AudioSystem.js',
   './src/systems/BossCodexSystem.js',
+  './src/systems/BossCinematicSystem.js',
   './src/systems/BossRushSystem.js',
   './src/systems/CalendarSystem.js',
   './src/systems/CharacterAnimator.js',
@@ -342,6 +343,18 @@ const PRECACHE_ASSETS = [
   './assets/modern/vfx/shields/shield_regeneration.png',
   './assets/modern/vfx/shields/shield_temporal.png',
   './assets/modern/vfx/temporal_rift.png',
+  './assets/modern/vfx/cinematics/defeat_armor_shards.png',
+  './assets/modern/vfx/cinematics/defeat_cosmic_burst.png',
+  './assets/modern/vfx/cinematics/defeat_disintegration.png',
+  './assets/modern/vfx/cinematics/dimensional_fracture.png',
+  './assets/modern/vfx/cinematics/portal_cosmic.png',
+  './assets/modern/vfx/cinematics/portal_frost.png',
+  './assets/modern/vfx/cinematics/portal_inferno.png',
+  './assets/modern/vfx/cinematics/portal_prismatic.png',
+  './assets/modern/vfx/cinematics/portal_shadow.png',
+  './assets/modern/vfx/cinematics/portal_temporal.png',
+  './assets/modern/vfx/cinematics/transformation_lightning.png',
+  './assets/modern/vfx/cinematics/transformation_shockwave.png',
   './assets/ranks/admiral.svg',
   './assets/ranks/cadet.svg',
   './assets/ranks/captain.svg',

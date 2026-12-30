@@ -4,6 +4,7 @@ import { getVfxPathForAttack } from '../config/boss-attacks.config.js';
 import { getBossPhaseConfig } from '../config/boss-phases.config.js';
 import { ShieldVfxSystem } from '../systems/ShieldVfxSystem.js';
 import { CharacterAbilityVfxSystem } from '../systems/CharacterAbilityVfxSystem.js';
+import { BossCinematicSystem } from '../systems/BossCinematicSystem.js';
 import { GAME_STATES } from '../core/GameState.js';
 import { MODERN_ASSETS_MANIFEST } from '../config/assets.config.js';
 
@@ -44,6 +45,7 @@ export class ModernRenderer extends BaseRenderer {
     this.assetManager = assetManager;
     this.shieldVfx = new ShieldVfxSystem();
     this.abilityVfx = new CharacterAbilityVfxSystem(this.assetManager);
+    this.bossCinematic = new BossCinematicSystem();
     this.time = 0;
     this.particles = [];
     this.shockwaves = [];
@@ -116,6 +118,7 @@ export class ModernRenderer extends BaseRenderer {
     this.time = (this.time || 0) + dt;
     this.shieldVfx?.update(dt);
     this.abilityVfx?.update(dt);
+    this.bossCinematic?.update(dt);
     this.scrollOffset += dt * 70;
     if (this.muzzleFlashTimer > 0) {
       this.muzzleFlashTimer = Math.max(0, this.muzzleFlashTimer - dt);
@@ -253,6 +256,9 @@ export class ModernRenderer extends BaseRenderer {
         characterCombat: systems.characterCombat || null,
         reducedEffects: this.quality === 'low',
       });
+    }
+    if (this.bossCinematic?.isPlaying()) {
+      this.bossCinematic.render(ctx, this.assetManager, { reducedEffects: this.quality === 'low' });
     }
 
     // Mega Bomb shockwave flash

@@ -1,6 +1,6 @@
 {
-  "version": "1.13.0",
+  "version": "1.14.0",
   "status": "stable",
   "releaseDate": "2026-12-30",
-  "summary": "Character Ability & Combat VFX Evolution: CharacterAbilityVfxSystem for all 7 playable characters, Gravity Pulse & Radiant Surge gameplay, dynamic Skill/Ultimate icons & circular cooldown."
+  "summary": "Boss Cinematic & Battle Presentation: 12 PNG cinematic VFX assets (portals, phase transformations, dimensional fractures, defeat bursts), snapshot-based BossCinematicSystem for all 20 Modern bosses."
 }
