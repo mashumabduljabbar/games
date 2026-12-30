@@ -15,3 +15,12 @@ Lihat catatan rilis di [docs/RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md), 
   - `tests/v125-touch-gestures.test.mjs` — 2/2 LULUS (anti-pinch, anti-double-tap, anti-contextmenu, CSS `touch-action` & 16px input).
   - `tests/v125-floating-joystick.test.mjs` — 2/2 LULUS (360° normalized vector, deadzone, diagonal cap, multitouch fire/bomb/skill, pointer cancel cleanup).
 - **UAT Perangkat Fisik iPhone / iPad:** **PENDING UAT** (belum diuji langsung pada perangkat fisik iOS).
+
+
+---
+
+## Hasil Pengujian v1.12.2 — Real Browser Mobile Immersive Layout & Regression Suite (2026-12-30)
+- **Automated Test Suite (`node --experimental-websocket --test tests/*.test.mjs`):** Seluruh unit, integrasi, dan real-browser CDP layout tests dijalankan.
+- **Real Browser CDP Layout & Multi-Touch Verification (`tests/v1122-mobile-immersive-browser.test.mjs`):**
+  - Diuji menggunakan Google Chrome Headless nyata dengan emulasi touch/coarse pointer pada viewport `740×360`, `800×360`, `844×390`, `915×412`, `932×430`, `1024×768`, dan `390×844` (portrait) pada gameplay aktif **Advanced Boss Rush**.
+  - `0` console/runtime exceptions, `scrollWidth === innerWidth`, `scrollHeight === innerHeight`, header desktop tersembunyi (`display: none`), seluruh kontrol berada di dalam bounding rectangle Gameplay Root, dan multi-touch simultan (`D-Pad + TEMBAK`) terverifikasi.

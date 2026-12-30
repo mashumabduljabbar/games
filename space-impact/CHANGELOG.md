@@ -2,6 +2,15 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.12.2] - 2026-12-30 — Critical Mobile Immersive Gameplay Layout Fix
+
+### Fixed
+- **TDZ Runtime Crash di `src/main.js`:** Memindahkan inisialisasi `orientationSystem` dan `btnFullscreen` ke sebelum pemanggilan `syncOrientationButton()` (memperbaiki `ReferenceError: Cannot access 'orientationSystem' before initialization` yang sebelumnya menghentikan eksekusi listener `state:change`, `body.is-playing`, `updateDebugHud` FPS/Entitas, `btn-fullscreen`, dan `registerServiceWorker()`).
+- **Undefined `handleResize()` & `ResizeObserver`:** Mendefinisikan `handleResize()` secara eksplisit dan memasang `ResizeObserver` pada `#canvas-frame` agar perubahan layout immersive atau rotasi langsung memperbarui dimensi canvas.
+- **Immersive Gameplay Root & Overlay Controls (`src/styles/main.css`):** Memperbaiki nested `@media` dan selector `.move-pad`; menjadikan `.app-shell` (`100vw × 100dvh`, `position: fixed; inset: 0`) sebagai Gameplay Root dengan `#game-canvas` penuh, menyembunyikan header desktop (`.brand`, `.debug-bar`, `#btn-menu`, `#btn-restart`), menempatkan toolbar ringkas (`Jeda`, `Fullscreen`, `Orientation Lock`) di kanan atas, serta menjadikan Circular D-Pad dan `TEMBAK`/`BOM`/`SKILL` sebagai overlay langsung di dalam arena tanpa panel bawah terpisah dan tanpa scroll.
+- **Seamless Ultrawide Camera Overscan & Non-Overlapping Score HUD (`BaseRenderer.js`, `ModernRenderer.js`):** Menambahkan horizontal widescreen space overscan (`viewLeft`/`viewWidth`) dengan uniform scaling (`scaleX === scaleY`, tanpa stretch dan tanpa mengubah koordinat gameplay `960×540`) serta menurunkan panel Skor kanan atas (`y = 76`) tepat di bawah toolbar ringkas.
+- **100% Automated Test Suite Recovery:** Memperbaiki seluruh test suite termasuk real-browser CDP layout & multi-touch test (`tests/v1122-mobile-immersive-browser.test.mjs`).
+
 ## [1.10.6] - 2026-12-29 — Boss Attack VFX Runtime Hotfix
 
 ### Fixed

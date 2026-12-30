@@ -155,10 +155,12 @@ export class ModernRenderer extends BaseRenderer {
     ctx.imageSmoothingEnabled = true;
     ctx.save();
     try {
-      // Clip all rendering strictly inside logical arena bounds so no VFX/background leaks out
+      // Clip rendering vertically to arena bounds while allowing seamless horizontal widescreen space overscan
+      const clipLeft = Math.min(0, Number.isFinite(this.viewLeft) ? this.viewLeft : 0);
+      const clipWidth = Math.max(this.logicalWidth, Number.isFinite(this.viewWidth) ? this.viewWidth : this.logicalWidth);
       if (typeof ctx.rect === 'function' && typeof ctx.clip === 'function') {
         ctx.beginPath();
-        ctx.rect(0, 0, this.logicalWidth, this.logicalHeight);
+        ctx.rect(clipLeft, 0, clipWidth, this.logicalHeight);
         ctx.clip();
       }
 
@@ -290,13 +292,16 @@ export class ModernRenderer extends BaseRenderer {
 
   _drawParallaxBackground(ctx, palette, theme) {
     const q = QUALITY_LIMITS[this.quality];
+    const vLeft = Math.min(0, Number.isFinite(this.viewLeft) ? this.viewLeft : 0);
+    const vWidth = Math.max(this.logicalWidth, Number.isFinite(this.viewWidth) ? this.viewWidth : this.logicalWidth);
+    const vRight = vLeft + vWidth;
 
-    // Layer 1: Deep space gradient
+    // Layer 1: Deep space gradient (spans full widescreen viewport without black side bars)
     const grad = ctx.createLinearGradient(0, 0, 0, this.logicalHeight);
     grad.addColorStop(0, palette.spaceTop);
     grad.addColorStop(1, palette.spaceBottom);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    ctx.fillRect(vLeft, 0, vWidth, this.logicalHeight);
 
     // Layer 2: Distant stars
     for (let i = 0; i < this.stars.length; i += 1) {
@@ -338,12 +343,13 @@ export class ModernRenderer extends BaseRenderer {
       ctx.restore();
     }
 
-    // Layer 5: Environmental structures (parallax mid-foreground)
+    // Layer 5: Environmental structures (parallax mid-foreground across full widescreen span)
     ctx.fillStyle = palette.structure;
     ctx.globalAlpha = 0.55;
     const step = 120;
     const offset = (this.scrollOffset * 0.55) % step;
-    for (let x = -step; x < this.logicalWidth + step; x += step) {
+    const startX = Math.floor(vLeft / step) * step - step;
+    for (let x = startX; x < vRight + step; x += step) {
       const sx = x - offset;
       if (theme === 'jotunheim') {
         // Ice crystal peaks
@@ -727,37 +733,46 @@ export class ModernRenderer extends BaseRenderer {
     pickupNotice = null
   ) {
     ctx.save();
-    // Top-left panel
+    const vLeft = Math.max(-140, Math.min(0, Number.isFinite(this.viewLeft) ? this.viewLeft : 0));
+    const vRight = Math.min(
+      this.logicalWidth + 140,
+      Math.max(this.logicalWidth, (Number.isFinite(this.viewLeft) ? this.viewLeft : 0) + (Number.isFinite(this.viewWidth) ? this.viewWidth : this.logicalWidth))
+    );
+
+    // Top-left panel (anchored to visible safe left edge)
+    const leftX = Math.round(vLeft + 14);
     ctx.fillStyle = 'rgba(7, 11, 20, 0.76)';
-    ctx.fillRect(14, 12, 250, 56);
+    ctx.fillRect(leftX, 12, 250, 56);
     ctx.fillStyle = '#f8fafc';
     ctx.font = '700 13px system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`Nyawa: ${player.lives}  |  Bom: ${player.bombs}`, 22, 30);
+    ctx.fillText(`Nyawa: ${player.lives}  |  Bom: ${player.bombs}`, leftX + 8, 30);
 
     const hpRatio = Math.max(0, player.hp / player.maxHp);
     ctx.fillStyle = '#1e293b';
-    ctx.fillRect(22, 40, 160, 12);
+    ctx.fillRect(leftX + 8, 40, 160, 12);
     ctx.fillStyle = hpRatio > 0.35 ? '#34d399' : '#f43f5e';
-    ctx.fillRect(22, 40, 160 * hpRatio, 12);
+    ctx.fillRect(leftX + 8, 40, 160 * hpRatio, 12);
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '600 11px system-ui, sans-serif';
-    ctx.fillText(`${Math.ceil(player.hp)}/${player.maxHp}`, 188, 50);
+    ctx.fillText(`${Math.ceil(player.hp)}/${player.maxHp}`, leftX + 174, 50);
 
-    // Top-right panel
+    // Top-right panel (placed cleanly below compact top-right toolbar even on 360px-tall phones)
+    const rightPanelY = 76;
+    const rightEdge = Math.round(vRight - 14);
     ctx.fillStyle = 'rgba(7, 11, 20, 0.76)';
-    ctx.fillRect(this.logicalWidth - 264, 12, 250, 56);
+    ctx.fillRect(rightEdge - 246, rightPanelY, 246, 50);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '700 14px system-ui, sans-serif';
+    ctx.font = '700 13px system-ui, sans-serif';
     const score = scoreSystem ? scoreSystem.score : 0;
-    ctx.fillText(`Skor: ${score}  (HI: ${bestScore})`, this.logicalWidth - 22, 30);
+    ctx.fillText(`Skor: ${score}  (HI: ${bestScore})`, rightEdge - 8, rightPanelY + 18);
     ctx.fillStyle = '#38bdf8';
-    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.font = '600 11px system-ui, sans-serif';
     const lvLabel = levelSystem?.currentLevel ? `${levelSystem.currentLevel.location} • ` : '';
-    ctx.fillText(`${lvLabel}${player.getWeapon().label}`, this.logicalWidth - 22, 50);
+    ctx.fillText(`${lvLabel}${player.getWeapon().label}`, rightEdge - 8, rightPanelY + 38);
 
-    // Center: Boss HP Bar (Name, HP %, Phase) OR Travel Progress Bar
+    // Center: Boss HP Bar (Name, HP %, Phase, Enrage & Threshold Markers) OR Travel Progress Bar
     const barW = 340;
     const barX = (this.logicalWidth - barW) / 2;
     if (boss && boss.active) {
@@ -765,17 +780,28 @@ export class ModernRenderer extends BaseRenderer {
       ctx.fillStyle = 'rgba(7, 11, 20, 0.86)';
       ctx.fillRect(barX - 8, 12, barW + 16, 48);
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#fb923c';
+      ctx.fillStyle = info.isEnrage ? '#facc15' : '#fb923c';
       ctx.font = '700 12px system-ui, sans-serif';
+      const phaseTag = info.phaseName ? ` • ${info.phaseName}` : '';
+      const enrageTag = info.isEnrage ? ' 🔥' : '';
       ctx.fillText(
-        `${boss.name}  •  HP ${info.hpPercent}%  •  FASE ${info.current}/${info.total}`,
+        `${boss.name} • HP ${info.hpPercent}% • FASE ${info.current}/${info.total}${phaseTag}${enrageTag}`,
         this.logicalWidth / 2,
-        26
+        26,
+        barW + 8
       );
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(barX, 36, barW, 12);
-      ctx.fillStyle = '#f43f5e';
+      ctx.fillStyle = info.isEnrage ? '#f59e0b' : '#f43f5e';
       ctx.fillRect(barX, 36, barW * (info.hpPercent / 100), 12);
+      if (Array.isArray(info.thresholds)) {
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.78)';
+        for (const th of info.thresholds) {
+          if (th > 0 && th < 1) {
+            ctx.fillRect(Math.round(barX + barW * th), 36, 2, 12);
+          }
+        }
+      }
 
       if (bossPhaseNotice) {
         ctx.fillStyle = '#fef08a';

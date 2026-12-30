@@ -55,6 +55,10 @@ export class BaseRenderer {
     this.renderScale = scale;
     this.renderOffsetX = offsetX;
     this.renderOffsetY = offsetY;
+    this.viewLeft = scale > 0 ? -offsetX / scale : 0;
+    this.viewTop = scale > 0 ? -offsetY / scale : 0;
+    this.viewWidth = scale > 0 ? targetWidth / scale : this.logicalWidth;
+    this.viewHeight = scale > 0 ? targetHeight / scale : this.logicalHeight;
 
     // Clear full backing buffer (letterbox/pillarbox bars) before setting uniform transform
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -258,6 +258,26 @@ function applyMobileControlSettings(settings) {
   if (engine) {
     engine.autoFire = Boolean(settings.autoFire) || scheme === 'drag_autofire';
   }
+  syncMobileDeviceClasses(settings);
+}
+
+function syncMobileDeviceClasses(settings = storage.getSettings()) {
+  if (typeof document === 'undefined' || !document.body) return;
+  const isTouch =
+    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+    (typeof window !== 'undefined' && 'ontouchstart' in window) ||
+    Boolean(globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches) ||
+    Boolean(globalThis.window?.matchMedia?.('(hover: none)')?.matches);
+  const isCompactViewport =
+    typeof window !== 'undefined' && (window.innerHeight <= 600 || window.innerWidth <= 1024);
+  const forceShow = settings?.touchControls === 'always';
+  const forceHide = settings?.touchControls === 'hidden';
+
+  document.body.classList.toggle('is-touch-device', Boolean(isTouch || forceShow));
+  document.body.classList.toggle(
+    'is-mobile-gameplay',
+    Boolean(!forceHide && (isTouch || isCompactViewport || forceShow))
+  );
 }
 
 applyMobileControlSettings(initialSettings);
@@ -896,6 +916,42 @@ const orientationModal = document.getElementById('orientation-modal');
 const orientationModalStatus = document.getElementById('orientation-modal-status');
 const btnOrientationClose = document.getElementById('btn-orientation-close');
 
+function handleResize() {
+  syncMobileDeviceClasses();
+  if (engine?.renderer) {
+    engine.renderer.resize();
+    engine.render();
+  }
+}
+
+// Responsive OrientationSystem (initialized BEFORE syncOrientationButton to prevent TDZ crash)
+const orientationSystem = new OrientationSystem({
+  preference: initialSettings.orientationPreference || 'auto',
+  onChange: () => {
+    // Clear any stuck touch pointers during rotation without resetting gameplay state
+    inputSystem.reset();
+    handleResize();
+  },
+});
+orientationSystem.attach();
+
+if (typeof ResizeObserver !== 'undefined' && canvasFrameEl) {
+  const frameObserver = new ResizeObserver(() => {
+    if (engine?.renderer) {
+      engine.renderer.resize();
+      engine.render();
+    }
+  });
+  frameObserver.observe(canvasFrameEl);
+}
+
+if (btnFullscreen && orientationSystem.isFullscreenSupported()) {
+  btnFullscreen.style.display = '';
+  btnFullscreen.addEventListener('click', () => {
+    orientationSystem.toggleFullscreen(document.documentElement);
+  });
+}
+
 function syncOrientationButton() {
   if (!btnOrientationLock) return;
   const label = orientationSystem.getLockStatusLabel();
@@ -993,7 +1049,15 @@ function openPauseOverlay() {
 
 engine.eventBus.on('state:change', ({ current }) => {
   syncControls(current);
-  document.body.classList.toggle('is-playing', current === GAME_STATES.PLAYING);
+  const isPlaying = current === GAME_STATES.PLAYING;
+  const isInGameplaySession = isPlaying || current === GAME_STATES.PAUSED;
+  document.body.classList.toggle('is-playing', isPlaying);
+  document.body.classList.toggle('is-gameplay-active', isInGameplaySession);
+  syncMobileDeviceClasses();
+  handleResize();
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => handleResize());
+  }
   if (current === GAME_STATES.PAUSED) {
     audioSystem.stopMusic();
     hapticSystem.stop();
@@ -1074,27 +1138,6 @@ if (btnRestart) {
   btnRestart.addEventListener('click', () => {
     menu.hide();
     engine.restartGame();
-  });
-}
-
-// Responsive OrientationSystem (auto-rotation, visualViewport, fullscreen, safe state preservation)
-const orientationSystem = new OrientationSystem({
-  preference: initialSettings.orientationPreference || 'auto',
-  onChange: () => {
-    // Clear any stuck touch pointers during rotation without resetting gameplay state
-    inputSystem.reset();
-    if (engine.renderer) {
-      engine.renderer.resize();
-    }
-    engine.render();
-  },
-});
-orientationSystem.attach();
-
-if (btnFullscreen && orientationSystem.isFullscreenSupported()) {
-  btnFullscreen.style.display = '';
-  btnFullscreen.addEventListener('click', () => {
-    orientationSystem.toggleFullscreen(document.documentElement);
   });
 }
 
@@ -1341,6 +1384,8 @@ registerServiceWorker();
 window.__SPACE_IMPACT__ = {
   engine,
   inputSystem,
+  orientationSystem,
+  assetPreloader,
   classicRenderer,
   modernRenderer,
   audioSystem,

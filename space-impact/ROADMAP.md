@@ -28,6 +28,9 @@ Target rilis stabil: `v1.0.0`
 | `v1.2.2` | Modern Unit Visual Enhancement | **16/16 unit visual selesai** (2 Nano Banana + 14 Original Asset Pack transparan RGBA), redesign Hangar & Boss Rush Swap 4-kolom responsif | Selesai |
 | `v1.2.3` | Mobile Responsive, Auto Rotation & PWA Reliability | `OrientationSystem`, auto-rotasi Portrait/Landscape + safe-area, tombol Layar Penuh, preferensi orientasi, pelestarian state saat rotasi | Selesai |
 | `v1.2.4` | Mobile Gameplay, Boss Transition & Touch Control Fix | Uniform canvas scaling (fix landscape stretching), fix Boss Rush transition hang (`getModernLevel`), Immersive Mode, Swipe + Auto Fire | Selesai |
+| `v1.11.0–v1.11.7` | Boss Codex, Visual Refinement & Offline Readiness | Ensiklopedia 28 Boss, 4 Refined Humanoid Bosses (Nano Banana), Action Icons, Dynamic Offline Readiness Indicator | Selesai |
+| `v1.12.0` | Multi-Phase Boss Transformation & Combat Evolution | Boss Phase Registry (20 Modern Bosses / 75 Phases), transformasi visual multi-fase, Enrage System, Boss Phase HUD & Codex Phase Tabs | Selesai |
+| `v1.12.1–v1.12.2` | Critical Mobile Immersive Gameplay Layout Fix | Perbaikan TDZ crash `orientationSystem`, full-viewport Gameplay Root (`100vw × 100dvh`), overlay Circular D-Pad & Fire/Bomb tanpa panel bawah, toolbar ringkas kanan atas, widescreen space overscan, verifikasi Chrome CDP 7 viewport | Selesai |
 
 ---
 

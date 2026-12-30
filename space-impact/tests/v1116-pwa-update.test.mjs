@@ -12,11 +12,11 @@ test('v1.12.1 metadata synchronized across version.json, game.config.js, index.h
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-  assert.equal(versionJson.version, '1.12.1');
-  assert.match(configSrc, /version:\s*'1\.12\.1'/);
-  assert.match(indexHtml, /id="version-badge">v1\.12\.1</);
-  assert.match(swSrc, /SW_VERSION\s*=\s*'1\.12\.1'/);
-  assert.match(swSrc, /ASSET_MANIFEST_VERSION\s*=\s*'1\.12\.1'/);
+  assert.equal(versionJson.version, '1.12.2');
+  assert.match(configSrc, /version:\s*'1\.12\.2'/);
+  assert.match(indexHtml, /id="version-badge">v1\.12\.2</);
+  assert.match(swSrc, /SW_VERSION\s*=\s*'1\.12\.2'/);
+  assert.match(swSrc, /ASSET_MANIFEST_VERSION\s*=\s*'1\.12\.2'/);
 });
 
 test('v1.12.1 sw.js bypasses cache-first for version.json & sw.js and supports diagnostics/repair', () => {
@@ -112,12 +112,12 @@ test('v1.12.1 UpdateSystem reconciles persistent update progress after reload', 
   assert.equal(okSys.getState().status, 'up_to_date');
   assert.ok(okSys.getState().lastUpdatedAt);
 
-  // Case 2: Still on v1.12.1 -> reports incomplete update with retry
+  // Case 2: Still on v1.11.5 while pendingTargetVersion is 1.12.2 -> reports incomplete update with retry
   memStore.set(
     'space_impact_update_meta_v1',
-    JSON.stringify({ inProgress: true, pendingTargetVersion: '1.12.1' })
+    JSON.stringify({ inProgress: true, pendingTargetVersion: '1.12.2' })
   );
-  const failSys = new UpdateSystem({ currentVersion: '1.12.1', storageObj });
+  const failSys = new UpdateSystem({ currentVersion: '1.11.5', storageObj });
   assert.equal(failSys.getState().status, 'update_available');
   assert.equal(failSys.getState().canRetry, true);
   assert.match(failSys.getState().lastError, /belum selesai/i);
@@ -132,5 +132,5 @@ test('v1.12.1 index.html includes Diagnostics panel, custom repair modal, and of
   assert.match(indexHtml, /id="btn-diag-copy"/);
   assert.match(indexHtml, /id="repair-cache-modal"/);
   assert.match(indexHtml, /id="btn-retry-offline"/);
-  assert.equal(compareSemver('1.12.1', '1.12.1'), 1);
+  assert.equal(compareSemver('1.12.2', '1.11.5'), 1);
 });

@@ -17,3 +17,10 @@
 - **Floating Analog Joystick:** Muncul di lokasi sentuhan awal pada area gerak kiri (atau kanan untuk *left-handed*), mendukung pergerakan 360° dengan normalisasi diagonal (`magnitude <= 1.0`), *deadzone* (5%–25%, default 10%), sensitivitas (0.5–2.0), ukuran diameter 100/120/140px, opasitas, dan tombol **👁 Preview Kontrol**.
 - **Multitouch Independen:** Pointer ID joystick terpisah dari tombol `TEMBAK`, `BOM`, dan `SKILL`, serta dibersihkan otomatis saat `pointerup`, `pointercancel`, `lostpointercapture`, `blur`, `visibilitychange`, rotasi, dan jeda.
 - **Auto Fire:** Tetap independen dan dapat dikombinasikan dengan semua skema kontrol.
+
+
+---
+
+## Pembaruan v1.12.2 — Immersive Gameplay Root & Full-Viewport Overlay Controls
+- **Deteksi Multi-Signal (`syncMobileDeviceClasses`):** Menggabungkan `navigator.maxTouchPoints`, `ontouchstart`, `(pointer: coarse)`, `(hover: none)`, tinggi viewport, dan preferensi pengguna (`touchControls`), tidak lagi hanya bergantung pada `max-width`.
+- **Overlay di Dalam Gameplay Root (`100vw × 100dvh`):** Saat `PLAYING`/`PAUSED` di landscape, Circular D-Pad / Virtual Joystick berada di kiri bawah arena, `SKILL`/`BOM`/`TEMBAK` berada di kanan bawah arena, dan toolbar ringkas (`Jeda`, `Fullscreen`, `Orientation Lock`) berada di kanan atas arena tanpa panel terpisah di bawah canvas dan tanpa vertical/horizontal scroll.
