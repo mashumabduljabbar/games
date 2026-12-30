@@ -1585,6 +1585,8 @@ export class MenuController {
     if (!this.updateSystem) return;
     const gridEl = document.getElementById('diag-info-grid');
     const statusEl = document.getElementById('diag-action-status');
+    const btnRecheck = document.getElementById('btn-diag-recheck');
+    const btnRecover = document.getElementById('btn-diag-recover');
     const btnCheck = document.getElementById('btn-diag-check');
     const btnUpdate = document.getElementById('btn-diag-update');
     const btnRepair = document.getElementById('btn-diag-repair');
@@ -1599,22 +1601,64 @@ export class MenuController {
 
     const lines = [
       `Versi Aplikasi Aktif: v${d.installedVersion}`,
-      `Versi Online Terbaru: v${d.latestVersion}`,
-      `Versi Service Worker Aktif: ${d.swVersion}`,
-      `Status Service Worker: ${d.swState}`,
-      `Service Worker Scope: ${d.swScope}`,
+      `Versi Service Worker Aktif: v${d.swVersion} (${d.swState})`,
+      `Versi Asset Manifest: v${d.assetManifestVersion}`,
       `Nama Cache Aktif: ${d.activeCacheName}`,
-      `Versi Asset Manifest: ${d.assetManifestVersion}`,
-      `Jumlah Aset Tersimpan: ${d.cachedAssetsCount} / ${d.totalAssetsCount}`,
-      `Jumlah Aset Belum Tersedia: ${d.missingAssetsCount}`,
+      `Jumlah Aset Wajib: ${d.totalAssetsCount}`,
+      `Jumlah Aset Valid: ${d.cachedAssetsCount} (${d.percent ?? 0}%)`,
+      `Jumlah Aset Gagal/Hilang: ${d.missingAssetsCount}`,
       `Status Kesiapan Offline: ${d.offlineStatus}`,
-      `Cek Pembaruan Terakhir: ${fmtTime(d.lastCheckedAt)}`,
-      `Pembaruan Berhasil Terakhir: ${fmtTime(d.lastUpdatedAt)}`,
+      `Waktu Pemeriksaan Terakhir: ${fmtTime(d.lastVerifiedAt)}`,
+      d.storageEstimate
+        ? `Estimasi Kapasitas Cache: ${d.storageEstimate.usageMB} MB / ${d.storageEstimate.quotaMB} MB`
+        : 'Estimasi Kapasitas Cache: Tidak tersedia',
       `Pesan Error Terakhir: ${d.lastError}`,
     ];
 
     if (gridEl) {
-      gridEl.innerHTML = lines.map((l) => `<div>${escapeHtml(l)}</div>`).join('');
+      let html = lines.map((l) => `<div>${escapeHtml(l)}</div>`).join('');
+      if (Array.isArray(d.failedAssets) && d.failedAssets.length > 0) {
+        const items = d.failedAssets
+          .slice(0, 15)
+          .map((f) => `<li><code>${escapeHtml(f.path)}</code> — ${escapeHtml(f.reason)}</li>`)
+          .join('');
+        const extra = d.failedAssets.length > 15 ? `<div>... dan ${d.failedAssets.length - 15} aset lainnya.</div>` : '';
+        html += `<div style="margin-top:6px;color:#fda4af;"><strong>Aset Gagal/Hilang (${d.failedAssets.length}):</strong><ul style="margin:4px 0 0 16px;padding:0;">${items}</ul>${extra}</div>`;
+      }
+      gridEl.innerHTML = html;
+    }
+
+    if (btnRecheck) {
+      btnRecheck.onclick = async () => {
+        btnRecheck.disabled = true;
+        if (statusEl) statusEl.textContent = 'Memeriksa ulang integritas cache...';
+        await this._renderDiagnosticsPanel();
+        btnRecheck.disabled = false;
+        if (statusEl) statusEl.textContent = 'Pemeriksaan ulang selesai.';
+      };
+    }
+
+    if (btnRecover) {
+      btnRecover.onclick = async () => {
+        btnRecover.disabled = true;
+        if (statusEl) statusEl.textContent = 'Mengunduh aset yang hilang...';
+        const res = await this.updateSystem.recoverMissingAssets();
+        btnRecover.disabled = false;
+        if (res?.ok) {
+          const miss = res.data?.missingCount ?? 0;
+          if (statusEl) {
+            statusEl.textContent = miss === 0
+              ? 'Semua aset wajib berhasil diunduh dan divalidasi. Siap Offline!'
+              : `Sebagian aset berhasil dipulihkan. Masih tersisa ${miss} aset belum tersedia.`;
+          }
+          if (miss === 0) {
+            this.setOfflineStatus({ state: 'ready', label: 'Siap Offline' });
+          }
+        } else if (statusEl) {
+          statusEl.textContent = res?.error || 'Gagal mengunduh aset yang hilang.';
+        }
+        this._renderDiagnosticsPanel();
+      };
     }
 
     if (btnCheck) {
@@ -1653,12 +1697,15 @@ export class MenuController {
     if (btnConfirm && modal) {
       btnConfirm.onclick = async () => {
         modal.classList.add('is-hidden');
-        if (statusEl) statusEl.textContent = 'Memperbaiki cache Space Impact...';
+        if (statusEl) statusEl.textContent = 'Memperbaiki & memvalidasi cache Space Impact...';
         const res = await this.updateSystem.repairCache();
         if (statusEl) {
           statusEl.textContent = res?.ok
             ? 'Cache aplikasi berhasil diperbaiki tanpa menghapus data pemain.'
             : `Gagal memperbaiki cache: ${res?.error || 'tidak diketahui'}`;
+        }
+        if (res?.ok && res.data?.missingCount === 0) {
+          this.setOfflineStatus({ state: 'ready', label: 'Siap Offline' });
         }
         this._renderDiagnosticsPanel();
       };
@@ -1666,11 +1713,11 @@ export class MenuController {
 
     if (btnCopy) {
       btnCopy.onclick = async () => {
-        const text = lines.join('\n');
+        const text = this.updateSystem.formatDiagnosticsReport(d);
         try {
           if (globalThis.navigator?.clipboard?.writeText) {
             await globalThis.navigator.clipboard.writeText(text);
-            if (statusEl) statusEl.textContent = 'Informasi diagnostik disalin ke clipboard.';
+            if (statusEl) statusEl.textContent = 'Laporan diagnostik disalin ke clipboard.';
           } else if (statusEl) {
             statusEl.textContent = 'Clipboard tidak didukung browser ini.';
           }

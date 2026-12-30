@@ -1194,7 +1194,9 @@ if (offlineIndicatorEl) {
   });
 }
 
-async function verifyOfflineReadiness(registration) {
+let _pendingOfflineRecovery = false;
+
+async function verifyOfflineReadiness(registration, { autoRecover = true } = {}) {
   setOfflineFooter({ state: 'validating', label: 'Memvalidasi Aset' }, { showRetry: false });
 
   try {
@@ -1202,7 +1204,7 @@ async function verifyOfflineReadiness(registration) {
       const est = await navigator.storage.estimate();
       if (est.quota && est.usage && est.quota - est.usage < 2 * 1024 * 1024) {
         updateSystem.state.lastError = 'Penyimpanan perangkat tidak mencukupi untuk cache offline.';
-        setOfflineFooter({ state: 'error', label: 'Penyimpanan Penuh' }, { showRetry: true });
+        setOfflineFooter({ state: 'error', label: 'Penyimpanan Tidak Mencukupi' }, { showRetry: true });
         return;
       }
     }
@@ -1217,20 +1219,42 @@ async function verifyOfflineReadiness(registration) {
 
   const diag = await updateSystem.getDiagnostics();
   if (diag.totalAssetsCount > 0 && diag.missingAssetsCount === 0 && diag.swVersion === GAME_CONFIG.version) {
+    _pendingOfflineRecovery = false;
     setOfflineFooter({ state: 'ready', label: 'Siap Offline' }, { showRetry: false });
-  } else if (diag.cachedAssetsCount > 0 && diag.missingAssetsCount > 0) {
-    const pct = Math.round((diag.cachedAssetsCount / Math.max(1, diag.totalAssetsCount)) * 100);
-    if (registration?.installing) {
-      setOfflineFooter({ state: 'downloading', label: 'Menyiapkan Aset', percent: pct }, { showRetry: false });
-    } else {
-      setOfflineFooter({ state: 'incomplete', label: 'Offline Belum Siap' }, { showRetry: true });
-    }
-  } else if (registration?.active) {
-    setOfflineFooter({ state: 'ready', label: 'Siap Offline' }, { showRetry: false });
-  } else {
-    updateSystem.state.lastError = 'Cache offline belum tervalidasi.';
-    setOfflineFooter({ state: 'error', label: 'Coba Lagi' }, { showRetry: true });
+    return;
   }
+
+  if (diag.totalAssetsCount > 0 && diag.missingAssetsCount > 0) {
+    const pct = diag.percent ?? Math.round((diag.cachedAssetsCount / Math.max(1, diag.totalAssetsCount)) * 100);
+    if (registration?.installing) {
+      setOfflineFooter({ state: 'downloading', label: 'Mengunduh Aset', percent: pct }, { showRetry: false });
+      return;
+    }
+    if (!navigator.onLine) {
+      _pendingOfflineRecovery = true;
+      setOfflineFooter({ state: 'incomplete', label: 'Unduhan Tertunda' }, { showRetry: true });
+      return;
+    }
+    if (autoRecover) {
+      setOfflineFooter({ state: 'downloading', label: 'Mengunduh Aset', percent: pct }, { showRetry: false });
+      const rec = await updateSystem.recoverMissingAssets();
+      if (rec?.ok && rec.data?.missingCount === 0) {
+        _pendingOfflineRecovery = false;
+        setOfflineFooter({ state: 'ready', label: 'Siap Offline' }, { showRetry: false });
+        return;
+      }
+      if (rec?.data?.failedAssets?.some((f) => f.reason === 'QUOTA_EXCEEDED')) {
+        setOfflineFooter({ state: 'error', label: 'Penyimpanan Tidak Mencukupi' }, { showRetry: true });
+        return;
+      }
+    }
+    _pendingOfflineRecovery = true;
+    setOfflineFooter({ state: 'incomplete', label: 'Offline Belum Siap' }, { showRetry: true });
+    return;
+  }
+
+  updateSystem.state.lastError = 'Cache offline belum tervalidasi.';
+  setOfflineFooter({ state: 'error', label: 'Offline Belum Siap' }, { showRetry: true });
 }
 
 function registerServiceWorker() {
@@ -1300,11 +1324,43 @@ function registerServiceWorker() {
     refreshing = true;
     window.location.reload();
   });
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data?.type === 'CACHE_RECOVERY_PROGRESS' && event.data?.data) {
+      const p = event.data.data;
+      if (p.phase === 'downloading') {
+        setOfflineFooter({ state: 'downloading', label: 'Mengunduh Aset', percent: p.percent ?? 0 }, { showRetry: false });
+      } else if (p.phase === 'validating') {
+        setOfflineFooter({ state: 'validating', label: 'Memvalidasi Aset' }, { showRetry: false });
+      } else if (p.phase === 'quota_exceeded') {
+        setOfflineFooter({ state: 'error', label: 'Penyimpanan Tidak Mencukupi' }, { showRetry: true });
+      } else if (p.phase === 'complete' && p.missingCount === 0) {
+        _pendingOfflineRecovery = false;
+        setOfflineFooter({ state: 'ready', label: 'Siap Offline' }, { showRetry: false });
+      }
+    }
+  });
+
+  window.addEventListener('online', () => {
+    if (_pendingOfflineRecovery && updateSystem.registration) {
+      verifyOfflineReadiness(updateSystem.registration, { autoRecover: true });
+    }
+  });
+
+  window.addEventListener('offline', () => {
+    if (_pendingOfflineRecovery) {
+      setOfflineFooter({ state: 'incomplete', label: 'Unduhan Tertunda' }, { showRetry: true });
+    }
+  });
 }
 
 if (btnRetryOffline) {
+  btnRetryOffline.textContent = 'Lanjutkan Unduhan';
   btnRetryOffline.addEventListener('click', () => {
-    registerServiceWorker();
+    if (updateSystem.registration?.active) {
+      verifyOfflineReadiness(updateSystem.registration, { autoRecover: true });
+    } else {
+      registerServiceWorker();
+    }
   });
 }
 

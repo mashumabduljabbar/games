@@ -443,15 +443,21 @@ export class UpdateSystem {
         return;
       }
       const ch = new MessageChannel();
-      const timer = setTimeout(() => resolve(null), timeoutMs);
+      const cleanup = () => {
+        try { ch.port1.close(); } catch {}
+        try { ch.port2.close(); } catch {}
+      };
+      const timer = setTimeout(() => { cleanup(); resolve(null); }, timeoutMs);
       ch.port1.onmessage = (e) => {
         clearTimeout(timer);
+        cleanup();
         resolve(e.data || null);
       };
       try {
         worker.postMessage(payload, [ch.port2]);
       } catch {
         clearTimeout(timer);
+        cleanup();
         resolve(null);
       }
     });
@@ -462,7 +468,7 @@ export class UpdateSystem {
     const activeWorker = this.registration?.active || swContainer?.controller || null;
     let swDiag = null;
     if (activeWorker) {
-      const res = await this._sendSwMessage(activeWorker, { type: 'GET_DIAGNOSTICS' }, 3000);
+      const res = await this._sendSwMessage(activeWorker, { type: 'GET_DIAGNOSTICS' }, 4000);
       if (res?.ok && res.data) swDiag = res.data;
     }
 
@@ -476,11 +482,35 @@ export class UpdateSystem {
       }
     }
 
+    let storageEstimate = null;
+    try {
+      if (this.navigatorObj?.storage?.estimate) {
+        const est = await this.navigatorObj.storage.estimate();
+        const usageBytes = est?.usage || 0;
+        const quotaBytes = est?.quota || 0;
+        storageEstimate = {
+          usageBytes,
+          quotaBytes,
+          usageMB: +(usageBytes / (1024 * 1024)).toFixed(2),
+          quotaMB: +(quotaBytes / (1024 * 1024)).toFixed(2),
+          insufficient: quotaBytes > 0 && (quotaBytes - usageBytes) < 2 * 1024 * 1024,
+        };
+      }
+    } catch {
+      storageEstimate = null;
+    }
+
     const swState = this.registration?.waiting
       ? 'waiting (pembaruan siap)'
       : this.registration?.installing
         ? 'installing (mengunduh)'
         : activeWorker?.state || (swContainer ? 'belum terdaftar' : 'tidak didukung');
+
+    const totalAssetsCount = swDiag?.totalAssets ?? 0;
+    const cachedAssetsCount = swDiag?.cachedCount ?? 0;
+    const missingAssetsCount = swDiag?.missingCount ?? 0;
+    const percent = swDiag?.percent ?? (totalAssetsCount > 0 ? Math.round((cachedAssetsCount / totalAssetsCount) * 100) : 0);
+    const failedAssets = Array.isArray(swDiag?.failedAssets) ? swDiag.failedAssets : [];
 
     return {
       installedVersion: this.currentVersion,
@@ -490,37 +520,83 @@ export class UpdateSystem {
       swScope: swDiag?.scope || this.registration?.scope || './',
       activeCacheName: swDiag?.cacheName || cacheNames[0] || 'Belum ada cache',
       assetManifestVersion: swDiag?.assetManifestVersion || this.currentVersion,
-      cachedAssetsCount: swDiag?.cachedCount ?? 0,
-      missingAssetsCount: swDiag?.missingCount ?? 0,
-      totalAssetsCount: swDiag?.totalAssets ?? 0,
-      offlineStatus: offlineStatusText || (swDiag && swDiag.missingCount === 0 ? 'Siap dimainkan offline' : 'Memeriksa...'),
+      cachedAssetsCount,
+      missingAssetsCount,
+      totalAssetsCount,
+      percent,
+      failedAssets,
+      lastVerifiedAt: swDiag?.lastVerifiedAt || new Date().toISOString(),
+      storageEstimate,
+      offlineStatus: offlineStatusText || (totalAssetsCount > 0 && missingAssetsCount === 0 ? 'Siap Offline' : 'Offline Belum Siap'),
       lastCheckedAt: this.state.lastCheckedAt,
       lastUpdatedAt: this.state.lastUpdatedAt,
       lastError: this.state.lastError || 'Tidak ada',
     };
   }
 
+  async recoverMissingAssets({ timeoutMs = 60000 } = {}) {
+    this.onSaveBeforeUpdate();
+    const online = this.navigatorObj && typeof this.navigatorObj.onLine === 'boolean'
+      ? this.navigatorObj.onLine
+      : true;
+    if (!online) {
+      return { ok: false, reason: 'OFFLINE', error: 'Koneksi internet terputus. Unduhan akan dilanjutkan saat online.' };
+    }
+    const activeWorker = this.registration?.active || this.navigatorObj?.serviceWorker?.controller || null;
+    if (!activeWorker) {
+      return { ok: false, reason: 'NO_ACTIVE_SW', error: 'Service Worker belum aktif.' };
+    }
+    const res = await this._sendSwMessage(activeWorker, { type: 'RECOVER_MISSING_ASSETS' }, timeoutMs);
+    if (res?.ok && res.data) {
+      if (res.data.missingCount === 0) {
+        this.state.lastError = '';
+        this._saveMeta({ lastError: '' });
+      }
+      return { ok: true, data: res.data };
+    }
+    return { ok: false, reason: 'RECOVER_FAILED', error: res?.error || 'Gagal mengunduh aset yang hilang.' };
+  }
+
+  formatDiagnosticsReport(diag) {
+    if (!diag) return 'Diagnostik tidak tersedia.';
+    const lines = [
+      '=== SPACE IMPACT: REBORN — LAPORAN DIAGNOSTIK ===',
+      `Versi Aplikasi   : v${diag.installedVersion}`,
+      `Versi SW         : v${diag.swVersion} (${diag.swState})`,
+      `Versi Manifest   : v${diag.assetManifestVersion}`,
+      `Cache Aktif      : ${diag.activeCacheName}`,
+      `Status Offline   : ${diag.offlineStatus}`,
+      `Aset Wajib       : ${diag.totalAssetsCount}`,
+      `Aset Valid       : ${diag.cachedAssetsCount} (${diag.percent ?? 0}%)`,
+      `Aset Gagal/Hilang: ${diag.missingAssetsCount}`,
+      `Pemeriksaan Akhir: ${diag.lastVerifiedAt || '-'}`,
+      diag.storageEstimate
+        ? `Kapasitas Cache  : ${diag.storageEstimate.usageMB} MB / ${diag.storageEstimate.quotaMB} MB`
+        : 'Kapasitas Cache  : Tidak tersedia',
+    ];
+    if (Array.isArray(diag.failedAssets) && diag.failedAssets.length > 0) {
+      lines.push('--- Daftar Aset Gagal/Hilang ---');
+      diag.failedAssets.slice(0, 30).forEach((item, idx) => {
+        lines.push(`${idx + 1}. ${item.path} (${item.reason})`);
+      });
+      if (diag.failedAssets.length > 30) {
+        lines.push(`... dan ${diag.failedAssets.length - 30} aset lainnya.`);
+      }
+    }
+    return lines.join('\n');
+  }
+
   async repairCache() {
     this.onSaveBeforeUpdate();
     const activeWorker = this.registration?.active || this.navigatorObj?.serviceWorker?.controller || null;
     if (activeWorker) {
-      const res = await this._sendSwMessage(activeWorker, { type: 'REPAIR_CACHE' }, 25000);
+      const res = await this._sendSwMessage(activeWorker, { type: 'REPAIR_CACHE' }, 60000);
       if (res?.ok) {
         this.state.lastError = '';
         this._saveMeta({ lastError: '' });
         return { ok: true, data: res.data };
       }
     }
-    if (typeof globalThis.caches?.keys === 'function') {
-      const keys = await globalThis.caches.keys();
-      await Promise.all(
-        keys.filter((k) => k.startsWith(CACHE_PREFIX)).map((k) => globalThis.caches.delete(k))
-      );
-      if (this.registration?.update) {
-        await this.registration.update();
-      }
-      return { ok: true, data: null };
-    }
-    return { ok: false, error: 'Cache API tidak tersedia' };
+    return { ok: false, error: 'Service Worker tidak aktif untuk memperbaiki cache.' };
   }
 }

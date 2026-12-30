@@ -1,9 +1,6 @@
 {
-  "name": "Space Impact: Reborn",
-  "subtitle": "The Multiverse War",
-  "tagline": "Two Eras. One Galaxy.",
-  "version": "1.12.3",
-  "targetVersion": "1.0.0",
-  "channel": "stable",
-  "status": "stable"
+  "version": "1.12.4",
+  "status": "stable",
+  "releaseDate": "2026-12-30",
+  "summary": "PWA Offline Readiness & Automatic Cache Recovery: 336/336 complete precache manifest, exponential backoff retry, missing-only cache recovery, live progress & enhanced diagnostics."
 }

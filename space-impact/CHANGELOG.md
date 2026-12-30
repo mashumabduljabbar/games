@@ -2,6 +2,20 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.12.4] - 2026-12-30 — PWA Offline Readiness & Automatic Cache Recovery
+
+### Fixed
+- **Akar Masalah "Offline Belum Siap":** Melengkapi `PRECACHE_ASSETS` di `sw.js` menjadi **336/336 aset terverifikasi** (termasuk 6 modul JS inti yang sebelumnya belum tercakup, seluruh sprite pesawat, karakter, musuh, kemampuan, ikon PWA, dan 12 PNG Shield VFX) tanpa file hilang maupun duplikat.
+- **Automatic Cache Recovery (`sw.js`, `UpdateSystem.js`, `main.js`):** Menambahkan `fetchWithRetry()` dengan exponential backoff dan timeout per-request, `RECOVER_MISSING_ASSETS` (hanya mengunduh aset yang belum tersedia/tidak valid tanpa menghapus cache aktif yang berfungsi), siaran progres real-time (`CACHE_RECOVERY_PROGRESS`), serta auto-resume saat koneksi internet kembali pulih (`online` event).
+- **Status Kesiapan Offline Akurat:** Menghapus fallback palsu `registration.active -> Siap Offline`. Status kini mencerminkan hasil pemeriksaan nyata: `Memeriksa`, `Mengunduh Aset (XX%)`, `Memvalidasi Aset`, `Siap Offline`, `Unduhan Tertunda`, `Offline Belum Siap`, atau `Penyimpanan Tidak Mencukupi`, lengkap dengan tombol `Lanjutkan Unduhan` yang benar-benar memulihkan aset hilang.
+- **Penyempurnaan Diagnostik Aplikasi (`MenuController.js`, `index.html`):** Menampilkan daftar path aset gagal beserta penyebabnya, estimasi kapasitas penyimpanan, waktu pemeriksaan terakhir, serta tombol `Periksa Ulang`, `Unduh Aset yang Hilang`, `Perbaiki Cache`, dan `Salin Laporan Diagnostik`. Data pemain (`localStorage`) dan cache game lain di `/games` tetap 100% aman.
+
+## [1.12.3] - 2026-12-30 — Advanced Boss Combat Balancing & Shield VFX Enhancement
+
+### Added
+- Integrasi 12 aset PNG transparan Shield VFX (`assets/modern/vfx/shields/`) dan `ShieldVfxSystem` dengan object pooling serta proporsi perisai khusus pesawat vs karakter humanoid.
+- Boss Elemental Shield (`Boss.activateBossShield`, `isShieldActive`) dan pemindahan HUD Active Timed Power-Ups / Shield Duration Bar ke sudut kiri atas di bawah HP bar (`y = 74`).
+
 ## [1.12.2] - 2026-12-30 — Critical Mobile Immersive Gameplay Layout Fix
 
 ### Fixed

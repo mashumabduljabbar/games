@@ -44,7 +44,7 @@
     <header class="app-header">
       <div class="brand">
         <h1>SPACE IMPACT: REBORN</h1>
-        <span class="version-badge" id="version-badge">v1.12.3</span>
+        <span class="version-badge" id="version-badge">v1.12.4</span>
       </div>
 
       <div class="action-bar">
@@ -591,10 +591,12 @@
           <strong style="font-size:0.9rem;">🛠️ Diagnostik Aplikasi (PWA)</strong>
           <div id="diag-info-grid" class="muted-text" style="font-size:0.78rem;line-height:1.55;">Memuat diagnostik...</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-sm" id="btn-diag-recheck">🔍 Periksa Ulang</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-diag-recover">📥 Unduh Aset yang Hilang</button>
+            <button type="button" class="btn btn-sm" id="btn-diag-repair">🧹 Perbaiki Cache</button>
+            <button type="button" class="btn btn-sm" id="btn-diag-copy">📋 Salin Laporan Diagnostik</button>
             <button type="button" class="btn btn-sm" id="btn-diag-check">🔄 Cek Pembaruan</button>
-            <button type="button" class="btn btn-sm btn-primary" id="btn-diag-update">⬇️ Perbarui Aplikasi</button>
-            <button type="button" class="btn btn-sm" id="btn-diag-repair">🧹 Perbaiki Cache Aplikasi</button>
-            <button type="button" class="btn btn-sm" id="btn-diag-copy">📋 Salin Informasi Diagnostik</button>
+            <button type="button" class="btn btn-sm" id="btn-diag-update">⬇️ Perbarui Aplikasi</button>
           </div>
           <span id="diag-action-status" class="muted-text" style="font-size:0.76rem;" aria-live="polite"></span>
         </div>
