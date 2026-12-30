@@ -1111,22 +1111,38 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// PWA Service Worker registration with safe update flow & deterministic offline init (v1.11.6)
+// PWA Service Worker registration with safe update flow & dynamic offline readiness (v1.11.7)
 const btnRetryOffline = document.getElementById('btn-retry-offline');
+const offlineIndicatorEl = document.getElementById('offline-status');
 
-function setOfflineFooter(text, { showRetry = false } = {}) {
-  menu.setOfflineStatus(text);
+function setOfflineFooter(stateObj, { showRetry = false } = {}) {
+  const payload =
+    typeof stateObj === 'string'
+      ? { state: 'checking', label: stateObj }
+      : stateObj;
+  menu.setOfflineStatus(payload);
   if (btnRetryOffline) {
     btnRetryOffline.classList.toggle('is-hidden', !showRetry);
   }
 }
 
+if (offlineIndicatorEl) {
+  offlineIndicatorEl.addEventListener('click', () => {
+    menu.openPanel('settings');
+    const diagPanel = document.getElementById('app-diagnostics-panel');
+    diagPanel?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  });
+}
+
 async function verifyOfflineReadiness(registration) {
+  setOfflineFooter({ state: 'validating', label: 'Memvalidasi Aset' }, { showRetry: false });
+
   try {
     if (navigator.storage?.estimate) {
       const est = await navigator.storage.estimate();
       if (est.quota && est.usage && est.quota - est.usage < 2 * 1024 * 1024) {
-        setOfflineFooter('Penyimpanan perangkat tidak mencukupi', { showRetry: true });
+        updateSystem.state.lastError = 'Penyimpanan perangkat tidak mencukupi untuk cache offline.';
+        setOfflineFooter({ state: 'error', label: 'Penyimpanan Penuh' }, { showRetry: true });
         return;
       }
     }
@@ -1134,34 +1150,39 @@ async function verifyOfflineReadiness(registration) {
     // ignore storage estimate error
   }
 
-  if (registration?.installing) {
-    setOfflineFooter('Sedang menyiapkan aset offline...', { showRetry: false });
-  } else if (registration?.waiting) {
-    setOfflineFooter('Pembaruan sedang berlangsung', { showRetry: false });
+  if (registration?.waiting) {
+    setOfflineFooter({ state: 'updating', label: 'Memperbarui', percent: 90 }, { showRetry: false });
+    return;
   }
 
   const diag = await updateSystem.getDiagnostics();
-  if (diag.totalAssetsCount > 0 && diag.missingAssetsCount === 0) {
-    setOfflineFooter('Siap dimainkan offline', { showRetry: false });
+  if (diag.totalAssetsCount > 0 && diag.missingAssetsCount === 0 && diag.swVersion === GAME_CONFIG.version) {
+    setOfflineFooter({ state: 'ready', label: 'Siap Offline' }, { showRetry: false });
   } else if (diag.cachedAssetsCount > 0 && diag.missingAssetsCount > 0) {
-    setOfflineFooter(`Aset offline belum lengkap (${diag.cachedAssetsCount}/${diag.totalAssetsCount})`, { showRetry: true });
+    const pct = Math.round((diag.cachedAssetsCount / Math.max(1, diag.totalAssetsCount)) * 100);
+    if (registration?.installing) {
+      setOfflineFooter({ state: 'downloading', label: 'Menyiapkan Aset', percent: pct }, { showRetry: false });
+    } else {
+      setOfflineFooter({ state: 'incomplete', label: 'Offline Belum Siap' }, { showRetry: true });
+    }
   } else if (registration?.active) {
-    setOfflineFooter('Siap dimainkan offline', { showRetry: false });
+    setOfflineFooter({ state: 'ready', label: 'Siap Offline' }, { showRetry: false });
   } else {
-    setOfflineFooter('Gagal menyiapkan mode offline', { showRetry: true });
+    updateSystem.state.lastError = 'Cache offline belum tervalidasi.';
+    setOfflineFooter({ state: 'error', label: 'Coba Lagi' }, { showRetry: true });
   }
 }
 
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) {
-    setOfflineFooter('Browser tidak mendukung Service Worker', { showRetry: false });
+    setOfflineFooter({ state: 'unsupported', label: 'Mode Offline Tidak Didukung' }, { showRetry: false });
     return;
   }
 
-  setOfflineFooter('Sedang menyiapkan aset offline...', { showRetry: false });
+  setOfflineFooter({ state: 'checking', label: 'Memeriksa' }, { showRetry: false });
 
   const readyTimeout = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error('SW_READY_TIMEOUT')), 10000)
+    setTimeout(() => reject(new Error('SW_READY_TIMEOUT')), 8000)
   );
 
   navigator.serviceWorker
@@ -1174,19 +1195,24 @@ function registerServiceWorker() {
         updateBanner?.classList.remove('is-hidden');
       }
 
+      if (registration.installing) {
+        setOfflineFooter({ state: 'downloading', label: 'Menyiapkan Aset', percent: 15 }, { showRetry: false });
+      }
+
       registration.addEventListener('updatefound', () => {
         const nextWorker = registration.installing;
         if (!nextWorker) return;
-        setOfflineFooter('Sedang menyiapkan aset offline...', { showRetry: false });
+        setOfflineFooter({ state: 'downloading', label: 'Menyiapkan Aset', percent: 25 }, { showRetry: false });
         nextWorker.addEventListener('statechange', () => {
           if (nextWorker.state === 'installed' && navigator.serviceWorker.controller) {
             waitingWorker = nextWorker;
             updateBanner?.classList.remove('is-hidden');
-            setOfflineFooter('Pembaruan siap dipasang', { showRetry: false });
+            setOfflineFooter({ state: 'updating', label: 'Memperbarui', percent: 95 }, { showRetry: false });
           } else if (nextWorker.state === 'activated') {
             verifyOfflineReadiness(registration);
           } else if (nextWorker.state === 'redundant') {
-            setOfflineFooter('Gagal menyiapkan mode offline', { showRetry: true });
+            updateSystem.state.lastError = 'Instalasi Service Worker dibatalkan (redundant).';
+            setOfflineFooter({ state: 'error', label: 'Coba Lagi' }, { showRetry: true });
           }
         });
       });
@@ -1195,11 +1221,17 @@ function registerServiceWorker() {
     })
     .then((registration) => verifyOfflineReadiness(registration))
     .catch((err) => {
-      const msg =
+      // Do not falsely fail if a worker is still actively installing
+      if (updateSystem.registration?.installing) {
+        setOfflineFooter({ state: 'downloading', label: 'Menyiapkan Aset', percent: 50 }, { showRetry: false });
+        return;
+      }
+      updateSystem.state.lastError = err?.message || 'Gagal menyiapkan mode offline';
+      const label =
         err?.name === 'QuotaExceededError'
-          ? 'Penyimpanan perangkat tidak mencukupi'
-          : 'Gagal menyiapkan mode offline';
-      setOfflineFooter(msg, { showRetry: true });
+          ? 'Penyimpanan Penuh'
+          : 'Coba Lagi';
+      setOfflineFooter({ state: 'error', label }, { showRetry: true });
     });
 
   let refreshing = false;
@@ -1249,8 +1281,8 @@ gestureGuard.attach();
 const pwaInstallSystem = new PwaInstallSystem({
   installButton: btnInstallPwa,
   iosModal: iosInstallModal,
-  onStatusChange: (statusText) => {
-    menu.setOfflineStatus(statusText);
+  onStatusChange: () => {
+    // Keep footer dedicated to dynamic offline readiness state (v1.11.7 Section 14)
   },
 });
 pwaInstallSystem.init();

@@ -80,3 +80,18 @@ test('v1.11.7 index.html includes custom orientation modal with AUTO, L, and P c
   assert.match(indexHtml, /data-orient-choice="landscape"/);
   assert.match(indexHtml, /data-orient-choice="portrait"/);
 });
+
+test('v1.11.7 Section 14: dynamic offline readiness indicator replaces static text and opens diagnostics on click', () => {
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'src/styles/main.css'), 'utf8');
+  const mainJs = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+
+  assert.doesNotMatch(indexHtml, /Memeriksa dukungan offline\.\.\./);
+  assert.match(indexHtml, /class="offline-indicator" id="offline-status"/);
+  assert.match(css, /\.offline-indicator\[data-state="ready"\]/);
+  assert.match(css, /\.offline-spinner/);
+  assert.match(mainJs, /Mode Offline Tidak Didukung/);
+  assert.match(mainJs, /Siap Offline/);
+  assert.match(mainJs, /Offline Belum Siap/);
+  assert.match(mainJs, /app-diagnostics-panel/);
+});

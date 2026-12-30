@@ -404,9 +404,44 @@ export class MenuController {
     if (panelName === 'codex' && this.bossCodexController) this.bossCodexController.open();
   }
 
-  setOfflineStatus(text) {
-    if (this.offlineStatusEl) {
-      this.offlineStatusEl.textContent = text;
+  setOfflineStatus(statusOrText) {
+    if (!this.offlineStatusEl) return;
+    if (typeof statusOrText === 'string') {
+      const labelEl = this.offlineStatusEl.querySelector?.('.offline-label');
+      if (labelEl) labelEl.textContent = statusOrText;
+      else this.offlineStatusEl.textContent = statusOrText;
+      return;
+    }
+
+    const { state = 'checking', label = 'Memeriksa', percent = null } = statusOrText || {};
+    this.offlineStatusEl.dataset.state = state;
+    const iconEl = this.offlineStatusEl.querySelector?.('.offline-icon');
+    const labelEl = this.offlineStatusEl.querySelector?.('.offline-label');
+    const barEl = this.offlineStatusEl.querySelector?.('.offline-mini-bar');
+    const fillEl = this.offlineStatusEl.querySelector?.('.offline-mini-fill');
+
+    if (iconEl) {
+      const isSpin = state === 'checking' || state === 'validating';
+      iconEl.className = isSpin ? 'offline-icon offline-spinner' : 'offline-icon';
+      iconEl.textContent =
+        isSpin ? '' :
+        state === 'ready' ? '✓' :
+        state === 'incomplete' ? '⚠' :
+        state === 'error' ? '✕' :
+        state === 'downloading' || state === 'updating' ? '⬇' : '';
+    }
+    if (labelEl) {
+      labelEl.textContent =
+        (state === 'downloading' || state === 'updating') && typeof percent === 'number'
+          ? `${label} (${Math.max(0, Math.min(100, Math.round(percent)))}%)`
+          : label;
+    }
+    if (barEl && fillEl) {
+      const showBar = state === 'downloading' || state === 'updating';
+      barEl.classList.toggle('is-hidden', !showBar);
+      if (showBar && typeof percent === 'number') {
+        fillEl.style.width = `${Math.max(0, Math.min(100, Math.round(percent)))}%`;
+      }
     }
   }
 

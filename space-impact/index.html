@@ -165,7 +165,11 @@
         <div class="menu-footer">
           <span id="menu-version">Versi v1.11.7</span>
           <span class="offline-footer-wrap">
-            <span id="offline-status">Memeriksa dukungan offline...</span>
+            <button type="button" class="offline-indicator" id="offline-status" data-state="checking" title="Klik untuk melihat Diagnostik Aplikasi">
+              <span class="offline-icon offline-spinner" aria-hidden="true"></span>
+              <span class="offline-label">Memeriksa</span>
+              <span class="offline-mini-bar is-hidden" aria-hidden="true"><span class="offline-mini-fill" style="width:0%"></span></span>
+            </button>
             <button type="button" class="btn btn-sm is-hidden" id="btn-retry-offline" style="margin-left:6px;padding:2px 8px;font-size:0.72rem;">Coba Lagi</button>
           </span>
         </div>
