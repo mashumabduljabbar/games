@@ -9,6 +9,8 @@ export class OrientationSystem {
     this.doc = documentObj || globalThis.document || null;
     this.onChange = onChange;
     this.preference = preference || 'auto';
+    this.lockMode = 'none'; // 'none' | 'native' | 'virtual'
+    this.virtualLandscape = false;
     this.state = this.measure();
     this._boundHandlers = [];
     this._rafId = null;
@@ -35,7 +37,21 @@ export class OrientationSystem {
       isFullscreen,
       isStandalone,
       preference: this.preference,
+      lockMode: this.lockMode,
+      virtualLandscape: this.virtualLandscape,
+      virtualRotationDegrees: this.virtualLandscape ? 90 : 0,
     };
+  }
+
+  getLockStatusLabel() {
+    if (this.preference === 'auto') return 'Otomatis';
+    if (this.preference === 'landscape') {
+      return this.lockMode === 'native' ? 'Kunci Landscape (Native)' : 'Virtual Landscape';
+    }
+    if (this.preference === 'portrait') {
+      return this.lockMode === 'native' ? 'Kunci Portrait (Native)' : 'Kunci Portrait';
+    }
+    return 'Otomatis';
   }
 
   isFullscreenSupported() {
@@ -64,22 +80,41 @@ export class OrientationSystem {
 
   async applyOrientationPreference(pref = 'auto') {
     this.preference = pref || 'auto';
+    this.virtualLandscape = false;
+    this.lockMode = 'none';
+
     const scrOri = this.win?.screen?.orientation;
-    if (!scrOri) return false;
-    try {
-      if (this.preference === 'auto') {
-        if (typeof scrOri.unlock === 'function') scrOri.unlock();
-        return true;
-      }
-      if (typeof scrOri.lock === 'function') {
-        await scrOri.lock(this.preference);
-        return true;
-      }
-    } catch {
-      // Gracefully fall back to actual device orientation when browser disallows lock
-      return false;
+    if (this.preference === 'auto') {
+      try {
+        if (scrOri && typeof scrOri.unlock === 'function') scrOri.unlock();
+      } catch { /* ignore */ }
+      this._notify();
+      return { ok: true, lockMode: 'none' };
     }
-    return false;
+
+    if (scrOri && typeof scrOri.lock === 'function') {
+      try {
+        await scrOri.lock(this.preference);
+        this.lockMode = 'native';
+        this.virtualLandscape = false;
+        this._notify();
+        return { ok: true, lockMode: 'native' };
+      } catch {
+        // Fallback below when browser (e.g., Safari iOS) disallows native lock
+      }
+    }
+
+    // Virtual Landscape fallback when native lock is unavailable/rejected
+    const current = this.measure();
+    if (this.preference === 'landscape' && current.isPortrait) {
+      this.lockMode = 'virtual';
+      this.virtualLandscape = true;
+      this._notify();
+      return { ok: true, lockMode: 'virtual' };
+    }
+
+    this._notify();
+    return { ok: false, lockMode: 'none' };
   }
 
   applyBodyClasses(state = this.state) {
@@ -89,6 +124,7 @@ export class OrientationSystem {
     body.classList.toggle('is-landscape', state.isLandscape);
     body.classList.toggle('is-fullscreen', state.isFullscreen);
     body.classList.toggle('is-standalone', state.isStandalone);
+    body.classList.toggle('is-virtual-landscape', Boolean(state.virtualLandscape));
   }
 
   _notify() {

@@ -56,6 +56,7 @@ export class InputSystem {
     this.circularDpadPointerId = null;
     this.circularDpadVector = { x: 0, y: 0 };
     this._circularDpadEl = null;
+    this.virtualRotationDegrees = 0;
     this._specialLatch = false;
     this._specialJustPressed = false;
     this._skillLatch = false;
@@ -186,7 +187,23 @@ export class InputSystem {
     }
   }
 
+  setVirtualRotationDegrees(deg) {
+    const norm = ((Number(deg) || 0) % 360 + 360) % 360;
+    this.virtualRotationDegrees = norm === 90 ? 90 : 0;
+  }
+
+  transformDeltaForRotation(dx, dy) {
+    if (this.virtualRotationDegrees === 90) {
+      // Container rotated +90deg CW: visual +X is screen +Y, visual +Y is screen -X
+      return { dx: dy, dy: -dx };
+    }
+    return { dx, dy };
+  }
+
   computeAnalogVector(dx, dy, maxRadius = this.joystickMaxRadius) {
+    const rot = this.transformDeltaForRotation(dx, dy);
+    dx = rot.dx;
+    dy = rot.dy;
     const dist = Math.hypot(dx, dy);
     if (dist === 0 || maxRadius <= 0) {
       return { x: 0, y: 0, clampedX: 0, clampedY: 0, magnitude: 0 };
