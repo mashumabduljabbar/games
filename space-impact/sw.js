@@ -1,5 +1,5 @@
-const SW_VERSION = '1.12.2';
-const ASSET_MANIFEST_VERSION = '1.12.2';
+const SW_VERSION = '1.12.3';
+const ASSET_MANIFEST_VERSION = '1.12.3';
 const CACHE_PREFIX = 'space-impact-cache-';
 const CACHE_NAME = `${CACHE_PREFIX}v${SW_VERSION}`;
 
@@ -58,6 +58,18 @@ const PRECACHE_ASSETS = [
   './assets/modern/vfx/mechanical_missile.png',
   './assets/modern/vfx/shadow_blade.png',
   './assets/modern/vfx/temporal_rift.png',
+  './assets/modern/vfx/shields/shield_activation.png',
+  './assets/modern/vfx/shields/shield_break.png',
+  './assets/modern/vfx/shields/shield_cosmic.png',
+  './assets/modern/vfx/shields/shield_energy_surface.png',
+  './assets/modern/vfx/shields/shield_fire.png',
+  './assets/modern/vfx/shields/shield_hex_pattern.png',
+  './assets/modern/vfx/shields/shield_ice.png',
+  './assets/modern/vfx/shields/shield_impact.png',
+  './assets/modern/vfx/shields/shield_mechanical.png',
+  './assets/modern/vfx/shields/shield_reality.png',
+  './assets/modern/vfx/shields/shield_regeneration.png',
+  './assets/modern/vfx/shields/shield_temporal.png',
   './assets/modern/environments/frozen-world.png',
   './assets/modern/environments/scrapyard-world.png',
   './assets/modern/environments/engineered-world.png',
@@ -208,6 +220,7 @@ const PRECACHE_ASSETS = [
   './src/systems/AssetPreloader.js',
   './src/systems/DialogSystem.js',
   './src/systems/BossCodexSystem.js',
+  './src/systems/ShieldVfxSystem.js',
   './src/ui/BossCodexController.js',
   './src/systems/AchievementSystem.js',
   './src/systems/CharacterAnimator.js',

@@ -30,8 +30,19 @@ export class Boss {
     this.fireTimer = 1.0;
     this.currentPhaseIndex = 0;
     this.phaseTransitionTimer = 0;
+    this.shieldTimer = 0;
+    this.shieldTheme = config.shieldTheme || null;
     this.animator = new CharacterAnimator();
     this.active = true;
+  }
+
+  activateBossShield(duration = 2.5, theme = null) {
+    this.shieldTimer = Math.max(this.shieldTimer, duration);
+    if (theme) this.shieldTheme = theme;
+  }
+
+  isShieldActive() {
+    return this.shieldTimer > 0;
   }
 
   _computePhaseIndex() {
@@ -90,6 +101,9 @@ export class Boss {
 
   takeDamage(amount) {
     if (!this.active) return false;
+    if (this.shieldTimer > 0) {
+      return false;
+    }
     this.hp = Math.max(0, this.hp - amount);
     const computedIdx = this._computePhaseIndex();
     // Prevent skipping phases on massive single-hit burst damage while alive
@@ -127,6 +141,10 @@ export class Boss {
         this.entered = true;
       }
       return;
+    }
+
+    if (this.shieldTimer > 0) {
+      this.shieldTimer = Math.max(0, this.shieldTimer - dt);
     }
 
     if (this.phaseTransitionTimer > 0) {

@@ -362,6 +362,23 @@ engine.eventBus.on('player:shoot', () => {
   }
 });
 engine.eventBus.on('enemy:hit', () => audioSystem.playHit());
+engine.eventBus.on('shield:activated', () => {
+  modernRenderer.shieldVfx?.triggerFormation();
+  hapticSystem.trigger('shieldActivated');
+});
+engine.eventBus.on('shield:refreshed', () => {
+  modernRenderer.shieldVfx?.triggerRegeneration();
+  hapticSystem.trigger('shieldActivated');
+});
+engine.eventBus.on('shield:impact', ({ player, hitX, hitY }) => {
+  if (player) {
+    modernRenderer.shieldVfx?.triggerImpact(player.x, player.y, hitX, hitY, '#67e8f9', modernRenderer.quality);
+    const { rx, ry } = modernRenderer.shieldVfx.getUnitShieldRadii(player);
+    modernRenderer.shieldVfx?.triggerBreak(player.x, player.y, rx, ry, '#22d3ee', modernRenderer.quality);
+  }
+  modernRenderer.triggerShake(4, 0.14);
+  hapticSystem.trigger('shieldHit');
+});
 let xpToastTimer = null;
 function showXpToast(html, isCeremony = false) {
   const el = document.getElementById('xp-toast');

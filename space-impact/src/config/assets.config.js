@@ -181,6 +181,20 @@ export const MODERN_ASSETS_MANIFEST = Object.freeze({
     shadow_blade: './assets/modern/vfx/shadow_blade.png',
     temporal_rift: './assets/modern/vfx/temporal_rift.png',
   },
+  shields: {
+    energy_surface: './assets/modern/vfx/shields/shield_energy_surface.png',
+    hex_pattern: './assets/modern/vfx/shields/shield_hex_pattern.png',
+    activation: './assets/modern/vfx/shields/shield_activation.png',
+    impact: './assets/modern/vfx/shields/shield_impact.png',
+    break: './assets/modern/vfx/shields/shield_break.png',
+    regeneration: './assets/modern/vfx/shields/shield_regeneration.png',
+    ice: './assets/modern/vfx/shields/shield_ice.png',
+    fire: './assets/modern/vfx/shields/shield_fire.png',
+    cosmic: './assets/modern/vfx/shields/shield_cosmic.png',
+    mechanical: './assets/modern/vfx/shields/shield_mechanical.png',
+    temporal: './assets/modern/vfx/shields/shield_temporal.png',
+    reality: './assets/modern/vfx/shields/shield_reality.png',
+  },
   environments: {
     'frozen-world': './assets/modern/environments/frozen-world.png',
     'scrapyard-world': './assets/modern/environments/scrapyard-world.png',
@@ -308,6 +322,9 @@ export function getCategorizedModernAssets() {
   }
   for (const vfxPath of Object.values(MODERN_ASSETS_MANIFEST.vfx || {})) {
     add(vfxPath, 'Efek Serangan Boss');
+  }
+  for (const shieldPath of Object.values(MODERN_ASSETS_MANIFEST.shields || {})) {
+    add(shieldPath, 'Efek Perisai');
   }
   for (const envPath of Object.values(MODERN_ASSETS_MANIFEST.environments || {})) {
     add(envPath, 'Lingkungan Kosmik');

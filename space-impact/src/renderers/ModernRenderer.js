@@ -2,6 +2,7 @@ import { BaseRenderer } from './BaseRenderer.js';
 import { fitFontSize, wrapText, computeBossWarningLayout } from './CanvasTextHelper.js';
 import { getVfxPathForAttack } from '../config/boss-attacks.config.js';
 import { getBossPhaseConfig } from '../config/boss-phases.config.js';
+import { ShieldVfxSystem } from '../systems/ShieldVfxSystem.js';
 import { GAME_STATES } from '../core/GameState.js';
 import { MODERN_ASSETS_MANIFEST } from '../config/assets.config.js';
 
@@ -40,6 +41,7 @@ export class ModernRenderer extends BaseRenderer {
     this.quality = QUALITY_LIMITS[quality] ? quality : 'medium';
     this.screenShakeEnabled = Boolean(screenShake);
     this.assetManager = assetManager;
+    this.shieldVfx = new ShieldVfxSystem();
     this.time = 0;
     this.particles = [];
     this.shockwaves = [];
@@ -110,6 +112,7 @@ export class ModernRenderer extends BaseRenderer {
   updateBackground(dt) {
     super.updateBackground(dt);
     this.time = (this.time || 0) + dt;
+    this.shieldVfx?.update(dt);
     this.scrollOffset += dt * 70;
     if (this.muzzleFlashTimer > 0) {
       this.muzzleFlashTimer = Math.max(0, this.muzzleFlashTimer - dt);
@@ -235,6 +238,11 @@ export class ModernRenderer extends BaseRenderer {
       ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
     }
     ctx.globalAlpha = 1;
+
+    // World-space shield impacts, sparks & break shards
+    if (this.shieldVfx) {
+      this.shieldVfx.renderWorldEffects(ctx, this.assetManager);
+    }
 
     // Mega Bomb shockwave flash
     if (combatSystem && combatSystem.megaBombFlashTimer > 0) {
@@ -496,13 +504,14 @@ export class ModernRenderer extends BaseRenderer {
       ctx.fill();
     }
 
-    // Energy shield dome
-    if (player.shieldTimer > 0) {
-      ctx.strokeStyle = '#22d3ee';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, hw + 12, hh + 12, 0, 0, Math.PI * 2);
-      ctx.stroke();
+    // Energy shield dome (v1.12.3 PNG-backed futuristic unit-proportional shield)
+    if (player.shieldTimer > 0 && this.shieldVfx) {
+      this.shieldVfx.renderPlayerShield(ctx, player, t, this.quality, this.assetManager);
+    }
+    if (player._shieldJustExpired && this.shieldVfx) {
+      player._shieldJustExpired = false;
+      const { rx, ry } = this.shieldVfx.getUnitShieldRadii(player);
+      this.shieldVfx.triggerBreak(player.x, player.y, rx, ry, '#22d3ee', this.quality);
     }
 
     ctx.restore();
@@ -645,6 +654,11 @@ export class ModernRenderer extends BaseRenderer {
         0,
         -hh - 8
       );
+    }
+
+    // Thematic Boss Shield (ONLY rendered when boss.isShieldActive() is explicitly true)
+    if (boss.isShieldActive?.() && this.shieldVfx) {
+      this.shieldVfx.renderBossShield(ctx, boss, t, this.assetManager);
     }
 
     ctx.restore();
@@ -843,28 +857,42 @@ export class ModernRenderer extends BaseRenderer {
       ctx.fillRect(barX, 35, barW * prog, 10);
     }
 
-    // Active Timed Power-Ups (bottom-left pills with countdown & 5s warning color)
+    // Active Timed Power-Ups & Shield Duration Indicator (top-left below HP panel — NEVER covered by D-Pad/Fire!)
     const activeBuffs = [];
-    if (player.shieldTimer > 0) activeBuffs.push({ label: 'SHIELD', sec: player.shieldTimer, color: '#22d3ee' });
-    if (player.rapidFireTimer > 0) activeBuffs.push({ label: 'RAPID', sec: player.rapidFireTimer, color: '#fbbf24' });
-    if (player.speedBoostTimer > 0) activeBuffs.push({ label: 'SPEED', sec: player.speedBoostTimer, color: '#60a5fa' });
-    if (scoreSystem && scoreSystem.multiplierTimer > 0) {
-      activeBuffs.push({ label: 'SKOR 2X', sec: scoreSystem.multiplierTimer, color: '#c084fc' });
+    if (player.shieldTimer > 0) {
+      activeBuffs.push({
+        label: '🛡️ SHIELD',
+        sec: player.shieldTimer,
+        maxSec: Math.max(player.shieldMaxDuration || 12, player.shieldTimer),
+        color: '#22d3ee',
+      });
     }
-    let bx = 14;
+    if (player.rapidFireTimer > 0) activeBuffs.push({ label: 'RAPID', sec: player.rapidFireTimer, maxSec: 12, color: '#fbbf24' });
+    if (player.speedBoostTimer > 0) activeBuffs.push({ label: 'SPEED', sec: player.speedBoostTimer, maxSec: 12, color: '#60a5fa' });
+    if (scoreSystem && scoreSystem.multiplierTimer > 0) {
+      activeBuffs.push({ label: 'SKOR 2X', sec: scoreSystem.multiplierTimer, maxSec: 15, color: '#c084fc' });
+    }
+    let bx = Math.round(vLeft + 14);
+    const by = 74;
     for (let i = 0; i < activeBuffs.length; i += 1) {
       const b = activeBuffs[i];
-      const warn = b.sec <= 5;
-      ctx.fillStyle = warn ? 'rgba(180, 83, 9, 0.88)' : 'rgba(15, 23, 42, 0.82)';
-      ctx.fillRect(bx, this.logicalHeight - 36, 102, 24);
+      const warn = b.sec <= 3;
+      const ratio = Math.max(0, Math.min(1, b.sec / Math.max(1, b.maxSec)));
+      ctx.fillStyle = warn ? 'rgba(180, 83, 9, 0.88)' : 'rgba(15, 23, 42, 0.84)';
+      ctx.fillRect(bx, by, 108, 28);
       ctx.strokeStyle = warn ? '#fbbf24' : b.color;
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(bx, this.logicalHeight - 36, 102, 24);
+      ctx.strokeRect(bx, by, 108, 28);
       ctx.fillStyle = '#f8fafc';
       ctx.font = '700 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`${b.label} ${Math.ceil(b.sec)}s`, bx + 51, this.logicalHeight - 20);
-      bx += 108;
+      ctx.fillText(`${b.label} ${Math.ceil(b.sec)}s`, bx + 54, by + 14);
+      // Duration progress bar
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+      ctx.fillRect(bx + 6, by + 20, 96, 4);
+      ctx.fillStyle = warn ? '#facc15' : b.color;
+      ctx.fillRect(bx + 6, by + 20, Math.round(96 * ratio), 4);
+      bx += 114;
     }
 
     // Pickup Notification toast (non-blocking)
