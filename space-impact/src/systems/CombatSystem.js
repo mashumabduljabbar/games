@@ -51,12 +51,14 @@ export class CombatSystem {
       projectile.active = false;
     }
 
+    if (boss._defeatedHandled || !boss.active) return false;
     const defeated = boss.takeDamage(projectile.damage);
     if (!defeated && boss._lastPhaseChanged && this.eventBus) {
       boss._lastPhaseChanged = false;
       this.eventBus.emit('boss:phase', { boss, phaseInfo: boss.getPhaseInfo() });
     }
-    if (defeated) {
+    if (defeated && !boss._defeatedHandled) {
+      boss._defeatedHandled = true;
       gameState.bossesDefeated = (gameState.bossesDefeated || 0) + 1;
       if (this.scoreSystem) {
         this.scoreSystem.addKill(boss.score);

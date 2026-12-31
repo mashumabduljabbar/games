@@ -1026,34 +1026,46 @@ function syncControls(state) {
 
 function openPauseOverlay() {
   const isModernBossRush = Boolean(engine.bossRush && engine.bossRush.active);
-  const currentUnitName =
-    engine.session.visualMode === 'classic'
-      ? 'Classic Fighter'
-      : engine.player.shipConfig?.name || 'Starfighter Mk.I';
-  const bossNum = Math.min(15, (engine.state.bossesDefeated || 0) + 1);
-  const units = isModernBossRush ? engine.bossRush.getAllUnitsWithSessionStatus() : [];
+  const currentUnitName = engine.player.shipConfig?.name || 'Starfighter Mk.I';
+  const totalBosses = engine.levelSystem?.expandedBossRush ? 20 : 15;
+  const bossNum = Math.min(totalBosses, (engine.state.bossesDefeated || 0) + 1);
+
+  const getUnitsForCurrentMode = () => {
+    if (isModernBossRush) {
+      return engine.bossRush.getAllUnitsWithSessionStatus();
+    }
+    const activeId = engine.session?.selectedUnitId || 'starfighter_default';
+    return hangarSystem.getAllUnitsWithStatus(storage).map((u) => ({
+      ...u,
+      active: u.id === activeId,
+    }));
+  };
+
+  const units = getUnitsForCurrentMode();
   const unlockedCount = units.filter((u) => u.unlocked).length;
 
   menu.showPauseMenu({
     isModernBossRush,
+    canSwap: true,
     currentUnitName,
-    bossProgress: `Boss ${bossNum}/15`,
+    bossProgress: isModernBossRush ? `Boss ${bossNum}/${totalBosses}` : `Level ${engine.levelSystem?.currentLevelNumber || 1}`,
     unlockedCount,
-    totalCount: units.length || 16,
+    totalCount: units.length || 21,
     onResume: () => {
       if (engine.state.is(GAME_STATES.PAUSED)) {
         engine.togglePause();
       }
     },
     onOpenSwap: () => {
-      const latestUnits = engine.bossRush.getAllUnitsWithSessionStatus();
+      const latestUnits = getUnitsForCurrentMode();
       menu.showBossRushSwap({
         units: latestUnits,
         currentUnitName: engine.player.shipConfig?.name || 'Starfighter Mk.I',
         onSelectUnit: (unitId) => {
-          const res = engine.swapBossRushUnit(unitId);
+          const res = engine.swapUnitUniversal(unitId, { useBossRushRules: isModernBossRush });
           if (res.ok) {
             audioSystem.playPowerUp();
+            updateDebugHud();
             openPauseOverlay();
           }
         },

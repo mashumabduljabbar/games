@@ -262,10 +262,11 @@ export class MenuController {
 
   showPauseMenu({
     isModernBossRush = false,
+    canSwap = true,
     currentUnitName = 'Starfighter Mk.I',
     bossProgress = '',
     unlockedCount = 1,
-    totalCount = 16,
+    totalCount = 21,
     onResume,
     onOpenSwap,
     onQuit,
@@ -276,12 +277,10 @@ export class MenuController {
     const quitBtn = document.getElementById('btn-pause-quit');
 
     if (infoEl) {
-      infoEl.textContent = isModernBossRush
-        ? `Unit Aktif: ${currentUnitName} • ${bossProgress} • ${unlockedCount}/${totalCount} Unit Terbuka`
-        : `Unit Aktif: ${currentUnitName}`;
+      infoEl.textContent = `Unit Aktif: ${currentUnitName}${bossProgress ? ` • ${bossProgress}` : ''} • ${unlockedCount}/${totalCount} Unit Terbuka`;
     }
     if (swapBtn) {
-      swapBtn.style.display = isModernBossRush ? '' : 'none';
+      swapBtn.style.display = canSwap ? '' : 'none';
       swapBtn.onclick = () => {
         if (onOpenSwap) onOpenSwap();
       };

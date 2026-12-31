@@ -222,10 +222,12 @@ export class GameEngine {
     };
     this.levelSystem.expandedBossRush = Boolean(isModernBossRush && variantCfg.expanded);
     this.levelSystem.advancedBossRush = Boolean(isModernBossRush && variantCfg.advanced);
-    this.advancedBossAttackSystem = this.levelSystem.advancedBossRush
+    // v1.14.1 Universal Boss Attack System: enabled for all Modern modes (Campaign, Survival, Standard & Advanced Boss Rush)
+    // Standard/Campaign/Survival use gentler cadence than Advanced Boss Rush.
+    this.advancedBossAttackSystem = visualMode === 'modern'
       ? new AdvancedBossAttackSystem({ difficulty, arenaWidth: this.bounds.width, arenaHeight: this.bounds.height })
       : null;
-    this._advAttackIdleTimer = 5.0;
+    this._advAttackIdleTimer = this.levelSystem.advancedBossRush ? 5.0 : 8.0;
     this.bestScoreForSession = bestScore;
     this.difficultyConfig = getDifficultyConfig(difficulty);
     this.player.startingLives = this.difficultyConfig.startingLives;
@@ -238,7 +240,8 @@ export class GameEngine {
     this.player.applyShipConfig(shipCfg, visualMode);
     this.advancedCombat.enabled = visualMode === 'modern';
     this.advancedCombat.reset();
-    this.characterCombat.configure(visualMode === 'modern' ? effectiveUnitId : null);
+    // v1.14.1 Universal Character Combat: enabled in both Modern & Classic when a playable character is selected
+    this.characterCombat.configure(effectiveUnitId);
     this.bossRush.startSession(isModernBossRush ? 'modern' : 'classic');
     this.combatSystem.dropChance = this.difficultyConfig.powerUpDropChance;
     this.scoreSystem.baseMultiplier =
@@ -351,19 +354,77 @@ export class GameEngine {
   }
 
   swapBossRushUnit(unitId) {
-    const res = this.bossRush.swapUnit(unitId, {
-      player: this.player,
-      characterCombat: this.characterCombat,
-    });
-    if (res.ok && !res.unchanged) {
-      this.session.selectedUnitId = unitId;
-      if (this.player) {
-        this.player.active = true;
-        this.player.x = Math.max(40, Math.min(this.bounds.width - 40, this.player.x || 120));
-        this.player.y = Math.max(40, Math.min(this.bounds.height - 40, this.player.y || this.bounds.height / 2));
+    return this.swapUnitUniversal(unitId, { useBossRushRules: true });
+  }
+
+  /**
+   * v1.14.1 Universal Mid-Game Unit Selection:
+   * Works across ALL modes (Classic/Modern Campaign, Survival, Boss Rush Standard/Advanced/Extended).
+   * Preserves score, lives, proportional HP, bombs, active power-ups, boss HP/state, and skill cooldown.
+   */
+  swapUnitUniversal(unitId, { useBossRushRules = false } = {}) {
+    if (useBossRushRules) {
+      const res = this.bossRush.swapUnit(unitId, {
+        player: this.player,
+        characterCombat: this.characterCombat,
+      });
+      if (res.ok && !res.unchanged) {
+        this.session.selectedUnitId = unitId;
+        if (this.player) {
+          this.player.active = true;
+          this.player.x = Math.max(40, Math.min(this.bounds.width - 40, this.player.x || 120));
+          this.player.y = Math.max(40, Math.min(this.bounds.height - 40, this.player.y || this.bounds.height / 2));
+        }
       }
+      return res;
     }
-    return res;
+
+    if (!unitId) return { ok: false, reason: 'invalid_unit' };
+    if (unitId === this.session?.selectedUnitId) {
+      return { ok: true, unchanged: true, unitId };
+    }
+
+    const baseShipCfg = getShipConfig(unitId);
+    if (!baseShipCfg || baseShipCfg.id !== unitId) return { ok: false, reason: 'unknown_unit' };
+
+    // Preserve combat state & cooldowns (no exploit reset!)
+    const prevCooldown = this.characterCombat?.skillCooldownRemaining || 0;
+    const prevHpRatio = this.player && this.player.maxHp > 0
+      ? Math.max(0.01, Math.min(1, this.player.hp / this.player.maxHp))
+      : 1;
+    const prevLives = this.player?.lives ?? 5;
+    const prevBombs = this.player?.bombs ?? 1;
+    const prevShield = this.player?.shieldTimer ?? 0;
+    const prevX = this.player?.x ?? 120;
+    const prevY = this.player?.y ?? this.bounds.height / 2;
+
+    const visualMode = this.session?.visualMode || 'modern';
+    const gameType = this.session?.gameType || 'campaign';
+    const applyUpgrades = isUpgradeActiveForMode(visualMode, gameType);
+    const shipCfg =
+      applyUpgrades && this.unitUpgradeSystem
+        ? this.unitUpgradeSystem.getEffectiveShipConfig(baseShipCfg)
+        : baseShipCfg;
+
+    this.player.applyShipConfig(shipCfg, visualMode);
+    this.player.hp = Math.max(1, Math.round(this.player.maxHp * prevHpRatio));
+    this.player.lives = prevLives;
+    this.player.bombs = prevBombs;
+    this.player.shieldTimer = prevShield;
+    this.player.x = Math.max(40, Math.min(this.bounds.width - 40, prevX));
+    this.player.y = Math.max(40, Math.min(this.bounds.height - 40, prevY));
+    this.player.active = true;
+
+    this.characterCombat.configure(unitId);
+    if (this.characterCombat.isCharacterActive() && prevCooldown > 0) {
+      this.characterCombat.skillCooldownRemaining = Math.min(
+        this.characterCombat.profile?.specialSkill?.cooldown || prevCooldown,
+        prevCooldown
+      );
+    }
+
+    this.session.selectedUnitId = unitId;
+    return { ok: true, unchanged: false, unitId };
   }
 
   restartGame() {
@@ -569,11 +630,14 @@ export class GameEngine {
       this.eventBus.emit('enemy:destroyed', { enemy });
     };
     const onAbilityBossDamaged = (boss, dmg) => {
-      const res = boss.takeDamage(dmg);
-      if (res.phaseChanged) {
-        this.eventBus.emit('boss:phase', { boss, phaseInfo: res.phaseInfo });
+      if (!boss || !boss.active || boss._defeatedHandled) return;
+      const defeated = boss.takeDamage(dmg);
+      if (!defeated && boss._lastPhaseChanged) {
+        boss._lastPhaseChanged = false;
+        this.eventBus.emit('boss:phase', { boss, phaseInfo: boss.getPhaseInfo() });
       }
-      if (res.defeated) {
+      if (defeated && !boss._defeatedHandled) {
+        boss._defeatedHandled = true;
         this.state.bossesDefeated = (this.state.bossesDefeated || 0) + 1;
         this.scoreSystem.addKill(boss.score);
         this.eventBus.emit('boss:defeated', { boss });

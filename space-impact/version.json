@@ -1,6 +1,6 @@
 {
-  "version": "1.14.0",
+  "version": "1.14.1",
   "status": "stable",
-  "releaseDate": "2026-12-30",
-  "summary": "Boss Cinematic & Battle Presentation: 12 PNG cinematic VFX assets (portals, phase transformations, dimensional fractures, defeat bursts), snapshot-based BossCinematicSystem for all 20 Modern bosses."
+  "releaseDate": "2026-12-31",
+  "summary": "Character Combat Stability & Universal Gameplay Integration: Fix Skill/Ultimate boss-defeat freeze, idempotent boss defeat guard, Universal Mid-Game Unit Selection, Universal Character Combat, and Universal Boss Attacks."
 }

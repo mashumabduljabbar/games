@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek **Space Impact: Reborn** dicatat dalam file ini.
 
+## [1.14.1] - 2026-12-31 — Character Combat Stability & Universal Gameplay Integration
+
+### Fixed
+- **Critical Root Cause — Skill & Ultimate Freeze (`src/core/GameEngine.js`, `src/systems/CombatSystem.js`):** `onAbilityBossDamaged` sebelumnya membaca `res.phaseChanged` dan `res.defeated` dari nilai kembalian `boss.takeDamage(dmg)` yang bertipe `boolean`, sehingga ketika Thor atau karakter lain mengalahkan boss dengan Skill/Ultimate, event `boss:defeated` tidak pernah diterbitkan dan permainan terjebak di arena kosong. Kini `onAbilityBossDamaged` menggunakan nilai boolean `defeated`, memeriksa `boss._lastPhaseChanged`, serta memasang guard idempotent `boss._defeatedHandled` di `GameEngine` dan `CombatSystem` agar tidak pernah terjadi double boss defeat / double reward.
+- **Universal Mid-Game Unit Selection (`GameEngine.swapUnitUniversal`, `main.js`, `MenuController.js`):** Tombol `Tukar Pesawat / Karakter` pada menu Jeda kini aktif di seluruh mode (Classic/Modern Campaign, Survival, Boss Rush Standard/Advanced/Extended) dengan tetap mempertahankan aturan unlock masing-masing mode, HP proporsional, skor, nyawa, power-up, status boss, dan sisa cooldown kemampuan.
+- **Universal Character Combat:** `CharacterCombatSystem` kini aktif di seluruh mode saat karakter playable dipilih, termasuk setelah pergantian unit saat Jeda.
+- **Universal Boss Attack System:** Serangan khusus boss kini aktif di Modern Campaign, Survival, Boss Rush Standard, dan Boss Rush Advanced dengan jeda serangan yang dibedakan antara Standard (`8.0s`) dan Advanced (`5.0s`).
+
 ## [1.14.0] - 2026-12-30 — Boss Cinematic & Battle Presentation
 
 ### Added

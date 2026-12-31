@@ -20,8 +20,8 @@ test('v1.12.1 Version metadata is synchronized across version.json, game.config.
   const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
   const sw = fs.readFileSync(path.resolve('sw.js'), 'utf8');
 
-  assert.equal(vJson.version, '1.14.0');
-  assert.ok(gameCfg.includes("version: '1.14.0'"));
-  assert.ok(html.includes('v1.14.0'));
-  assert.ok(sw.includes("const SW_VERSION = '1.14.0'"));
+  assert.equal(vJson.version, '1.14.1');
+  assert.ok(gameCfg.includes("version: '1.14.1'"));
+  assert.ok(html.includes('v1.14.1'));
+  assert.ok(sw.includes("const SW_VERSION = '1.14.1'"));
 });
